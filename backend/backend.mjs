@@ -5,6 +5,7 @@ import os from "node:os";
 import readline from "node:readline";
 import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
 import { detail, rawToolDetail, threadRow } from "./model.mjs";
+import { makeCreationOperations } from "./creation.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
@@ -22,6 +23,7 @@ let selected = null,
   pendingChange = false;
 const now = () => new Date().toISOString();
 const output = (value) => process.stdout.write(JSON.stringify(value) + "\n");
+const creation = makeCreationOperations({base, scoped, connect, projection, changed});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -553,6 +555,9 @@ async function approve(a) {
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
+    case "creationOptions":
+    case "launchThread":
+      return creation[op](a);
     case "voice.start":
     case "voice.audio":
     case "voice.stop":

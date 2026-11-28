@@ -152,7 +152,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         space.reload()
     }
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
-        guard ["snapshot","thread","toolDetail","send","approval","pair","workspace","projectIcon"].contains(method) else {
+        guard ["snapshot","thread","toolDetail","send","approval","pair","workspace","projectIcon","creationOptions","launchThread"].contains(method) else {
             done(.failure(PanelError("Unknown T3 operation."))); return
         }
         backend.call(method, args) { [weak self] result in

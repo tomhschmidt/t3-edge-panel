@@ -1,0 +1,37 @@
+.create-config { gap:.48rem; }
+.create-config > .label,.create-actions > .label { padding:.3rem .12rem; }
+.create-settings { display:flex; flex-direction:column; gap:.26rem; flex:1; }
+.create-settings > button { flex:none; }
+.create-setting {
+  position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:.09rem;
+  min-height:max(44px,2.36rem); padding:.24rem 1.05rem .24rem .45rem; text-align:left;
+}
+.create-setting small { color:var(--sub); font-weight:500; font-size:.65rem; line-height:1.2; }
+.create-setting strong { color:var(--fg); font-size:.87rem; line-height:1.22; overflow-wrap:anywhere; }
+.create-setting::after {
+  content:""; position:absolute; right:.43rem; top:50%; width:.34rem; height:.34rem;
+  border:solid var(--sub); border-width:0 1.5px 1.5px 0; transform:translateY(-75%) rotate(45deg);
+}
+.create-center { display:flex; flex-direction:column; gap:.3rem; padding:.32rem; overflow:hidden; }
+.create-head { display:flex; flex-direction:column; gap:.17rem; padding:.54rem .7rem; }
+.create-head h1 { font-size:1.37rem; letter-spacing:-.035em; }
+.create-head .meta { overflow-wrap:anywhere; }
+.create-editor { flex:1; min-height:0; display:flex; padding:.5rem .58rem; }
+.create-prompt { margin:0; padding:.15rem; font-size:1.15rem; line-height:1.36; }
+.create-prompt::placeholder { color:var(--sub); }
+.create-actions button { min-height:44px; }
+.create-actions > .pill,.create-actions .action-pair .pill { font-size:.74rem; min-height:max(44px,1.65rem); padding:.2rem .4rem; }
+.create-actions > .action-pair { flex:0 0 auto; }
+.create-actions > .action-pair > .pill { flex:1; }
+.create-status { font-size:.76rem; color:var(--amber); padding:.2rem .42rem; overflow-wrap:anywhere; }
+.create-option {
+  display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+  text-align:left; padding:.38rem .55rem; min-height:max(44px,1.7rem); flex:none;
+  font-size:.88rem; overflow-wrap:anywhere;
+}
+.create-option small { color:var(--sub); font-size:.73rem; }
+.create-option[aria-pressed=true] { background:var(--raised); color:var(--fg); border-color:var(--blue); }
+.create-dialog button:focus-visible { outline:2px dashed var(--sub); outline-offset:-4px; }
+.panel-pointer .create-dialog button:focus-visible { outline:none; }
+.create-refs-error { display:flex; align-items:center; justify-content:space-between; gap:.4rem; padding:.22rem .42rem; color:var(--amber); font-size:.76rem; }
+.create-refs-error .pill { min-height:44px; flex:none; font-size:.76rem; }

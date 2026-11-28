@@ -27,7 +27,7 @@ fi
 resources="$bundle/Contents/Resources"
 mkdir -p "$resources/backend" "$resources/ui" "$resources/licenses"
 cp -L "$node_runtime" "$resources/node"
-for f in backend.mjs model.mjs rpc.mjs panel-host.mjs speech.mjs identity.mjs; do cp "$source_dir/backend/$f" "$resources/backend/"; done
+for f in backend.mjs model.mjs rpc.mjs panel-host.mjs speech.mjs identity.mjs creation.mjs; do cp "$source_dir/backend/$f" "$resources/backend/"; done
 ditto "$source_dir/ui" "$resources/ui"
 cp "$source_dir/licenses/T3.txt" "$resources/licenses/T3.txt"
 cp "$node_license" "$resources/licenses/Node.txt"

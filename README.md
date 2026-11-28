@@ -2,13 +2,21 @@
 
 Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. Full workspace opens that environment’s T3 web client inside the EDGE panel.
 
+## Start a thread
+
+Tap **New thread** in the thread rail. Choose an environment and project, then review the model, its options, permissions, and workspace. For Git projects, **New worktree** lets you choose a base ref. **Dictate** records with T3 voice and returns the transcript to the first message. **Keyboard** opens the touch keyboard.
+
+Tap **Start thread** to create the thread and send the opening message together. **Back** keeps the unsent draft on this Mac. **Discard draft** clears it. If the connection drops before confirmation, **Retry same launch** checks the original attempt. For scratch setup, attachments or multi-model launches, **Full workspace** opens the chosen host’s T3 client on the EDGE.
+
+The [spec and mocks](docs/design/new-thread.html) cover the native T3 flow and its EDGE counterpart.
+
 ## Build
 
 Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0 runtime. This panel was tested with T3 Code 0.1.13. From the repository root, run the following.
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,regression}.mjs
+node --test backend/tests/{activity,creation,regression}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -35,13 +43,14 @@ Messages use a local Markdown renderer. Copy on a fenced block copies its code t
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,regression}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,creation,regression}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
 python3 verification/edge-acceptance/workspace-gestures.py
 python3 verification/ux-round2/acceptance.py
 python3 verification/ux-round2/activity.py
+python3 verification/new-thread/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

@@ -36,6 +36,7 @@ const state = {
 };
 const svgNS = "http://www.w3.org/2000/svg";
 const paths = {
+  newThread: "M12 4v16M4 12h16",
   projects: "M2 6h8l2 2h10v12H2z",
   attention: "M12 3 2 21h20zM12 9v5m0 2v1",
   latest: "M12 4v15m-6-6 6 6 6-6",
@@ -316,6 +317,18 @@ function selectThread(t) {
   render();
   refreshDetail(t);
 }
+let selectionGeneration = 0;
+function completeNewThread(environmentId, threadId, row) {
+  const matches = t => t?.environmentId === environmentId && t?.id === threadId;
+  const confirmed = state.threads.find(matches) || (matches(row) ? row : null);
+  if (!confirmed) throw new Error("Waiting for the new thread to appear.");
+  selectionGeneration++;
+  if (!state.threads.some(matches)) state.threads.unshift(confirmed);
+  Object.assign(state, {tab:"all",tabExplicit:true,filter:"",host:"",filterOpen:false,revealSelection:true});
+  if (state.project !== projectKey(confirmed)) state.project = state.projectName = "";
+  selectThread(confirmed);
+  scheduleRefresh();
+}
 let snapshotRunning = false;
 let pendingSnapshot = false;
 async function refresh() {
@@ -324,8 +337,10 @@ async function refresh() {
     return;
   }
   snapshotRunning = true;
+  const generation = selectionGeneration;
   try {
     const snapshot = await rpc("snapshot");
+    if (generation !== selectionGeneration) { pendingSnapshot = true; return; }
     const previous = JSON.stringify([
       state.envs,
       state.threads,
@@ -350,6 +365,7 @@ async function refresh() {
     ]);
     if (previous !== next && state.page === "live") render();
     if (previous !== next && state.page === "review") refreshReview();
+    if (state.page === "create" && previous !== next) NewThread.sync();
     if (
       state.page === "setup" &&
       !state.keyboard &&
@@ -364,6 +380,7 @@ async function refresh() {
     state.error = err(e);
     state.loading = false;
     if (previous !== state.error && state.page === "live") render();
+    if (previous !== state.error && state.page === "create") NewThread.sync();
   } finally {
     snapshotRunning = false;
     if (pendingSnapshot) {
@@ -459,7 +476,8 @@ function listRail() {
   hb.onclick = openSetup;
   hb.title = "Manage T3 environments";
   hb.setAttribute("aria-label", "Environments: " + hb.textContent);
-  const rail = section("cell rail", line("rail-head", label("T3 threads"), hb));
+  const start = btn("New thread", () => NewThread.open(), "rail-new", "newThread");
+  const rail = section("cell rail", line("rail-head", label("T3 threads"), start, hb));
   const filters = line(
     "filters",
     btn(
@@ -1042,24 +1060,23 @@ function startVoice(t = current()) {
   const text = draft().text;
   const [a, b] = state.caret || [text.length, text.length];
   state.voiceError = null;
-  state.voice = {
-    id: guid(),
-    key: key(t),
-    ...target(t),
-    title: t.title,
-    address: address(t),
-    state: "requesting",
-    start: null,
-    partial: "",
-    level: 0,
-    range: [a, b],
-  };
+  beginRecording({key:key(t), ...target(t), title:t.title, address:address(t), range:[a,b]});
+}
+function startCreateVoice(context) {
+  if (state.page !== "create" || state.voice || state.busy) return;
+  beginRecording({...context, creation:true});
+}
+function beginRecording(context) {
+  const {environmentId, threadId} = context;
+  state.voice = {...context, id:guid(), state:"requesting", start:null, partial:"", level:0};
   go("recording");
-  if (!native("dictation.start", { requestId: state.voice.id, ...target(t) })) {
+  if (!native("dictation.start", {requestId:state.voice.id, environmentId, threadId})) {
     state.voice = null;
-    go("review");
+    context.onError?.("The native recorder is unavailable.");
+    go(context.creation ? "create" : "review");
   }
 }
+
 function stopVoice() {
   const v = state.voice;
   if (!v || ["transcribing", "stopping", "requesting"].includes(v.state))
@@ -1081,7 +1098,8 @@ function cancelVoice() {
     environmentId: v.environmentId,
     threadId: v.threadId,
   });
-  go("review");
+  v.onCancel?.();
+  go(v.creation ? "create" : "review");
 }
 function micSelect() {
   const s = el("select", "field");
@@ -1174,7 +1192,7 @@ function applyVoice(detail) {
     (detail.environmentId && detail.environmentId !== v.environmentId)
   )
     return;
-  if (v.key !== state.selected || loadDraft(v.key).uncertain || state.busy) {
+  if (state.busy || (!v.creation && (v.key !== state.selected || loadDraft(v.key).uncertain))) {
     cancelVoice();
     return;
   }
@@ -1204,32 +1222,40 @@ function applyVoice(detail) {
   ) {
     state.voice = null;
     const text = String(detail.text || "").trim();
+    const error = detail.error ? String(detail.error) : "";
     if (text) {
-      const d = loadDraft(v.key);
-      const [a, b] = v.range;
-      const left = d.text.slice(0, a),
-        right = d.text.slice(b);
+      const original = v.creation ? v.text : loadDraft(v.key).text;
+      const [a, b] = v.range || [original.length, original.length];
+      const left = original.slice(0, a), right = original.slice(b);
       const pre = left && !/\s$/.test(left) ? " " : "";
       const post = right && !/^\s/.test(right) ? " " : "";
-      if (v.key === state.selected) {
-        editDraft(left + pre + text + post + right);
-        const pos = left.length + pre.length + text.length;
-        state.caret = [pos, pos];
+      const updated = left + pre + text + post + right;
+      const pos = left.length + pre.length + text.length;
+      if (v.creation) v.onFinal(updated, [pos,pos], error);
+      else {
+        editDraft(updated);
+        state.caret = [pos,pos];
       }
-    } else notification("No speech detected. Your draft is saved.");
-    state.voiceError = detail.error ? {key: v.key, text: String(detail.error)} : null;
-    go("review");
+    } else {
+      notification("No speech detected. Your draft is saved.");
+      if (v.creation) v.onError?.(error || "No speech detected.");
+    }
+    if (!v.creation) state.voiceError = error ? {key:v.key, text:error} : null;
+    go(v.creation ? "create" : "review");
     return;
   }
   if (detail.state === "error" || detail.error) {
     state.voice = null;
-    state.voiceError = {key: v.key, text: String(detail.error || "T3 dictation is unavailable. Retry or type your reply.")};
-    go("review");
+    const message = String(detail.error || "T3 dictation is unavailable. Retry or use the keyboard.");
+    if (v.creation) v.onError(message);
+    else state.voiceError = {key:v.key, text:message};
+    go(v.creation ? "create" : "review");
     return;
   }
   if (detail.state === "cancelled") {
     state.voice = null;
-    go("review");
+    v.onCancel?.();
+    go(v.creation ? "create" : "review");
   }
 }
 function editKeyboard() {
@@ -1246,16 +1272,16 @@ function editKeyboard() {
     true,
   );
 }
-function openKeyboard(title, text, onDone, isDraft = false) {
+function openKeyboard(title, text, onDone, isDraft = false, onInput = null, range = null) {
   const origin = state.page;
-  const start =
-    isDraft && state.caret ? state.caret : [text.length, text.length];
+  const start = range ?? (isDraft ? state.caret : null) ?? [text.length, text.length];
   state.keyboard = {
     title,
     text,
     start,
     origin,
     onDone,
+    onInput,
     isDraft,
     shift: false,
     symbol: false,
@@ -1270,11 +1296,12 @@ function finishKeyboard() {
   const k = state.keyboard;
   const field = document.getElementById("keyinput");
   if (!k || !field) return;
-  if (k.isDraft) state.caret = [field.selectionStart, field.selectionEnd];
+  const selection = [field.selectionStart, field.selectionEnd];
+  if (k.isDraft) state.caret = selection;
   const value = field.value;
   state.keyboard = null;
   state.page = k.origin;
-  k.onDone(value);
+  k.onDone(value, selection);
 }
 function keyAction(k, field, s) {
   let a = field.selectionStart,
@@ -1283,6 +1310,7 @@ function keyAction(k, field, s) {
   const save = () => {
     k.text = field.value;
     k.start = [field.selectionStart, field.selectionEnd];
+    k.onInput?.(k.text, k.start);
     if (k.isDraft) {
       editDraft(k.text, false);
       state.caret = k.start;
@@ -1373,6 +1401,7 @@ function keyboard() {
   field.oninput = () => {
     k.text = field.value;
     k.start = [field.selectionStart, field.selectionEnd];
+    k.onInput?.(k.text, k.start);
     if (k.isDraft) editDraft(k.text, false);
   };
   if (k.title === "Pairing token (if separate)")
@@ -1415,7 +1444,7 @@ function keyboard() {
           (s === "Space" ? "space" : s.length > 1 ? "long" : "") +
           ((s === "⇧" && k.shift) || (s === "Select" && k.select) ? " on" : ""),
       );
-      b.onpointerdown = (e) => e.preventDefault();
+      b.onpointerdown = (e) => { if (e.pointerType === "mouse") e.preventDefault(); };
       row.append(b);
     }
     rows.append(row);
@@ -1805,6 +1834,9 @@ function render() {
   app.replaceChildren();
   app.dataset.skey = state.selected;
   switch (state.page) {
+    case "create":
+      NewThread.render();
+      break;
     case "setup":
       setup();
       break;

@@ -6,11 +6,11 @@
   <key>CFBundleDisplayName</key><string>T3 Panel</string>
   <key>CFBundleExecutable</key><string>T3Panel</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>4</string>
-  <key>CFBundleShortVersionString</key><string>1.3</string>
+  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>1.4</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>Dictate a reply for the selected T3 thread. You review the text before sending.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Dictate a first message or reply in T3. You review the text before sending.</string>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>

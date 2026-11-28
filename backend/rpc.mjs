@@ -63,16 +63,26 @@ export class Socket {
           this.calls.delete(packet.requestId);
           clearTimeout(call.timer);
           if (packet.exit?._tag === "Success") call.done?.(packet.exit.value);
-          else
-            call.fail?.(
-              new Rejected(
-                "T3 declined " +
-                  call.method +
-                  " (" +
-                  (packet.exit?.cause?.[0]?.error?._tag ?? "request failed") +
-                  ").",
-              ),
+          else {
+            const failure = packet.exit?.cause?.[0]?.error;
+            const rejection = new Rejected(
+              "T3 declined " + call.method + " (" + (failure?._tag ?? "request failed") + ").",
             );
+            if (call.method === "orchestration.launchThread") {
+              // ws.ts checks these before committing the first message. Other launch errors
+              // can wrap a failed projection read *after* commit, so reconcile before retry.
+              const cause = failure?.cause;
+              rejection.notLaunched =
+                failure?._tag === "EnvironmentAuthorizationError" ||
+                ["ThreadManagementProviderInstanceDisabledError", "ThreadLaunchBaseRefError",
+                 "ThreadLaunchBranchExistsError", "ThreadLaunchBranchConflictError",
+                 "ThreadLaunchNotRepositoryError", "AttachmentClaimError"].includes(cause?._tag) ||
+                (cause?._tag === "ThreadLaunchError" && cause.operation === "resolve-project");
+              if (rejection.notLaunched && typeof failure.message === "string")
+                rejection.message = failure.message.slice(0, 300);
+            }
+            call.fail?.(rejection);
+          }
         }
       }
     });
