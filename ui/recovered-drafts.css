@@ -1,0 +1,45 @@
+dialog.recovered-draft {
+  margin: auto;
+  color: var(--fg);
+  gap: 0.62rem;
+  width: min(44rem, 90vw);
+  overflow: hidden;
+}
+.recovered-draft:not([open]) {
+  display: none;
+}
+.recovered-draft::backdrop {
+  background: #030712d9;
+}
+.recovered-draft h2,
+.recovered-draft .meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recovered-draft .recovered-preview {
+  margin: 0.12rem 0;
+  padding: 0.65rem 0.8rem;
+  min-height: 2.5rem;
+  max-height: 45vh;
+  flex: 1 1 auto;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    400 1.12rem/1.4 "Helvetica Neue",
+    Helvetica,
+    sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.recovered-draft .recovered-uncertain {
+  color: var(--amber);
+  font-size: 0.94rem;
+}
+.recovered-draft .modal-foot {
+  flex-shrink: 0;
+}

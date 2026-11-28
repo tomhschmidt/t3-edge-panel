@@ -1,0 +1,149 @@
+{
+  "profile": {
+    "name": "Coding",
+    "widgets": [
+      {
+        "widgetId": "com.vardek.system-sensors",
+        "instanceId": "sensors-1",
+        "page": 0,
+        "enabled": true,
+        "slot": {
+          "col": 0,
+          "row": 0,
+          "cols": 3,
+          "rows": 2
+        },
+        "settings": {}
+      },
+      {
+        "widgetId": "com.tomschmidt.coding-status",
+        "instanceId": "service-health",
+        "page": 0,
+        "enabled": true,
+        "slot": {
+          "col": 3,
+          "row": 0,
+          "cols": 3,
+          "rows": 1
+        },
+        "settings": {}
+      },
+      {
+        "widgetId": "com.vardek.macro-pad",
+        "instanceId": "coding-apps",
+        "page": 0,
+        "enabled": true,
+        "slot": {
+          "col": 3,
+          "row": 1,
+          "cols": 3,
+          "rows": 1
+        },
+        "settings": {
+          "actions": "t3-edge-panel,codex,claude,cursor,terminal",
+          "columns": 2
+        }
+      },
+      {
+        "widgetId": "app.vardek.lcd-watch",
+        "instanceId": "local-clock",
+        "page": 0,
+        "enabled": true,
+        "slot": {
+          "col": 6,
+          "row": 0,
+          "cols": 2,
+          "rows": 1
+        },
+        "settings": {
+          "blinkColon": false,
+          "use24Hour": true
+        }
+      },
+      {
+        "widgetId": "com.vardek.macro-pad",
+        "instanceId": "work-queues",
+        "page": 0,
+        "enabled": true,
+        "slot": {
+          "col": 6,
+          "row": 1,
+          "cols": 2,
+          "rows": 1
+        },
+        "settings": {
+          "actions": "reviews,prs,codex-usage,claude-usage",
+          "columns": 2
+        }
+      }
+    ],
+    "carousel": {
+      "intervalSec": 0
+    }
+  },
+  "actions": [
+    {
+      "id": "codex",
+      "label": "Codex / ChatGPT",
+      "type": "open",
+      "command": "/Applications/ChatGPT.app",
+      "icon": "⌘"
+    },
+    {
+      "id": "claude",
+      "label": "Claude",
+      "type": "open",
+      "command": "/Applications/Claude.app",
+      "icon": "✳"
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "type": "open",
+      "command": "/Applications/Cursor.app",
+      "icon": "◈"
+    },
+    {
+      "id": "terminal",
+      "label": "Terminal",
+      "type": "open",
+      "command": "/System/Applications/Utilities/Terminal.app",
+      "icon": "❯"
+    },
+    {
+      "id": "reviews",
+      "label": "Review requests",
+      "type": "open",
+      "command": "https://github.com/pulls/review-requested",
+      "icon": "↳"
+    },
+    {
+      "id": "prs",
+      "label": "My pull requests",
+      "type": "open",
+      "command": "https://github.com/pulls",
+      "icon": "⑂"
+    },
+    {
+      "id": "codex-usage",
+      "label": "Codex usage",
+      "type": "open",
+      "command": "https://chatgpt.com/codex/settings/usage",
+      "icon": "◷"
+    },
+    {
+      "id": "claude-usage",
+      "label": "Claude usage",
+      "type": "open",
+      "command": "https://claude.ai/settings/usage",
+      "icon": "◴"
+    },
+    {
+      "id": "t3-edge-panel",
+      "label": "T3 Panel",
+      "icon": "▤",
+      "type": "open",
+      "command": "/Applications/T3 Edge Panel.app"
+    }
+  ]
+}

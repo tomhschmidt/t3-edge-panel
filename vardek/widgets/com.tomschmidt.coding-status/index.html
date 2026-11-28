@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Coding services</title>
+<style>
+* { box-sizing: border-box; }
+html,body { margin:0; height:100%; }
+body { background:linear-gradient(110deg,#102325,#111719 75%); color:#ecf1eb; font: 500 clamp(18px,min(5vw,9vh),52px) "Avenir Next",Helvetica,sans-serif; padding:clamp(12px,4vh,32px) clamp(16px,3.5vw,36px); display:flex; flex-direction:column; }
+header { color:#c2dfd8; display:flex; justify-content:space-between; align-items:baseline; padding-bottom:.25em; }
+h1 { font-size:.78em; font-weight:650; margin:0; }
+time { font:500 .47em Menlo,monospace; color:#afbeb7; }
+section { display:flex; flex:1; flex-direction:column; }
+article { flex:1; display:flex; align-items:center; justify-content:space-between; gap:.6em; border-top:1px solid #34504a; }
+strong { font-weight:600; }
+output { display:flex; align-items:center; gap:.4em; color:#bcc5c3; text-align:right; font-size:.79em; }
+output::before { content:""; background:currentColor; width:.36em; height:.36em; border-radius:50%; flex:none; }
+[data-level="operational"] { color:#91dfb1; }
+[data-level="warning"] { color:#f3cc78; }
+[data-level="outage"] { color:#ffa692; }
+</style></head><body>
+<header><h1>Coding services</h1><time id="last"></time></header>
+<section>
+<article><strong>Codex Desktop</strong><output>Checking…</output></article>
+<article><strong>Claude Code</strong><output>Checking…</output></article>
+<article><strong>GitHub Actions</strong><output>Checking…</output></article>
+</section>
+<script src="status.js"></script>
+</body></html>

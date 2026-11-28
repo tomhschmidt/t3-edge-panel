@@ -1,0 +1,45 @@
+# T3 Edge Panel
+
+Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. Full workspace opens that environment’s T3 web client inside the EDGE panel.
+
+## Build
+
+Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0 runtime. This panel was tested with T3 Code 0.1.13. From the repository root, run the following.
+
+```sh
+PANEL_NODE_RUNTIME="$(command -v node)" ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
+node --test backend/tests/regression.mjs
+```
+
+The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
+
+## Pairing and voice
+
+On the panel, tap Environments and enter a pairing link from the T3 host’s Sharing & access settings. Sessions are stored in the macOS Keychain. The panel uses the native T3 server interface for thread lists, conversation history, replies, and approval decisions. The workspace view uses the web client supplied by that same host.
+
+For an SSH-connected host, the optional ssh-routes.json file under ~/Library/Application Support/T3 Edge Panel/ contains a JSON array of objects with target, localPort, and remotePort. Configure the target in SSH and verify its host key before launching the panel. Pair the forwarded loopback address in the panel.
+
+Dictation uses the MacBook’s paired T3 Code server at 127.0.0.1:3773 for replies to either host. On this installation it runs Parakeet Unified English 0.6B. The panel uses the same authenticated streaming and batch transcription endpoints as the T3 composer. It captures your selected input at its hardware rate and converts to 16 kHz mono Float32. A tap on Stop & review places the transcript in the selected thread’s draft. Tap Send reply when ready.
+
+Microphone access is requested on the first recording if needed. The panel stores audio in memory during dictation. On a new Mac, pair the local T3 environment and install its chosen model in T3 Settings → Voice. Back to Vardek hides the panel. Rebuilding can prompt for Keychain or microphone access.
+
+## Touch and thread navigation
+
+Swipe the list or conversation with one finger to scroll. Swipe wide code blocks and tables sideways. Tap the subagent count beside a parent thread to expand it. Working and search show individual matching agents. While reading older replies, Latest returns to the newest message. Drafts appears when there are unsent replies in open threads. Tap a draft to resume editing.
+
+Messages use a local Markdown renderer. Copy on a fenced block copies its code to the Mac clipboard. Tapping a web link opens it in the default browser. Project icons and model labels come from each thread’s paired T3 host, with monograms for projects without artwork.
+
+## Development
+
+The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
+
+Run `node --test backend/tests/regression.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+
+```sh
+python3 verification/edge-acceptance/check.py webkit
+python3 verification/edge-acceptance/workspace-gestures.py
+```
+
+The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).
+
+To pair the installed app using the local T3 CLI, run `python3 tools/provision.py MacBook`. For a Mac mini with an existing SSH route, set `T3_EDGE_SSH_TARGET` to its SSH alias and run `python3 tools/provision.py "Mac mini"`. The default local forwarded port is 39773. Use `T3_EDGE_FORWARD_PORT` to override it. Run `python3 tools/status.py` to see the paired hosts’ connection state.

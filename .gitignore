@@ -1,0 +1,10 @@
+.DS_Store
+/build/
+.build/
+node_modules/
+__pycache__/
+.venv/
+.env
+.env.*
+/verification/edge-acceptance/browsers/
+/verification/panel-ux/render.png

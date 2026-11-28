@@ -1,0 +1,94 @@
+.t3-identity {
+  --t3-ink: #a5adba;
+  display: inline-flex;
+  position: relative;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.2em;
+  height: 1.2em;
+  min-width: 14px;
+  min-height: 14px;
+  vertical-align: middle;
+  line-height: 1;
+  overflow: hidden;
+  border-radius: 25%;
+  color: var(--t3-ink);
+  background: color-mix(in srgb, var(--t3-ink) 14%, transparent);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.92em;
+  font-weight: 700;
+  letter-spacing: -0.065em;
+}
+.t3-identity img,
+.t3-identity svg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  flex: none;
+}
+.t3-identity-image,
+.t3-provider-mark,
+.t3-identity-emoji,
+.t3-identity-glyph {
+  background: transparent;
+  letter-spacing: normal;
+}
+.t3-provider-fallback {
+  font-size: 0.8em;
+}
+.t3-color-gray {
+  --t3-ink: #9ca3af;
+}
+.t3-color-red {
+  --t3-ink: #f87171;
+}
+.t3-color-orange {
+  --t3-ink: #fb923c;
+}
+.t3-color-amber {
+  --t3-ink: #fbbf24;
+}
+.t3-color-yellow {
+  --t3-ink: #facc15;
+}
+.t3-color-lime {
+  --t3-ink: #a3e635;
+}
+.t3-color-green {
+  --t3-ink: #4ade80;
+}
+.t3-color-emerald {
+  --t3-ink: #34d399;
+}
+.t3-color-teal {
+  --t3-ink: #2dd4bf;
+}
+.t3-color-cyan {
+  --t3-ink: #22d3ee;
+}
+.t3-color-sky {
+  --t3-ink: #38bdf8;
+}
+.t3-color-blue {
+  --t3-ink: #60a5fa;
+}
+.t3-color-indigo {
+  --t3-ink: #818cf8;
+}
+.t3-color-violet {
+  --t3-ink: #a78bfa;
+}
+.t3-color-purple {
+  --t3-ink: #c084fc;
+}
+.t3-color-fuchsia {
+  --t3-ink: #e879f9;
+}
+.t3-color-pink {
+  --t3-ink: #f472b6;
+}
+.t3-color-rose {
+  --t3-ink: #fb7185;
+}

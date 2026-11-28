@@ -1,0 +1,161 @@
+// T3 Code 0.1.13, orchestration protocol 2. Effect RPC's JSON frame transport.
+import { randomUUID } from "node:crypto";
+
+export class ConnectionLost extends Error {}
+export class Rejected extends Error {}
+export async function request(
+  origin,
+  path,
+  { cookie, body, method, timeout = 20000 } = {},
+) {
+  const headers = {
+    "x-t3-orchestration-protocol": "2",
+    accept: "application/json",
+  };
+  if (cookie) headers.cookie = cookie.name + "=" + cookie.value;
+  if (body !== undefined) headers["content-type"] = "application/json";
+  const response = await fetch(new URL(path, origin), {
+    method: method ?? (body === undefined ? "GET" : "POST"),
+    headers,
+    redirect: "error",
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: AbortSignal.timeout(timeout),
+  });
+  if (!response.ok)
+    throw new Rejected(
+      "T3 returned HTTP " + response.status + " for " + path.split("?")[0],
+    );
+  return response;
+}
+export class Socket {
+  constructor(socket, onClose) {
+    this.socket = socket;
+    this.calls = new Map();
+    this.last = Date.now();
+    const cleanup = () => {
+      clearInterval(this.pings);
+      for (const call of this.calls.values()) {
+        clearTimeout(call.timer);
+        call.fail?.(new ConnectionLost("T3 connection closed"));
+      }
+      this.calls.clear();
+      onClose(this);
+    };
+    socket.addEventListener("message", (event) => {
+      this.last = Date.now();
+      let packets;
+      try {
+        packets = JSON.parse(event.data);
+      } catch {
+        socket.close();
+        return;
+      }
+      for (const packet of Array.isArray(packets) ? packets : [packets]) {
+        const call = this.calls.get(packet.requestId);
+        if (!call) continue;
+        if (packet._tag === "Chunk") {
+          try {
+            for (const value of packet.values) call.chunk?.(value);
+          } finally {
+            this.write({ _tag: "Ack", requestId: packet.requestId });
+          }
+        } else if (packet._tag === "Exit") {
+          this.calls.delete(packet.requestId);
+          clearTimeout(call.timer);
+          if (packet.exit?._tag === "Success") call.done?.(packet.exit.value);
+          else
+            call.fail?.(
+              new Rejected(
+                "T3 declined " +
+                  call.method +
+                  " (" +
+                  (packet.exit?.cause?.[0]?.error?._tag ?? "request failed") +
+                  ").",
+              ),
+            );
+        }
+      }
+    });
+    socket.addEventListener("close", cleanup, { once: true });
+    socket.addEventListener("error", () => socket.close());
+    this.pings = setInterval(() => {
+      if (Date.now() - this.last > 30000) return socket.close();
+      this.write({ _tag: "Ping" });
+    }, 5000);
+    this.pings.unref();
+  }
+  static async connect(env, onClose) {
+    const response = await request(env.origin, "/api/auth/websocket-ticket", {
+      method: "POST",
+      cookie: env.cookie,
+    });
+    const { ticket } = await response.json();
+    if (typeof ticket !== "string" || !ticket)
+      throw new Error("The environment did not issue a WebSocket ticket.");
+    const uri = new URL("/ws", env.origin);
+    uri.protocol = uri.protocol === "https:" ? "wss:" : "ws:";
+    uri.searchParams.set("wsTicket", ticket);
+    uri.searchParams.set("orchestrationProtocol", "2");
+    const socket = new WebSocket(uri);
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        socket.close();
+        reject(new Error("Timed out opening the T3 stream."));
+      }, 12000);
+      socket.addEventListener(
+        "open",
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        { once: true },
+      );
+      socket.addEventListener(
+        "error",
+        () => {
+          clearTimeout(timer);
+          reject(new Error("Could not open the authenticated T3 stream."));
+        },
+        { once: true },
+      );
+    });
+    return new Socket(socket, onClose);
+  }
+  write(data) {
+    if (this.socket.readyState !== 1)
+      throw new ConnectionLost("The T3 stream is disconnected.");
+    this.socket.send(JSON.stringify(data));
+  }
+  call(method, payload) {
+    const id = randomUUID();
+    return new Promise((done, fail) => {
+      const timer = setTimeout(() => {
+        this.calls.delete(id);
+        fail(new ConnectionLost("T3 has not acknowledged this command."));
+      }, 15000);
+      this.calls.set(id, { method, done, fail, timer });
+      try {
+        this.write({ _tag: "Request", id, tag: method, payload, headers: [] });
+      } catch (e) {
+        this.calls.delete(id);
+        clearTimeout(timer);
+        fail(e);
+      }
+    });
+  }
+  listen(method, payload, chunk, fail) {
+    const id = randomUUID();
+    this.calls.set(id, {
+      method,
+      chunk,
+      fail,
+      done: () => fail(new ConnectionLost("T3 ended its subscription.")),
+    });
+    this.write({ _tag: "Request", id, tag: method, payload, headers: [] });
+    return () => {
+      this.calls.delete(id);
+      if (this.socket.readyState === 1)
+        this.write({ _tag: "Interrupt", requestId: id });
+    };
+  }
+}

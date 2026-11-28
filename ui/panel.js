@@ -1,0 +1,1662 @@
+"use strict";
+const app = document.querySelector("#app");
+const noticeNode = document.querySelector("#notice");
+const state = {
+  envs: [],
+  threads: [],
+  selected: "",
+  histories: new Map(),
+  fetching: new Set(),
+  page: "live",
+  tab: "working",
+  tabExplicit: false,
+  filterOpen: false,
+  filter: "",
+  host: "",
+  loading: true,
+  error: "",
+  busy: false,
+  voice: null,
+  voiceError: null,
+  keyboard: null,
+  devices: [],
+  selectedMic: "",
+  draftData: new Map(),
+  undo: [],
+  caret: null,
+  showMics: false,
+  started: false,
+  setupUrl: "",
+  setupToken: "",
+  pairing: false,
+  listPositions: new Map(),
+  expandedFamilies: new Set(),
+};
+const svgNS = "http://www.w3.org/2000/svg";
+const paths = {
+  latest: "M12 4v15m-6-6 6 6 6-6",
+  agents: "M4 4v11q0 3 3 3h4M4 8h6m4-3h6v6h-6zM14 15h6v6h-6z",
+  mic: "M8 12V6a4 4 0 1 1 8 0v6a4 4 0 0 1-8 0Zm-3-2v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8",
+  keyboard:
+    "M1 5h22v15H1z M4 9h1m3 0h1m3 0h1m3 0h1m3 0h.1M4 12h1m3 0h1m3 0h1m3 0h1m3 0h.1M7 16h10",
+  workspace: "M2 3h20v18H2zm6 0v18m3-13h8",
+  back: "M11 5l-8 7 8 7m-8-7h18",
+  send: "M2 3l20 9-20 9 4-9zM7 12h13",
+  stop: "M5 5h14v14H5z",
+  no: "M5 5l14 14m0-14L5 19",
+  ok: "m2 12 7 7L22 4",
+  undo: "m8 3-6 6 6 5M3 9h11c10 0 9 11 1 12",
+  draft: "M5 2h14v20H5zm3 6h8m-8 4h8m-8 4h5",
+  search: "M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z",
+  detail: "M3 5h18M3 12h18M3 19h13",
+};
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = String(text);
+  return n;
+}
+function icon(key) {
+  const s = document.createElementNS(svgNS, "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("fill", "none");
+  s.setAttribute("stroke", "currentColor");
+  s.setAttribute("stroke-width", "1.7");
+  s.setAttribute("stroke-linejoin", "round");
+  s.setAttribute("stroke-linecap", "round");
+  s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(svgNS, "path");
+  p.setAttribute("d", paths[key] || paths.detail);
+  s.append(p);
+  return s;
+}
+function btn(text, fn, cls = "pill", glyph, disabled = false) {
+  const b = el("button", cls);
+  b.type = "button";
+  b.disabled = disabled;
+  if (glyph) b.append(icon(glyph));
+  b.append(el("span", "", text));
+  b.onclick = fn;
+  return b;
+}
+function act(text, glyph, fn, cls = "", disabled = false) {
+  return btn(text, fn, "action " + cls, glyph, disabled);
+}
+function section(cls, ...kids) {
+  const n = el("section", cls);
+  n.append(...kids);
+  return n;
+}
+function line(cls, ...kids) {
+  const n = el("div", cls);
+  n.append(...kids);
+  return n;
+}
+function label(s) {
+  return el("div", "label", s);
+}
+function empty(s, action) {
+  return line("empty", el("span", "", s), ...(action ? [action] : []));
+}
+function notification(s, timeout = 4000) {
+  clearTimeout(notification.timer);
+  noticeNode.textContent = s;
+  noticeNode.hidden = false;
+  notification.timer = setTimeout(() => (noticeNode.hidden = true), timeout);
+}
+function native(op, args = {}) {
+  const handler = window.webkit?.messageHandlers?.panel;
+  if (!handler) {
+    notification("The native panel is unavailable.");
+    return false;
+  }
+  handler.postMessage({ op, ...args });
+  return true;
+}
+function rpc(op, args = {}) {
+  if (typeof window.panelRPC !== "function")
+    return Promise.reject(new Error("T3 connection is starting."));
+  return window.panelRPC(op, args);
+}
+function key(t) {
+  return JSON.stringify([t.environmentId, t.id]);
+}
+function current() {
+  return state.threads.find((t) => key(t) === state.selected);
+}
+function env(t) {
+  return t && state.envs.find((e) => e.id === t.environmentId);
+}
+function online(t) {
+  return (
+    !!t && env(t)?.online === true && t.state !== "offline" && !state.error
+  );
+}
+function target(t) {
+  return { environmentId: t.environmentId, threadId: t.id };
+}
+function address(t) {
+  return [env(t)?.name || t.environmentId, t.project]
+    .filter(Boolean)
+    .join("  /  ");
+}
+function stateLabel(s) {
+  return (
+    {
+      running: "Running",
+      waiting: "Waiting",
+      needs_input: "Needs input",
+      offline: "Offline",
+      idle: "Idle",
+      stopped: "Stopped",
+    }[s] || "Unknown"
+  );
+}
+function isWorking(t) {
+  return ["running", "waiting", "needs_input"].includes(t.state);
+}
+function isBusy(t) {
+  if (!t) return false;
+  const detail = state.histories.get(key(t));
+  return Boolean(detail ? detail.activeRunId : t.activeRunId);
+}
+function dot() {
+  return el("i", "dot");
+}
+function statusChip(t) {
+  const s = online(t) ? t.state : "offline";
+  return line(
+    "state " +
+      (s === "needs_input" || s === "offline"
+        ? "needs"
+        : isWorking(t)
+          ? "working"
+          : ""),
+    dot(),
+    el("span", "", stateLabel(s)),
+  );
+}
+function err(e) {
+  return String(e?.message || e || "Request failed.");
+}
+function loadDraft(k) {
+  if (!state.draftData.has(k)) {
+    let d = { text: "", clientId: null, uncertain: false };
+    try {
+      const obj = JSON.parse(
+        localStorage.getItem("t3-edge.draft." + k) || "null",
+      );
+      if (obj && typeof obj.text === "string") d = { ...d, ...obj };
+    } catch {}
+    state.draftData.set(k, d);
+  }
+  return state.draftData.get(k);
+}
+function persist(k) {
+  try {
+    const d = loadDraft(k);
+    const thread = state.threads.find(t => key(t) === k);
+    if (thread && (d.text || d.uncertain)) {
+      d.meta = {title:thread.title, project:thread.project, host:env(thread)?.name || thread.environmentId};
+    }
+    if (d.text || d.uncertain)
+      localStorage.setItem("t3-edge.draft." + k, JSON.stringify(d));
+    else localStorage.removeItem("t3-edge.draft." + k);
+  } catch {
+    notification("This draft can only be kept until the panel closes.");
+  }
+}
+function draft() {
+  return loadDraft(state.selected);
+}
+function editDraft(text, remember = true) {
+  const d = draft();
+  if (d.uncertain || state.busy || d.text === text) return;
+  if (remember) {
+    state.undo.push(d.text);
+    if (state.undo.length > 30) state.undo.shift();
+  }
+  d.text = text;
+  d.clientId = null;
+  d.messageId = null;
+  persist(state.selected);
+}
+function undoEdit() {
+  if (draft().uncertain || state.busy || !state.undo.length) return;
+  editDraft(state.undo.pop(), false);
+  state.caret = null;
+  render();
+}
+function buttonRow(...buttons) {
+  return line("action-pair", ...buttons);
+}
+function go(page) {
+  state.page = page;
+  state.keyboard = null;
+  state.showMics = false;
+  render();
+}
+function openSetup() {
+  go("setup");
+}
+function modal(title, body, choices) {
+  const wrap = el("div", "dialog-wrap");
+  wrap.role = "dialog";
+  wrap.setAttribute("aria-modal", "true");
+  wrap.setAttribute("aria-label", title);
+  const foot = line("modal-foot");
+  for (const [name, fn, primary] of choices)
+    foot.append(
+      btn(
+        name,
+        () => {
+          wrap.remove();
+          fn?.();
+        },
+        "pill " + (primary ? "primary" : ""),
+      ),
+    );
+  wrap.append(section("dialog", el("h2", "", title), el("p", "", body), foot));
+  document.body.append(wrap);
+}
+function backToVardek() {
+  if (state.voice) {
+    return modal(
+      "Finish recording first?",
+      "The recording is attached to this thread.",
+      [
+        ["Keep recording"],
+        [
+          "Discard & return",
+          () => {
+            cancelVoice();
+            native("vardek.open");
+          },
+        ],
+        ["Stop & review", stopVoice, true],
+      ],
+    );
+  }
+  native("vardek.open");
+}
+function setTarget(t) {
+  const next = t ? key(t) : "";
+  if (next === state.selected) return;
+  state.selected = next;
+  const ancestors = new Set();
+  let ancestor = t;
+  while (ancestor?.readOnly && ancestor.parentThreadId) {
+    const id = JSON.stringify([ancestor.environmentId, ancestor.parentThreadId]);
+    if (ancestors.has(id)) break;
+    ancestors.add(id);
+    state.expandedFamilies.add(id);
+    ancestor = state.threads.find(node => key(node) === id);
+  }
+  state.undo = [];
+  state.caret = null;
+}
+function selectThread(t) {
+  setTarget(t);
+  state.page = "live";
+  render();
+  refreshDetail(t);
+}
+let snapshotRunning = false;
+let pendingSnapshot = false;
+async function refresh() {
+  if (snapshotRunning) {
+    pendingSnapshot = true;
+    return;
+  }
+  snapshotRunning = true;
+  try {
+    const snapshot = await rpc("snapshot");
+    const previous = JSON.stringify([
+      state.envs,
+      state.threads,
+      state.error,
+      state.loading,
+    ]);
+    state.envs = snapshot.environments || [];
+    state.threads = snapshot.threads || [];
+    state.error = snapshot.error || "";
+    state.loading = false;
+    const firstWorking = state.threads.find(isWorking);
+    if (!state.tabExplicit && !firstWorking && state.threads.length)
+      state.tab = "all";
+    if (!current() && state.page === "live" && !state.busy) {
+      setTarget(firstWorking || state.threads.find(t => !t.readOnly) || state.threads[0]);
+    }
+    const next = JSON.stringify([
+      state.envs,
+      state.threads,
+      state.error,
+      false,
+    ]);
+    if (previous !== next && state.page === "live") render();
+    if (previous !== next && state.page === "review") refreshReview();
+    if (
+      state.page === "setup" &&
+      !state.keyboard &&
+      document.activeElement?.tagName !== "INPUT"
+    )
+      render();
+    const t = current();
+    if (t && ["live", "review"].includes(state.page) && !state.busy)
+      refreshDetail(t);
+  } catch (e) {
+    const previous = state.error;
+    state.error = err(e);
+    state.loading = false;
+    if (previous !== state.error && state.page === "live") render();
+  } finally {
+    snapshotRunning = false;
+    if (pendingSnapshot) {
+      pendingSnapshot = false;
+      scheduleRefresh();
+    }
+  }
+}
+let refreshTimer;
+function scheduleRefresh() {
+  if (refreshTimer) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = 0;
+    refresh();
+  }, 300);
+}
+let pendingReviewRefresh = false;
+function refreshReview() {
+  if (window.panelDragActive?.()) { pendingReviewRefresh = true; return; }
+  pendingReviewRefresh = false;
+  const field = document.getElementById("draft");
+  if (!field || state.page !== "review") return;
+  const editing = document.activeElement === field;
+  const position = [field.scrollLeft, field.scrollTop];
+  const selection = [field.selectionStart, field.selectionEnd, field.selectionDirection];
+  if (editing) rememberCaret(field);
+  render();
+  const replacement = document.getElementById("draft");
+  if (editing) replacement.focus({preventScroll:true});
+  replacement.setSelectionRange(...selection);
+  replacement.scrollTo(...position);
+}
+async function refreshDetail(t = current()) {
+  if (!t || state.fetching.has(key(t)) || !online(t)) return;
+  const k = key(t);
+  state.fetching.add(k);
+  try {
+    const d = await rpc("thread", target(t));
+    d.messages = d.messages || [];
+    d.approvals = d.approvals || [];
+    const old = state.histories.get(k);
+    state.histories.set(k, d);
+    const saved = loadDraft(k);
+    const wasUncertain = saved.uncertain;
+    if (
+      saved.uncertain &&
+      d.messages.some(
+        (m) =>
+          m.role === "user" &&
+          (m.id === saved.messageId || m.clientId === saved.clientId),
+      )
+    ) {
+      saved.text = "";
+      saved.clientId = null;
+      saved.uncertain = false;
+      persist(k);
+    }
+    if (
+      k === state.selected &&
+      state.page === "live" &&
+      JSON.stringify([d.messages, d.approvals, d.error]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.error])
+    )
+      render();
+    if (
+      k === state.selected &&
+      state.page === "review" &&
+      (old?.activeRunId !== d.activeRunId ||
+        old?.canSteer !== d.canSteer ||
+        wasUncertain !== saved.uncertain)
+    )
+      refreshReview();
+  } catch (e) {
+    const old = state.histories.get(k) || { messages: [], approvals: [] };
+    const msg = err(e);
+    if (old.error !== msg) {
+      state.histories.set(k, { ...old, error: msg });
+      if (k === state.selected && state.page === "live") render();
+    }
+  } finally {
+    state.fetching.delete(k);
+  }
+}
+function listRail() {
+  const count = state.envs.filter((e) => e.online).length;
+  const hb = btn(
+    state.envs.length ? count + "/" + state.envs.length + " online" : "Connect",
+    "",
+    "host-status " + (count === state.envs.length && count ? "" : "off"),
+  );
+  hb.prepend(dot());
+  hb.onclick = openSetup;
+  hb.title = "Manage T3 environments";
+  hb.setAttribute("aria-label", "Environments: " + hb.textContent);
+  const rail = section("cell rail", line("rail-head", label("T3 threads"), hb));
+  const filters = line(
+    "filters",
+    btn(
+      "Working  " + state.threads.filter(isWorking).length,
+      () => {
+        state.tabExplicit = true;
+        state.tab = "working";
+        render();
+      },
+      "tab " + (state.tab === "working" ? "primary" : ""),
+    ),
+    btn(
+      "All threads",
+      () => {
+        state.tabExplicit = true;
+        state.tab = "all";
+        render();
+      },
+      "tab " + (state.tab === "all" ? "primary" : ""),
+    ),
+  );
+  const recovered = panelDraftRecovery.list(state.threads, state.draftData);
+  const drafts = state.threads.filter(hasDraft).length + recovered.length;
+  if (drafts || state.tab === "drafts") {
+    const draftTab = btn("Drafts " + drafts, () => {
+      state.tabExplicit = true;
+      state.tab = "drafts";
+      render();
+    }, "tab" + (state.tab === "drafts" ? " primary" : ""));
+    filters.append(draftTab);
+  }
+  const search = btn(
+    "",
+    () => {
+      state.filterOpen = !state.filterOpen;
+      if (!state.filterOpen) {
+        state.filter = "";
+        state.host = "";
+      }
+      render();
+    },
+    "icon-only " + (state.filterOpen ? "primary" : ""),
+    "search",
+  );
+  search.setAttribute("aria-label", "Filter threads");
+  filters.append(search);
+  rail.append(filters);
+  if (state.filterOpen) {
+    const find = btn(
+      state.filter || "Search…",
+      () =>
+        openKeyboard("Search threads", state.filter, (v) => {
+          state.filter = v;
+          go("live");
+        }),
+      "pill",
+    );
+    const hosts = el("select");
+    hosts.setAttribute("aria-label", "Filter environment");
+    for (const [id, name] of [
+      ["", "All hosts"],
+      ...state.envs.map((e) => [e.id, e.name || e.id]),
+    ]) {
+      const o = el("option", "", name);
+      o.value = id;
+      hosts.append(o);
+    }
+    hosts.value = state.host;
+    hosts.onchange = () => {
+      state.host = hosts.value;
+      render();
+    };
+    rail.append(line("filter-form", find, hosts));
+  }
+  const list = line("list scroll");
+  list.id = "threads";
+  list.dataset.view = JSON.stringify([state.tab, state.filter, state.host]);
+  const visible = state.threads.filter(
+    (t) =>
+      (state.tab === "all" || (state.tab === "drafts" ? hasDraft(t) : isWorking(t))) &&
+      (!state.host || t.environmentId === state.host) &&
+      [t.title, t.project, t.modelLabel, t.providerLabel, env(t)?.name].some((v) =>
+        String(v || "")
+          .toLowerCase()
+          .includes(state.filter.toLowerCase()),
+      ),
+  );
+  const grouped = state.tab === "all" && !state.filter.trim();
+  const rows = grouped ? threadFamilies(visible, state.expandedFamilies) : visible.map(thread => ({thread, depth:0}));
+  for (const row of rows) {
+    const item = line("thread-item", threadButton(row.thread, row.depth));
+    if (row.depth) item.style.setProperty("--depth", Math.min(row.depth, 2));
+    if (row.children) {
+      const toggle = btn(String(row.children), () => {
+        const id = key(row.thread);
+        if (!state.expandedFamilies.delete(id)) state.expandedFamilies.add(id);
+        render();
+      }, "agent-toggle", "agents");
+      toggle.setAttribute("aria-expanded", String(row.expanded));
+      toggle.setAttribute("aria-label", (row.expanded ? "Hide " : "Show ") + row.children + " subagents for " + row.thread.title);
+      toggle.title = toggle.getAttribute("aria-label");
+      item.append(toggle);
+    }
+    list.append(item);
+  }
+  const recoveredHere = state.tab === "drafts" ? recovered.filter(d =>
+    (!state.host || d.environmentId === state.host) &&
+    [d.title, d.project, d.host].some(v => String(v || "").toLowerCase().includes(state.filter.toLowerCase()))
+  ) : [];
+  for (const d of recoveredHere) {
+    const b = el("button", "thread-row recovered-thread");
+    b.type = "button";
+    b.append(el("strong", "thread-name", d.title), el("span", "row-project", [d.project, d.host].filter(Boolean).join(" · ")), el("span", "draft-indicator", "Recover draft"));
+    b.onclick = () => panelDraftRecovery.open(d);
+    list.append(b);
+  }
+  if (!visible.length && !recoveredHere.length)
+    list.append(
+      empty(
+        state.loading
+          ? "Connecting…"
+          : state.error
+            ? "Threads unavailable"
+            : state.tab === "working"
+              ? "No working threads"
+              : state.tab === "drafts" ? "No unfinished replies" : "No matching threads",
+        btn(
+          state.error
+            ? "Retry"
+            : !state.envs.length
+              ? "Connect environment"
+              : "Show all",
+          () => {
+            if (state.error) refresh();
+            else if (!state.envs.length) openSetup();
+            else {
+              state.filter = "";
+              state.host = "";
+              state.tabExplicit = true;
+              state.tab = "all";
+              render();
+            }
+          },
+        ),
+      ),
+    );
+  rail.append(list);
+  return rail;
+}
+function titleCard(t) {
+  const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
+  const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
+  const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
+  return section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), model);
+}
+function workspace(t = current()) {
+  const e = t?.environmentId || state.envs.find((v) => v.online)?.id;
+  if (!e) {
+    openSetup();
+    return;
+  }
+  native("workspace.open", {
+    environmentId: e,
+    ...(t ? { threadId: t.id } : {}),
+  });
+}
+function openReview(t) {
+  if (!t || state.busy) return;
+  if (t.readOnly) {
+    notification("Open the parent thread to reply.");
+    return;
+  }
+  go("review");
+}
+async function answer(t, req, choice) {
+  if (state.busy || !online(t)) return;
+  state.busy = true;
+  render();
+  try {
+    await rpc("approval", {
+      ...target(t),
+      requestId: req.id,
+      decision: choice.id,
+    });
+    notification("Decision sent.");
+  } catch (e) {
+    notification(err(e));
+  } finally {
+    state.busy = false;
+    await refreshDetail(t);
+    render();
+    scheduleRefresh();
+  }
+}
+function live() {
+  app.append(listRail());
+  const t = current();
+  if (!t) {
+    const message =
+      state.error ||
+      (!state.loading && !state.envs.length
+        ? "Pair a T3 environment to see its threads."
+        : state.loading
+          ? "Connecting to T3…"
+          : "Choose a thread, or start one in Full workspace.");
+    app.append(
+      section("cell conversation", empty(message)),
+      section(
+        "cell actions",
+        label("Workspace"),
+        act("Environments", "detail", openSetup),
+        act("Full workspace", "workspace", () => workspace()),
+        act("Back to Vardek", "back", backToVardek),
+      ),
+    );
+    return;
+  }
+  const d = state.histories.get(key(t));
+  const requests = d?.approvals || [];
+  const req = requests[0];
+  const conv = section("cell conversation", titleCard(t));
+  const timeline = el("div", "inset stream scroll");
+  timeline.id = "history";
+  if (!online(t) || d?.error)
+    timeline.append(
+      el(
+        "p",
+        "row-error",
+        d?.error || "Environment offline · showing the last update",
+      ),
+    );
+  if (req) {
+    timeline.append(
+      label("Approval requested"),
+      el("h2", "request-title", req.title || "Input requested"),
+    );
+    if (req.detail)
+      timeline.append(
+        el(
+          "pre",
+          "code",
+          typeof req.detail === "string"
+            ? req.detail
+            : JSON.stringify(req.detail, null, 2),
+        ),
+      );
+  } else if (d?.messages?.length) {
+    for (const m of d.messages) {
+      const what =
+        {
+          user: "You",
+          assistant: "Agent",
+          agent: "Agent",
+          tool: "Tool",
+          system: "System",
+        }[m.role] ||
+        m.role ||
+        "Update";
+      const n = el("article", "msg");
+      if (m.id != null) n.dataset.messageId = String(m.id);
+      n.append(
+        el("div", "label " + (m.role === "assistant" ? "agent" : ""), what),
+      );
+      if (m.role === "tool") {
+        const detail = el("details");
+        detail.append(
+          el("summary", "", m.title || "Tool activity"),
+          el("pre", "code", m.text || ""),
+        );
+        n.append(detail);
+      } else n.append(panelMarkdown.render(m.text || ""));
+      timeline.append(n);
+    }
+  } else
+    timeline.append(
+      empty(
+        d
+          ? "No messages yet."
+          : online(t)
+            ? "Loading conversation…"
+            : "History is unavailable offline.",
+      ),
+    );
+  conv.append(timeline);
+  if (!req && d?.messages?.length) {
+    const jump = btn("Latest", null, "jump-latest", "latest");
+    jump.id = "jump-latest";
+    jump.setAttribute("aria-label", "Jump to latest message");
+    jump.hidden = true;
+    conv.append(jump);
+  }
+  const a = section("cell actions", label(req ? "Tool approval" : "Reply"));
+  if (req) {
+    const choices = req.options || [];
+    for (const c of choices.slice(0, 3))
+      a.append(
+        act(
+          c.label || c.id,
+          /deny|reject/i.test(c.id) ? "no" : "ok",
+          () => answer(t, req, c),
+          /once/i.test(c.label || c.id) ? "primary warn" : "",
+          state.busy || !online(t),
+        ),
+      );
+    a.append(
+      act("Inspect request", "detail", () =>
+        modal(
+          req.title || "Tool request",
+          typeof req.detail === "string"
+            ? req.detail
+            : JSON.stringify(req.detail || {}, null, 2),
+          [["Close"], ["Full workspace", () => workspace(t), true]],
+        ),
+      ),
+    );
+  } else if (t.readOnly) {
+    a.append(
+      act(
+        "Open parent thread",
+        "back",
+        () => {
+          const p = state.threads.find(
+            (p) =>
+              p.id === t.parentThreadId && p.environmentId === t.environmentId,
+          );
+          if (p) selectThread(p);
+          else workspace(t);
+        },
+        "primary",
+      ),
+    );
+  } else {
+    a.append(
+      act(
+        "Dictate reply",
+        "mic",
+        () => startVoice(t),
+        "primary hero",
+        state.busy || draft().uncertain,
+      ),
+    );
+    a.append(
+      act(
+        draft().text ? "Review draft" : "Type reply",
+        draft().text ? "draft" : "keyboard",
+        () => {
+          openReview(t);
+          if (!draft().text) editKeyboard();
+        },
+        "",
+        state.busy,
+      ),
+    );
+  }
+  a.append(
+    buttonRow(
+      act("Full workspace", "workspace", () => workspace(t), "", !online(t)),
+      act("Back to Vardek", "back", backToVardek),
+    ),
+  );
+  app.append(conv, a);
+}
+function pageHead(t, caption) {
+  return section(
+    "inset view-head",
+    label(caption),
+    line(
+      "title-row",
+      el("h1", "", t?.title || "Thread unavailable"),
+      el("span", "meta", t ? address(t) : ""),
+    ),
+  );
+}
+function guid() {
+  return (
+    globalThis.crypto?.randomUUID?.() ||
+    "edge-" +
+      Date.now().toString(36) +
+      "-" +
+      Math.random().toString(36).slice(2)
+  );
+}
+function rememberCaret(input) {
+  if (input) state.caret = [input.selectionStart, input.selectionEnd];
+}
+function startVoice(t = current()) {
+  if (
+    !t ||
+    key(t) !== state.selected ||
+    t.readOnly ||
+    state.voice ||
+    state.busy ||
+    draft().uncertain
+  )
+    return;
+  let input = document.getElementById("draft");
+  if (input) rememberCaret(input);
+  const text = draft().text;
+  const [a, b] = state.caret || [text.length, text.length];
+  state.voiceError = null;
+  state.voice = {
+    id: guid(),
+    key: key(t),
+    ...target(t),
+    title: t.title,
+    address: address(t),
+    state: "requesting",
+    start: null,
+    partial: "",
+    level: 0,
+    range: [a, b],
+  };
+  go("recording");
+  if (!native("dictation.start", { requestId: state.voice.id, ...target(t) })) {
+    state.voice = null;
+    go("review");
+  }
+}
+function stopVoice() {
+  const v = state.voice;
+  if (!v || ["transcribing", "stopping", "requesting"].includes(v.state))
+    return;
+  v.state = "transcribing";
+  native("dictation.stop", {
+    requestId: v.id,
+    environmentId: v.environmentId,
+    threadId: v.threadId,
+  });
+  render();
+}
+function cancelVoice() {
+  const v = state.voice;
+  if (!v) return;
+  state.voice = null;
+  native("dictation.cancel", {
+    requestId: v.id,
+    environmentId: v.environmentId,
+    threadId: v.threadId,
+  });
+  go("review");
+}
+function micSelect() {
+  const s = el("select", "field");
+  s.setAttribute("aria-label", "Input device");
+  for (const d of state.devices) {
+    const o = el("option", "", d.name || d.id);
+    o.value = d.id;
+    s.append(o);
+  }
+  if (!s.options.length) s.append(el("option", "", "Default microphone"));
+  if (state.selectedMic) s.value = state.selectedMic;
+  s.onchange = () => native("microphone.select", { id: s.value });
+  return s;
+}
+function recording() {
+  const v = state.voice;
+  if (!v) {
+    state.page = "review";
+    review();
+    return;
+  }
+  const top = section(
+    "inset view-head",
+    label("T3 dictation · MacBook"),
+    line(
+      "title-row",
+      el("h1", "", v.title || "Untitled thread"),
+      el("span", "meta", v.address),
+    ),
+  );
+  const ready = ["recording", "partial"].includes(v.state);
+  const meter = el("div", "meter");
+  meter.id = "meter";
+  meter.append(el("i"));
+  const timer = el("span", "timer", "00:00");
+  timer.id = "timer";
+  const caption = ready
+    ? "Listening"
+    : v.state === "requesting"
+      ? "Preparing T3 dictation…"
+      : "Transcribing…";
+  const text = el("p", "recording-text", v.partial);
+  text.id = "partial";
+  const input =
+    v.microphone || state.devices.find((d) => d.id === state.selectedMic)?.name ||
+    "System microphone";
+  const pane = section(
+    "cell wide",
+    top,
+    section(
+      "inset listen",
+      line("line", el("strong", "voice-label", caption), timer),
+      text,
+      meter,
+      line("line", label("Input"), el("span", "meta", input)),
+    ),
+  );
+  const a = section(
+    "cell actions",
+    label("Recording controls"),
+    act("Stop & review", "stop", stopVoice, "primary hero", !ready),
+    act("Cancel recording", "no", cancelVoice),
+    act("Back to Vardek", "back", backToVardek),
+  );
+  app.append(pane, a);
+  tickMeter();
+}
+function tickMeter() {
+  const v = state.voice;
+  if (!v) return;
+  const t = document.getElementById("timer");
+  if (t) {
+    const n = v.start
+      ? Math.max(0, Math.floor((Date.now() - v.start) / 1000))
+      : 0;
+    t.textContent =
+      String(Math.floor(n / 60)).padStart(2, "0") +
+      ":" +
+      String(n % 60).padStart(2, "0");
+  }
+  const b = document.querySelector("#meter i");
+  if (b) b.style.width = v.level * 100 + "%";
+}
+function applyVoice(detail) {
+  const v = state.voice;
+  if (
+    !v ||
+    detail.requestId !== v.id ||
+    (detail.threadId && detail.threadId !== v.threadId) ||
+    (detail.environmentId && detail.environmentId !== v.environmentId)
+  )
+    return;
+  if (v.key !== state.selected || loadDraft(v.key).uncertain || state.busy) {
+    cancelVoice();
+    return;
+  }
+  if (detail.state === "partial") {
+    v.partial = detail.text || "";
+    if (!v.start) v.start = Date.now();
+    const text = document.getElementById("partial");
+    if (text) text.textContent = v.partial;
+    return;
+  }
+  if (detail.state === "recording") {
+    v.microphone = detail.microphone;
+    v.state = "recording";
+    if (!v.start) v.start = Date.now();
+    render();
+    return;
+  }
+  if (detail.state === "transcribing") {
+    v.state = "transcribing";
+    render();
+    return;
+  }
+  if (
+    detail.state === "final" ||
+    detail.final === true ||
+    (detail.state === "error" && detail.text)
+  ) {
+    state.voice = null;
+    const text = String(detail.text || "").trim();
+    if (text) {
+      const d = loadDraft(v.key);
+      const [a, b] = v.range;
+      const left = d.text.slice(0, a),
+        right = d.text.slice(b);
+      const pre = left && !/\s$/.test(left) ? " " : "";
+      const post = right && !/^\s/.test(right) ? " " : "";
+      if (v.key === state.selected) {
+        editDraft(left + pre + text + post + right);
+        const pos = left.length + pre.length + text.length;
+        state.caret = [pos, pos];
+      }
+    } else notification("No speech detected. Your draft is saved.");
+    state.voiceError = detail.error ? {key: v.key, text: String(detail.error)} : null;
+    go("review");
+    return;
+  }
+  if (detail.state === "error" || detail.error) {
+    state.voice = null;
+    state.voiceError = {key: v.key, text: String(detail.error || "T3 dictation is unavailable. Retry or type your reply.")};
+    go("review");
+    return;
+  }
+  if (detail.state === "cancelled") {
+    state.voice = null;
+    go("review");
+  }
+}
+function editKeyboard() {
+  if (draft().uncertain || state.busy) return;
+  state.undo.push(draft().text);
+  if (state.undo.length > 30) state.undo.shift();
+  openKeyboard(
+    "Edit reply",
+    draft().text,
+    (v) => {
+      editDraft(v);
+      go("review");
+    },
+    true,
+  );
+}
+function openKeyboard(title, text, onDone, isDraft = false) {
+  const origin = state.page;
+  const start =
+    isDraft && state.caret ? state.caret : [text.length, text.length];
+  state.keyboard = {
+    title,
+    text,
+    start,
+    origin,
+    onDone,
+    isDraft,
+    shift: false,
+    symbol: false,
+    select: false,
+    anchor: null,
+    undo: [],
+  };
+  state.page = "keyboard";
+  render();
+}
+function finishKeyboard() {
+  const k = state.keyboard;
+  const field = document.getElementById("keyinput");
+  if (!k || !field) return;
+  if (k.isDraft) state.caret = [field.selectionStart, field.selectionEnd];
+  const value = field.value;
+  state.keyboard = null;
+  state.page = k.origin;
+  k.onDone(value);
+}
+function keyAction(k, field, s) {
+  let a = field.selectionStart,
+    b = field.selectionEnd,
+    v = field.value;
+  const save = () => {
+    k.text = field.value;
+    k.start = [field.selectionStart, field.selectionEnd];
+    if (k.isDraft) {
+      editDraft(k.text, false);
+      state.caret = k.start;
+    }
+  };
+  const replace = (x, y, txt) => {
+    k.undo.push([field.value, a, b]);
+    if (k.undo.length > 30) k.undo.shift();
+    field.setRangeText(txt, x, y, "end");
+    k.select = false;
+    k.anchor = null;
+    save();
+  };
+  if (s === "Done") {
+    finishKeyboard();
+    return;
+  }
+  if (s === "⇧" || s === "123" || s === "ABC") {
+    k.start = [a, b];
+    if (s === "⇧") k.shift = !k.shift;
+    else k.symbol = !k.symbol;
+    render();
+    return;
+  }
+  if (s === "Select") {
+    k.select = !k.select;
+    k.anchor = k.select ? a : null;
+    k.start = [a, b];
+    render();
+    return;
+  }
+  if (s === "All") {
+    field.setSelectionRange(0, v.length);
+    k.select = false;
+    k.anchor = null;
+    save();
+    return;
+  }
+  if (s === "Undo") {
+    const old = k.undo.pop();
+    if (old) {
+      field.value = old[0];
+      field.setSelectionRange(old[1], old[2]);
+      save();
+    }
+    return;
+  }
+  if (s === "←" || s === "→") {
+    const dir = s === "←" ? -1 : 1;
+    let pos;
+    if (k.select) {
+      const anchor = k.anchor ?? a;
+      const focus = anchor === a ? b : a;
+      pos = Math.max(0, Math.min(v.length, focus + dir));
+      field.setSelectionRange(
+        Math.min(anchor, pos),
+        Math.max(anchor, pos),
+        pos < anchor ? "backward" : "forward",
+      );
+    } else {
+      pos =
+        a !== b ? (dir < 0 ? a : b) : Math.max(0, Math.min(v.length, a + dir));
+      field.setSelectionRange(pos, pos);
+    }
+    save();
+    return;
+  }
+  if (s === "⌫") {
+    const from =
+      a === b ? Array.from(v.slice(0, a)).slice(0, -1).join("").length : a;
+    replace(from, b, "");
+  } else {
+    replace(a, b, s === "Space" ? " " : s === "Return" ? "\n" : s);
+  }
+  if (k.shift && !k.symbol) {
+    k.shift = false;
+    render();
+  }
+}
+function keyboard() {
+  const k = state.keyboard;
+  const field = el("textarea", "key-input");
+  field.id = "keyinput";
+  field.value = k.text;
+  field.setAttribute("aria-label", k.title);
+  field.spellcheck = k.isDraft;
+  field.autocapitalize = "off";
+  field.oninput = () => {
+    k.text = field.value;
+    k.start = [field.selectionStart, field.selectionEnd];
+    if (k.isDraft) editDraft(k.text, false);
+  };
+  if (k.title === "Pairing token (if separate)")
+    field.style.webkitTextSecurity = "disc";
+  const header = line(
+    "key-head",
+    label(k.title),
+    btn("Done", finishKeyboard, "pill primary"),
+  );
+  if (k.isDraft && current())
+    header.insertBefore(
+      el("span", "meta", current().title || "Untitled"),
+      header.lastChild,
+    );
+  const rows = line("key-rows");
+  let groups = k.symbol
+    ? [
+        Array.from("1234567890"),
+        Array.from("@#$%&*-+=_/"),
+        Array.from(".,:;!?()[]{}"),
+        ["ABC", "←", "→", "Select", "All", "Undo", "Space", "⌫", "Return"],
+      ]
+    : [
+        Array.from("qwertyuiop"),
+        Array.from("asdfghjkl"),
+        ["⇧", ...Array.from("zxcvbnm"), ".", ",", "⌫"],
+        ["123", "←", "→", "Select", "All", "Undo", "Space", "Return"],
+      ];
+  for (const group of groups) {
+    const row = line("key-row");
+    for (let s of group) {
+      if (k.shift && s.length === 1) s = s.toUpperCase();
+      const b = btn(
+        s,
+        () => {
+          field.focus();
+          keyAction(k, field, s);
+        },
+        "key " +
+          (s === "Space" ? "space" : s.length > 1 ? "long" : "") +
+          ((s === "⇧" && k.shift) || (s === "Select" && k.select) ? " on" : ""),
+      );
+      b.onpointerdown = (e) => e.preventDefault();
+      row.append(b);
+    }
+    rows.append(row);
+  }
+  app.append(section("cell key-layout", header, field, rows));
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(k.start[0], k.start[1]);
+}
+function review() {
+  const t = current();
+  const d = draft();
+  const ready = !!t && online(t) && !t.readOnly && !state.busy && !d.uncertain;
+  const input = el("textarea", "draft");
+  input.id = "draft";
+  input.value = d.text;
+  input.placeholder = "Your reply";
+  input.readOnly = state.busy || d.uncertain;
+  input.setAttribute("aria-label", "Reply draft");
+  input.oninput = () => {
+    editDraft(input.value);
+    rememberCaret(input);
+    const b = document.querySelector("#commit");
+    if (b) b.disabled = !ready || !input.value.trim();
+  };
+  input.onselect = () => rememberCaret(input);
+  input.onpointerup = () => rememberCaret(input);
+  const tools = line(
+    "editor-tools",
+    act(
+      "Edit with keyboard",
+      "keyboard",
+      editKeyboard,
+      "",
+      state.busy || d.uncertain,
+    ),
+    act(
+      "Dictate more",
+      "mic",
+      () => startVoice(t),
+      "",
+      !t || state.busy || d.uncertain,
+    ),
+    act(
+      "Undo edit",
+      "undo",
+      undoEdit,
+      "",
+      state.busy || d.uncertain || !state.undo.length,
+    ),
+  );
+  const compose = section("inset editor", label("Draft"), input, tools);
+  app.append(section("cell wide", pageHead(t, "Review reply"), compose));
+  const side = section("cell actions review-side", label("Delivery"));
+  if (state.voiceError?.key === state.selected) side.append(el("p", "error", state.voiceError.text));
+  side.append(
+    t ? statusChip(t) : el("p", "error", "Thread unavailable"),
+    el(
+      "span",
+      "meta",
+      d.uncertain
+        ? "Delivery unconfirmed"
+        : !online(t)
+          ? "Reconnect before sending"
+          : isBusy(t)
+            ? "Next turn"
+            : "Selected thread",
+    ),
+  );
+  if (d.uncertain) {
+    side.append(
+      act(
+        "Check delivery",
+        "detail",
+        () => checkDelivery(t),
+        "primary hero",
+        !online(t) || state.busy,
+      ),
+    );
+  } else {
+    const send = act(
+      state.busy ? "Sending…" : isBusy(t) ? "Queue reply" : "Send reply",
+      "send",
+      () => sendDraft(t),
+      "primary hero",
+      !ready || !d.text.trim(),
+    );
+    send.id = "commit";
+    side.append(send);
+    const steerDetail = state.histories.get(state.selected);
+    const expectedRunId = steerDetail?.canSteer
+      ? steerDetail.activeRunId
+      : null;
+    if (
+      isBusy(t) &&
+      expectedRunId &&
+      (!t.activeRunId || t.activeRunId === expectedRunId)
+    )
+      side.append(
+        act(
+          "Steer current run",
+          "send",
+          () =>
+            modal("Steer this run?", d.text, [
+              ["Keep editing"],
+              ["Steer", () => sendDraft(t, expectedRunId), true],
+            ]),
+          "",
+          !ready || !d.text.trim(),
+        ),
+      );
+  }
+  side.append(
+    buttonRow(
+      act("Keep draft", "draft", () => go("live"), "", state.busy),
+      act("Back to Vardek", "back", backToVardek, "", state.busy),
+    ),
+  );
+  app.append(side);
+}
+async function checkDelivery(t) {
+  if (!t) return;
+  await refreshDetail(t);
+  const d = draft();
+  if (!d.uncertain) {
+    notification("Delivery confirmed.");
+    go("live");
+    return;
+  }
+  const messages = state.histories.get(key(t))?.messages || [];
+  const candidate = messages.find(
+    (m) =>
+      m.role === "user" &&
+      m.text === d.text &&
+      Date.parse(m.createdAt) >= Number(d.sentAt || Date.now()) - 5000,
+  );
+  modal(
+    "Check delivery",
+    candidate
+      ? "A matching reply appears in the thread. Keep checking or mark this draft delivered."
+      : "No confirmed match yet. Review thread history before sending this text again.",
+    [
+      ["Keep draft"],
+      ...(candidate
+        ? [
+            [
+              "Mark delivered",
+              () => {
+                d.text = "";
+                d.clientId = null;
+                d.uncertain = false;
+                persist(key(t));
+                go("live");
+              },
+              true,
+            ],
+          ]
+        : [
+            ["View thread", () => go("live")],
+            [
+              "Unlock draft",
+              () => {
+                d.uncertain = false;
+                persist(key(t));
+                render();
+              },
+            ],
+          ]),
+    ],
+  );
+}
+async function sendDraft(t, expectedRunId = null) {
+  if (!t || !online(t) || state.busy || t.readOnly || key(t) !== state.selected)
+    return;
+  const k = key(t),
+    d = loadDraft(k),
+    text = d.text;
+  if (!text.trim() || d.uncertain) return;
+  if (
+    expectedRunId &&
+    (state.histories.get(k)?.activeRunId !== expectedRunId ||
+      !isBusy(current()) ||
+      (current().activeRunId && current().activeRunId !== expectedRunId))
+  ) {
+    notification("The active run changed. Review this reply again.");
+    refreshDetail(t);
+    return;
+  }
+  d.clientId = d.clientId || guid();
+  d.sentAt = Date.now();
+  d.uncertain = true;
+  persist(k);
+  state.busy = true;
+  render();
+  try {
+    if (globalThis.crypto?.subtle) {
+      const raw = new TextEncoder().encode(
+        JSON.stringify([t.environmentId, t.id, d.clientId]),
+      );
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
+      d.messageId =
+        "edge-message-" +
+        Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+      persist(k);
+    }
+    const reply = await rpc("send", {
+      ...target(t),
+      text,
+      clientId: d.clientId,
+      ...(expectedRunId
+        ? { mode: "steer", expectedRunId }
+        : isBusy(t)
+          ? { mode: "queue" }
+          : {}),
+    });
+    if (reply?.status === "rejected") {
+      d.uncertain = false;
+      d.clientId = null;
+      d.messageId = null;
+      persist(k);
+      notification(reply.error || "The run changed. Review your reply again.");
+      await refreshDetail(t);
+    } else if (["sent", "queued", "accepted"].includes(reply?.status)) {
+      d.text = "";
+      d.uncertain = false;
+      d.clientId = null;
+      persist(k);
+      state.caret = null;
+      state.undo = [];
+      go("live");
+      notification({ sent: "Reply sent.", queued: "Reply queued.", accepted: "Reply accepted." }[reply.status]);
+      await refreshDetail(t);
+      scheduleRefresh();
+    } else {
+      notification(
+        "Delivery unconfirmed. Check the thread before retrying.",
+        6000,
+      );
+    }
+  } catch (e) {
+    notification("Delivery unconfirmed. " + err(e), 6000);
+  } finally {
+    state.busy = false;
+    render();
+  }
+}
+function setup() {
+  const hosts = section("inset section", label("T3 environments"));
+  const list = line("scroll");
+  for (const e of state.envs) {
+    const title = line(
+      "line",
+      el("strong", "", e.name || e.id),
+      el(
+        "span",
+        "state " + (e.online ? "working" : "needs"),
+        e.online ? "Online" : "Offline",
+      ),
+    );
+    const last = e.asOf ? new Date(e.asOf).toLocaleString() : "";
+    const row = section(
+      "host-row",
+      section(
+        "",
+        title,
+        ...(e.error ? [el("p", "row-error", e.error)] : []),
+        ...(!e.online && last
+          ? [el("div", "meta", "Last updated " + last)]
+          : []),
+      ),
+    );
+    list.append(row);
+  }
+  if (!state.envs.length)
+    list.append(
+      empty(
+        state.loading ? "Looking for environments…" : "No paired environments",
+      ),
+    );
+  hosts.append(list);
+  const right = section("inset section scroll", label("Connect environment"));
+  const url = el("input", "field");
+  url.type = "text";
+  url.autocomplete = "off";
+  url.spellcheck = false;
+  url.value = state.setupUrl;
+  const token = el("input", "field");
+  token.type = "password";
+  token.autocomplete = "off";
+  token.value = state.setupToken;
+  function formField(name, field, fieldName) {
+    const wrap = el("div", "pair-inline"),
+      lbl = el("label", "", name);
+    field.id = fieldName;
+    lbl.htmlFor = fieldName;
+    field.oninput = () => {
+      state[fieldName] = field.value;
+    };
+    const touch = btn(
+      "Type",
+      () =>
+        openKeyboard(name, state[fieldName], (v) => {
+          state[fieldName] = v;
+          go("setup");
+        }),
+      "pill sw",
+    );
+    const paste = btn(
+      "Paste",
+      async () => {
+        try {
+          const value = await navigator.clipboard.readText();
+          if (!value) throw new Error();
+          state[fieldName] = value.trim();
+          field.value = state[fieldName];
+        } catch {
+          notification(
+            "Clipboard unavailable. Use Type to enter the pairing details.",
+          );
+        }
+      },
+      "pill sw",
+    );
+    wrap.append(lbl, line("form-row", field, paste, touch));
+    return wrap;
+  }
+  right.append(
+    formField("Pairing link or server URL", url, "setupUrl"),
+    formField("Pairing token (if separate)", token, "setupToken"),
+  );
+  const pair = btn(
+    state.pairing ? "Connecting…" : "Pair",
+    async () => {
+      if (state.pairing) return;
+      const value = state.setupUrl.trim();
+      if (!value) {
+        notification("Enter the pairing link from T3 Sharing & access.");
+        return;
+      }
+      state.pairing = true;
+      pair.disabled = true;
+      pair.textContent = "Connecting…";
+      try {
+        await rpc("pair", {
+          url: value,
+          ...(state.setupToken ? { token: state.setupToken.trim() } : {}),
+        });
+        state.setupUrl = "";
+        state.setupToken = "";
+        notification("Environment paired.");
+      } catch (e) {
+        notification(err(e), 6000);
+      } finally {
+        state.pairing = false;
+        render();
+        scheduleRefresh();
+      }
+    },
+    "pill primary",
+    state.pairing,
+  );
+  right.append(line("form-row", pair, btn("Refresh", refresh, "pill")));
+  hosts.append(
+    label("Microphone"),
+    micSelect(),
+    line(
+      "setup-actions",
+      btn("Back to threads", () => go("live"), "pill primary"),
+      btn("Back to Vardek", backToVardek),
+    ),
+  );
+  app.append(section("full cell setup", hosts, right));
+}
+let pendingDragRender = false;
+window.addEventListener("panel-drag-ended", () => {
+  if (pendingReviewRefresh) refreshReview();
+  if (pendingDragRender) render();
+});
+function render() {
+  if (state.page === "live" && window.panelDragActive?.()) {
+    pendingDragRender = true;
+    return;
+  }
+  pendingDragRender = false;
+  rememberReading(document.getElementById("history"), app.dataset.skey);
+  const oldList = document.getElementById("threads");
+  if (oldList) state.listPositions.set(oldList.dataset.view, oldList.scrollTop);
+  app.replaceChildren();
+  app.dataset.skey = state.selected;
+  switch (state.page) {
+    case "setup":
+      setup();
+      break;
+    case "keyboard":
+      keyboard();
+      break;
+    case "recording":
+      recording();
+      break;
+    case "review":
+      review();
+      break;
+    default:
+      live();
+  }
+  const newList = document.querySelector("#threads");
+  if (newList) newList.scrollTop = state.listPositions.get(newList.dataset.view) || 0;
+  const newHistory = document.getElementById("history");
+  if (newHistory) restoreReading(newHistory, state.selected);
+}
+window.addEventListener("panel-native", (event) => {
+  const d = event.detail || {};
+  if (d.type === "ready" || d.type === "microphones") {
+    if (Array.isArray(d.devices)) state.devices = d.devices;
+    if (d.selectedId !== undefined) state.selectedMic = d.selectedId;
+    if (d.type === "ready") {
+      scheduleRefresh();
+    }
+    if (state.page === "setup") render();
+  }
+  if (d.type === "dictation") applyVoice(d);
+  if (d.type === "level" && state.voice && d.requestId === state.voice.id) {
+    state.voice.level = Math.min(1, Math.max(0, Number(d.value) || 0));
+    tickMeter();
+  }
+  if (d.type === "workspace" && d.state === "error")
+    notification(d.error || "Could not open workspace.", 6000);
+  if (d.type === "workspace" && d.state === "closed") scheduleRefresh();
+  if (d.type === "error" && d.error) notification(String(d.error), 6000);
+  if (d.type === "changed" || d.type === "refresh" || d.type === "visible")
+    scheduleRefresh();
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) scheduleRefresh();
+});
+window.addEventListener("online", scheduleRefresh);
+render();
+native("ready");
+refresh();
+setInterval(tickMeter, 300);
+setInterval(() => {
+  if (!document.hidden) refresh();
+}, 8000);

@@ -1,0 +1,23 @@
+{
+  "id": "com.tomschmidt.coding-status",
+  "name": "Coding services",
+  "version": "1.0.0",
+  "entry": "index.html",
+  "subscriptions": [],
+  "settingsSchema": {},
+  "sizes": [
+    {"cols": 2, "rows": 1},
+    {"cols": 3, "rows": 1},
+    {"cols": 4, "rows": 1},
+    {"cols": 4, "rows": 2}
+  ],
+  "refreshInterval": 300,
+  "permissions": {
+    "secrets": [],
+    "proxy": [
+      "https://status.openai.com/api/v2/summary.json",
+      "https://status.claude.com/api/v2/summary.json",
+      "https://www.githubstatus.com/api/v2/summary.json"
+    ]
+  }
+}

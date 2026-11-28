@@ -1,0 +1,648 @@
+import { randomUUID, createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+import readline from "node:readline";
+import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
+import { detail, threadRow } from "./model.mjs";
+import { makeVoiceOperations } from "./speech.mjs";
+import { providerCatalog, projectIcon } from "./identity.mjs";
+
+const base =
+  process.env.T3_EDGE_DATA_DIR ||
+  path.join(os.homedir(), "Library/Application Support/T3 Edge Panel");
+const registry = path.join(base, "environments.json");
+const envs = new Map(),
+  keyRequests = new Map(),
+  sends = new Map();
+let selected = null,
+  selectionGeneration = 0,
+  initialized = false,
+  saving = Promise.resolve(),
+  pendingChange = false;
+const now = () => new Date().toISOString();
+const output = (value) => process.stdout.write(JSON.stringify(value) + "\n");
+const voice = makeVoiceOperations({
+  environments: envs,
+  connect,
+  getCookie,
+  output,
+});
+function changed() {
+  if (pendingChange) return;
+  pendingChange = true;
+  setTimeout(() => {
+    pendingChange = false;
+    output({ event: "changed" });
+  }, 180).unref();
+}
+function credential(action, key, value) {
+  const id = randomUUID();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      keyRequests.delete(id);
+      reject(new Error("Panel Keychain request timed out."));
+    }, 15000);
+    keyRequests.set(id, (msg) => {
+      clearTimeout(timer);
+      msg.error
+        ? reject(new Error("Unable to access the panel Keychain."))
+        : resolve(msg.value ?? null);
+    });
+    output({
+      event: "credential",
+      id,
+      action,
+      key,
+      ...(value !== undefined ? { value } : {}),
+    });
+  });
+}
+function safeOrigin(raw) {
+  const u = new URL(raw);
+  if (
+    u.username ||
+    u.password ||
+    !(
+      u.protocol === "https:" ||
+      (u.protocol === "http:" &&
+        ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname))
+    )
+  )
+    throw new Error("Use an HTTPS T3 address or a local loopback address.");
+  return u.origin;
+}
+const tokenKey = (id) => "browser-session:" + id;
+function environment(host) {
+  return {
+    ...host,
+    rows: new Map((host.threads ?? []).map((t) => [t.id, t])),
+    projects: new Map(),
+    providers: new Map(),
+    favicons: new Map(),
+    shell: new Map(),
+    online: false,
+    socket: null,
+    standby: null,
+    refresh: null,
+    retryAt: 0,
+    unsubscribe: null,
+    streamedThread: null,
+    streamSeq: 0,
+    cookie: null,
+  };
+}
+function store() {
+  const records = [...envs.values()].map((e) => ({
+    id: e.id,
+    origin: e.origin,
+    name: e.name,
+    asOf: e.asOf,
+    threads: [...e.rows.values()],
+  }));
+  const data = JSON.stringify(records);
+  saving = saving
+    .catch(() => {})
+    .then(async () => {
+      await mkdir(base, { recursive: true, mode: 0o700 });
+      const tmp = registry + "." + randomUUID();
+      await writeFile(tmp, data, { mode: 0o600, flag: "wx" });
+      await rename(tmp, registry);
+    });
+  return saving;
+}
+async function getCookie(env) {
+  if (env.cookie) return env.cookie;
+  const raw = await credential("get", tokenKey(env.id));
+  if (!raw) throw new Error("Pair this environment to authorize the panel.");
+  const c = JSON.parse(raw);
+  // Credentials are usable only on the origin from which they were issued.
+  if (c.origin !== env.origin || !c.value || !c.name)
+    throw new Error("Re-pair the changed environment address.");
+  return (env.cookie = c);
+}
+async function json(e, path, opts = {}) {
+  return (
+    await request(e.origin, path, { ...opts, cookie: await getCookie(e) })
+  ).json();
+}
+function acceptShell(e, snap) {
+  if (!Array.isArray(snap.threads) || !Array.isArray(snap.projects))
+    throw new Error("Incompatible T3 shell snapshot.");
+  e.projects = new Map(snap.projects.map((p) => [p.id, p]));
+  e.shell = new Map(
+    snap.threads
+      .filter((t) => !t.deletedAt && !t.archivedAt)
+      .map((t) => [t.id, t]),
+  );
+  e.rows = new Map(
+    [...e.shell].map(([id, t]) => [id, threadRow(t, e, e.projects)]),
+  );
+  e.streamSeq = snap.snapshotSequence;
+  e.asOf = now();
+  e.error = null;
+  e.online = true;
+}
+async function refreshShell(e) {
+  if (e.refresh) return e.refresh;
+  e.refresh = (async () => {
+    const descriptor = await request(e.origin, "/.well-known/t3/environment", {
+      timeout: 6000,
+    }).then((r) => r.json());
+    if (
+      descriptor.environmentId !== e.id ||
+      descriptor.orchestrationProtocolVersion !== 2
+    )
+      throw new Error(
+        "The server identity or protocol changed; confirm the environment in T3.",
+      );
+    acceptShell(e, await json(e, "/api/orchestration/shell"));
+    await store();
+  })().finally(() => {
+    e.refresh = null;
+  });
+  return e.refresh;
+}
+function onShell(e, ev) {
+  if (ev.kind === "synchronized") return;
+  if (ev.kind === "snapshot-required") {
+    e.socket?.socket.close();
+    return;
+  }
+  if (ev.kind === "snapshot") {
+    // T3 sends a second snapshot with repository identities only. Its empty
+    // thread arrays are intentional and never replace the authoritative shell.
+    if (ev.resolvedRepositoryIdentityRoots !== undefined) {
+      for (const project of ev.snapshot.projects)
+        e.projects.set(project.id, project);
+      for (const [id, t] of e.shell)
+        e.rows.set(id, threadRow(t, e, e.projects));
+      changed();
+      return;
+    }
+    acceptShell(e, ev.snapshot);
+  } else if (ev.kind === "thread.updated") {
+    const t = ev.thread;
+    if (ev.location === "active" && !t.archivedAt && !t.deletedAt) {
+      e.shell.set(t.id, t);
+      e.rows.set(t.id, threadRow(t, e, e.projects));
+    } else {
+      e.shell.delete(t.id);
+      e.rows.delete(t.id);
+    }
+  } else if (ev.kind === "thread.removed" && ev.location === "active") {
+    e.shell.delete(ev.threadId);
+    e.rows.delete(ev.threadId);
+  } else if (ev.kind === "project.updated") {
+    e.favicons.delete(ev.project.id);
+    e.projects.set(ev.project.id, ev.project);
+    for (const [id, t] of e.shell)
+      if (t.projectId === ev.project.id)
+        e.rows.set(id, threadRow(t, e, e.projects));
+  } else if (ev.kind === "project.removed") {
+    e.favicons.delete(ev.projectId);
+    e.projects.delete(ev.projectId);
+  } else return;
+  e.asOf = now();
+  e.streamSeq = ev.sequence ?? e.streamSeq;
+  if (!e.cacheTimer)
+    e.cacheTimer = setTimeout(() => {
+      e.cacheTimer = null;
+      void store().catch(() => {});
+    }, 1800);
+  changed();
+}
+function setOffline(e, err) {
+  e.online = false;
+  e.error = err?.message?.startsWith("T3 returned HTTP 401")
+    ? "Pair again to renew access."
+    : /^(Pair |The server identity|Re-pair the changed)/.test(
+          err?.message ?? "",
+        )
+      ? err.message
+      : "Environment unreachable. Last known threads are shown.";
+  e.retryAt = Date.now() + 5000;
+  changed();
+}
+async function connect(e) {
+  if (e.socket?.socket.readyState === 1) return e.socket;
+  if (e.standby) return e.standby;
+  e.standby = (async () => {
+    await refreshShell(e);
+    const sock = await Socket.connect(e, (closed) => {
+      if (e.socket !== closed) return;
+      e.socket = null;
+      e.streamedThread = null;
+      e.unsubscribe = null;
+      setOffline(e);
+      ensureLater(e);
+    });
+    e.socket = sock;
+    // Catalog hydration is independent of shell readiness. Only labels and the
+    // provider driver are retained; machine configuration stays in this process.
+    void sock
+      .call("server.getConfig", {})
+      .then((config) => {
+        if (e.socket !== sock) return;
+        e.providers = providerCatalog(config);
+        for (const [id, t] of e.shell)
+          e.rows.set(id, threadRow(t, e, e.projects));
+        changed();
+        return store();
+      })
+      .catch(() => {});
+    sock.listen(
+      "orchestration.subscribeShell",
+      { afterSequence: e.streamSeq, httpSnapshotFallback: true },
+      (ev) => onShell(e, ev),
+      () => sock.socket.close(),
+    );
+    e.retryAt = 0;
+    changed();
+    return sock;
+  })()
+    .catch((err) => {
+      setOffline(e, err);
+      throw err;
+    })
+    .finally(() => {
+      e.standby = null;
+    });
+  return e.standby;
+}
+function ensureLater(e) {
+  if (!e.online && !e.standby && Date.now() >= e.retryAt)
+    void connect(e).catch(() => {});
+}
+const initializedPromise = (async () => {
+  let rows;
+  try {
+    rows = JSON.parse(await readFile(registry, "utf8"));
+  } catch (e) {
+    if (e.code !== "ENOENT")
+      throw new Error("Could not read the panel environment registry.");
+    rows = [];
+  }
+  for (const r of rows) envs.set(r.id, environment(r));
+  initialized = true;
+})();
+function scoped(a) {
+  const e = envs.get(a.environmentId);
+  if (!e) throw new Error("Select a paired environment.");
+  if (
+    a.threadId !== undefined &&
+    (!a.threadId || typeof a.threadId !== "string")
+  )
+    throw new Error("Select a valid thread.");
+  return e;
+}
+function state() {
+  for (const e of envs.values()) ensureLater(e);
+  return {
+    environments: [...envs.values()].map(
+      ({ id, name, online, asOf, error }) => ({
+        id,
+        name,
+        online,
+        asOf,
+        error,
+      }),
+    ),
+    threads: [...envs.values()]
+      .flatMap((e) => [...e.rows.values()])
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))),
+  };
+}
+async function pair(a) {
+  let raw = new URL(String(a.url).trim());
+  if (/^t3code(?:-[a-z]+)?:$/.test(raw.protocol) && raw.host === "pair") {
+    const nested = raw.searchParams.get("pairingUrl");
+    if (!nested) throw new Error("Incomplete T3 pairing link.");
+    raw = new URL(nested);
+  }
+  const hosted =
+    raw.hostname === "app.t3.codes" && raw.searchParams.get("host");
+  const origin = safeOrigin(hosted || raw.href);
+  const token =
+    a.token ||
+    new URLSearchParams(raw.hash.slice(1)).get("token") ||
+    raw.searchParams.get("token");
+  if (!token)
+    throw new Error("Enter a T3 pairing token or its full pairing link.");
+  const d = await request(origin, "/.well-known/t3/environment").then((r) =>
+    r.json(),
+  );
+  if (!d.environmentId || d.orchestrationProtocolVersion !== 2)
+    throw new Error(
+      "Requires a T3 server compatible with orchestration protocol 2.",
+    );
+  const res = await request(origin, "/api/auth/browser-session", {
+    body: { credential: token },
+  });
+  const header = res.headers
+    .getSetCookie()
+    .find((c) => c.startsWith("t3_session"));
+  const m = header?.match(/^([^=;]+)=([^;]+)/);
+  if (!m || !/(?:^|;)\s*HttpOnly(?:;|$)/i.test(header))
+    throw new Error("T3 did not issue its own session cookie.");
+  const cookie = {
+    name: m[1],
+    value: m[2],
+    path: "/",
+    secure: origin.startsWith("https:"),
+    httpOnly: true,
+    origin,
+  };
+  await credential("set", tokenKey(d.environmentId), JSON.stringify(cookie));
+  const old = envs.get(d.environmentId);
+  if (old?.socket) {
+    old.socket.socket.close();
+    old.socket = null;
+  }
+  const e = environment({
+    id: d.environmentId,
+    name: d.label,
+    origin,
+    asOf: old?.asOf,
+    threads: old ? [...old.rows.values()] : [],
+  });
+  e.cookie = cookie;
+  envs.set(e.id, e);
+  await store();
+  await connect(e);
+  return { id: e.id, name: e.name, online: true };
+}
+async function projection(e, id) {
+  const snap = await json(
+    e,
+    "/api/orchestration/threads/" + encodeURIComponent(id),
+  );
+  if (snap.projection?.thread?.id !== id)
+    throw new Error("T3 returned an unexpected thread.");
+  return snap;
+}
+async function getThread(a) {
+  const e = scoped(a);
+  const generation = ++selectionGeneration;
+  const sock = await connect(e);
+  const snap = await projection(e, a.threadId);
+  if (
+    generation === selectionGeneration &&
+    (selected?.env !== e || selected.id !== a.threadId || !e.unsubscribe)
+  ) {
+    if (selected) {
+      selected.env.unsubscribe?.();
+      selected.env.unsubscribe = null;
+    }
+    const current = { env: e, id: a.threadId };
+    selected = current;
+    e.unsubscribe = sock.listen(
+      "orchestration.subscribeThread",
+      { threadId: a.threadId, afterSequence: snap.snapshotSequence },
+      (event) => {
+        if (
+          event.kind !== "synchronized" &&
+          selected?.env === e &&
+          selected.id === a.threadId
+        )
+          changed();
+      },
+      () => {
+        if (selected === current) e.unsubscribe = null;
+      },
+    );
+  }
+  const info = detail(snap);
+  const row = e.rows.get(a.threadId);
+  if (row) row.canSteer = info.canSteer;
+  return { ...info, thread: row };
+}
+function authorizedThread(e, id) {
+  const row = e.rows.get(id);
+  if (!row)
+    throw new Error("Thread is archived, deleted or no longer available.");
+  if (row.readOnly)
+    throw new Error("This subagent is read-only. Reply to its parent thread.");
+  return row;
+}
+async function send(a) {
+  if (
+    typeof a.clientId !== "string" ||
+    !a.clientId ||
+    typeof a.text !== "string" ||
+    !a.text.trim()
+  )
+    throw new Error("A reply and draft identifier are required.");
+  const e = scoped(a);
+  const id = createHash("sha256")
+    .update(JSON.stringify([e.id, a.threadId, a.clientId]))
+    .digest("hex");
+  const mid = "edge-message-" + id;
+  // An interrupted acknowledgement may be retried after app relaunch with the same command/message IDs.
+  const sent = sends.get(id);
+  if (sent) {
+    if (sent.text !== a.text)
+      throw new Error("Draft ID was reused with different text.");
+    return sent.promise;
+  }
+  const operation = (async () => {
+    const sock = await connect(e);
+    const snap = await projection(e, a.threadId);
+    authorizedThread(e, a.threadId);
+    const existing = snap.projection.messages.find((m) => m.id === mid);
+    if (existing) {
+      if (existing.text !== a.text)
+        throw new Error("Draft ID already belongs to a different message.");
+      return { id: mid, status: statusForMessage(snap.projection, existing) };
+    }
+    const info = detail(snap);
+    if (a.mode === "steer") {
+      if (!a.expectedRunId || a.expectedRunId !== info.activeRunId)
+        return {
+          id: mid,
+          status: "rejected",
+          error:
+            "The selected run changed or ended. Review the current thread before steering.",
+        };
+      if (!info.canSteer)
+        return {
+          id: mid,
+          status: "rejected",
+          error: "This run does not currently support steering.",
+        };
+    }
+    const queued = a.mode !== "steer" && Boolean(info.activeRunId);
+    const dispatchMode =
+      a.mode === "steer"
+        ? { type: "steer_active", targetRunId: a.expectedRunId }
+        : { type: queued ? "queue_after_active" : "start_immediately" };
+    const cmd = {
+      type: "message.dispatch",
+      commandId: "edge-command-" + id,
+      threadId: a.threadId,
+      messageId: mid,
+      createdBy: "user",
+      creationSource: "web",
+      text: a.text,
+      attachments: [],
+      dispatchMode,
+      // A deliveryIntent of "steer" instructs T3 to retarget the newest run.
+      // Omitting it binds this command to the confirmed targetRunId.
+      ...(queued ? { explicitQueue: true } : {}),
+    };
+    try {
+      await sock.call("orchestration.dispatchCommand", cmd);
+    } catch (err) {
+      if (!(err instanceof ConnectionLost)) throw err;
+      try {
+        const after = await projection(e, a.threadId),
+          msg = after.projection.messages.find((m) => m.id === mid);
+        if (msg)
+          return { id: mid, status: statusForMessage(after.projection, msg) };
+      } catch {}
+      return { id: mid, status: "unknown" };
+    }
+    try {
+      const after = await projection(e, a.threadId);
+      const saved = after.projection.messages.find((m) => m.id === mid);
+      if (saved)
+        return { id: mid, status: statusForMessage(after.projection, saved) };
+    } catch {}
+    return { id: mid, status: "accepted" };
+  })();
+  sends.set(id, { text: a.text, promise: operation });
+  try {
+    return await operation;
+  } finally {
+    sends.delete(id);
+  }
+}
+function statusForMessage(p, m) {
+  const run = p.runs?.find((r) => r.id === m.runId || r.userMessageId === m.id);
+  if (!run?.status) return "accepted";
+  return run.status === "queued" ? "queued" : "sent";
+}
+async function approve(a) {
+  const e = scoped(a),
+    sock = await connect(e);
+  const snap = await projection(e, a.threadId);
+  authorizedThread(e, a.threadId);
+  const entry = detail(snap).approvals.find((v) => v.id === a.requestId);
+  if (!entry)
+    throw new Error(
+      "This request was answered or expired. Refresh the thread.",
+    );
+  if (!entry.options.some((v) => v.id === a.decision))
+    throw new Error(
+      "This decision is unavailable; inspect the request in Full workspace.",
+    );
+  const id = createHash("sha256")
+    .update(JSON.stringify([e.id, a.threadId, a.requestId, a.decision]))
+    .digest("hex");
+  await sock.call("orchestration.dispatchCommand", {
+    type: "runtime-request.respond",
+    commandId: "edge-decision-" + id,
+    threadId: a.threadId,
+    requestId: a.requestId,
+    decision: a.decision,
+  });
+  return { ok: true };
+}
+async function operation(op, a) {
+  await initializedPromise;
+  switch (op) {
+    case "voice.start":
+    case "voice.audio":
+    case "voice.stop":
+    case "voice.cancel":
+      return voice(op, a);
+    case "snapshot":
+    case "init":
+      if (a.waitForConnections === true) {
+        let timer;
+        try {
+          await Promise.race([
+            Promise.allSettled([...envs.values()].map(connect)),
+            new Promise((resolve) => {
+              timer = setTimeout(resolve, 10000);
+            }),
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+      return state();
+    case "pair":
+      return pair(a);
+    case "thread":
+      return getThread(a);
+    case "projectIcon": {
+      const e = scoped(a);
+      if (
+        typeof a.projectId !== "string" ||
+        !a.projectId ||
+        a.projectId.length > 512
+      )
+        throw new Error("Select a valid project.");
+      return projectIcon(e, await connect(e), a.projectId);
+    }
+    case "send":
+      return send(a);
+    case "approval":
+      return approve(a);
+    case "workspace": {
+      const e = scoped(a);
+      await connect(e);
+      return {
+        environmentId: e.id,
+        url: new URL(
+          a.threadId
+            ? "/" +
+              encodeURIComponent(e.id) +
+              "/" +
+              encodeURIComponent(a.threadId)
+            : "/",
+          e.origin,
+        ).href,
+        origin: e.origin,
+        cookie: await getCookie(e),
+      };
+    }
+    default:
+      throw new Error("Unsupported panel operation.");
+  }
+}
+const tick = setInterval(() => {
+  if (initialized) for (const e of envs.values()) ensureLater(e);
+}, 5000);
+tick.unref();
+const input = readline.createInterface({
+  input: process.stdin,
+  crlfDelay: Infinity,
+});
+input.on("line", (line) => {
+  let msg;
+  try {
+    msg = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (msg.credentialResult) {
+    const cb = keyRequests.get(msg.credentialResult);
+    keyRequests.delete(msg.credentialResult);
+    cb?.(msg);
+    return;
+  }
+  if (msg.id === undefined || typeof msg.op !== "string") return;
+  void operation(msg.op, msg.args ?? {}).then(
+    (result) => output({ id: msg.id, result }),
+    (err) => {
+      const message =
+        err instanceof Rejected || !(err instanceof TypeError)
+          ? String(err.message || "Operation failed.")
+          : "Could not reach T3.";
+      output({ id: msg.id, error: message });
+    },
+  );
+});
+input.on("close", () => process.exit(0));
