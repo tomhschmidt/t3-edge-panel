@@ -4,7 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import readline from "node:readline";
 import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
-import { detail, threadRow } from "./model.mjs";
+import { detail, rawToolDetail, threadRow } from "./model.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
@@ -532,6 +532,8 @@ async function approve(a) {
     throw new Error(
       "This request was answered or expired. Refresh the thread.",
     );
+  if (a.expectedRevision !== undefined && a.expectedRevision !== entry.revision)
+    throw new Error("The request changed. Review its latest details before deciding.");
   if (!entry.options.some((v) => v.id === a.decision))
     throw new Error(
       "This decision is unavailable; inspect the request in Full workspace.",
@@ -576,6 +578,17 @@ async function operation(op, a) {
       return pair(a);
     case "thread":
       return getThread(a);
+    case "toolDetail": {
+      const e = scoped(a);
+      if (!a.threadId || !e.rows.has(a.threadId) ||
+          typeof a.itemId !== "string" || !a.itemId || a.itemId.length > 1024)
+        throw new Error("Select an available thread and tool item.");
+      const socket = await connect(e);
+      const {item} = await socket.call("orchestration.getTurnItem", {
+        threadId: a.threadId, itemId: a.itemId,
+      });
+      return rawToolDetail(item, a.threadId, a.itemId);
+    }
     case "projectIcon": {
       const e = scoped(a);
       if (

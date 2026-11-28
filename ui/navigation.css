@@ -1,0 +1,61 @@
+.rail-head { min-height: 1.55rem; }
+.rail .host-status { min-height: 1.55rem; }
+.rail .filters { gap: .22rem; }
+.rail .filters > button { min-height: 1.72rem; font-size: .76rem; padding: .2rem .42rem; white-space: nowrap; }
+.rail .filters .icon-only { flex: none; width: 1.72rem; }
+.rail .filters > .tab { text-align: center; }
+.scope-bar { display:flex; gap:.25rem; }
+.scope-bar button { display:flex; align-items:center; gap:.3rem; min-height:1.6rem; padding:.2rem .42rem; font-size:.72rem; }
+.scope-bar svg { width:.89rem; flex:none; }
+.scope-bar .attention { flex:none; color:var(--amber); }
+.scope-bar .attention[aria-pressed=true] { background:#352b21; border-color:var(--amber); }
+.scope-bar .project-picker { flex:1; }
+.project-picker span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.project-picker::after { content:"⌄"; margin-left:auto; color:var(--sub); }
+.project-dialog { width:min(29rem,90vw); max-height:88dvh; color:var(--fg); background:var(--cell); border:1px solid var(--line); border-radius:.52rem; padding:.65rem; }
+.project-dialog[open] { display:flex; flex-direction:column; gap:.4rem; }
+.project-dialog::backdrop { background:rgb(4 7 13 / 78%); }
+.project-head { display:flex; align-items:center; justify-content:space-between; padding:.15rem .2rem; }
+.project-head h2 { font-size:1.18rem; }
+.project-head .pill { min-height:1.6rem; font-size:.75rem; }
+.project-list { display:flex; flex-direction:column; gap:.22rem; }
+.project-option { display:flex; align-items:center; gap:.5rem; padding:.32rem .54rem; min-height:1.9rem; text-align:left; }
+.project-option[aria-pressed=true] { color:var(--fg); background:var(--raised); border-color:var(--blue); }
+.project-desc { display:flex; flex:1; align-items:baseline; gap:.44rem; flex-wrap:wrap; }
+.project-desc strong { font-size:.94rem; }
+.project-host,.project-count { font-size:.7rem; color:var(--sub); }
+@media (max-width:1400px) {
+  .scope-bar button,.rail .filters > button,.project-option,.project-head button { min-height:38px; }
+}
+.project-group { margin:.25rem .2rem 0; font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--blue); }
+.scope-bar .clear-project { justify-content:center; min-width:max(44px,1.6rem); }
+.row-project .row-origin { opacity:1; font-size:.67rem; }
+.row-age { color:var(--sub); font-size:.64rem; }
+.thread-row:has(.state.working) .state.working { color:var(--violet); }
+.thread-row .state.waiting .dot { border:2px solid currentColor; background:transparent; }
+.thread-row .state.waiting { color:var(--blue); }
+.rail .filters > button,.scope-bar button,.project-option,.project-head button { min-height:max(44px,1.6rem); }
+/* Keep each tool's result next to the surrounding assistant message on the short display. */
+.stream { padding:.5rem .76rem; }
+.stream .msg + .msg { margin-top:.44rem; padding-top:.4rem; }
+.stream .msg .markdown-body { margin-top:.24rem; font-size:.97rem; line-height:1.33; }
+.stream .msg .markdown-body > p:first-child { margin-top:0; }
+.stream .msg .markdown-body > p:last-child { margin-bottom:0; }
+
+.list { --top-edge:0px; --bottom-edge:0px; mask-image:linear-gradient(to bottom,transparent 0,black var(--top-edge),black calc(100% - var(--bottom-edge)),transparent 100%); }
+.list.can-scroll-up { --top-edge:.35rem; }
+.list.can-scroll-down { --bottom-edge:.55rem; }
+.scope-bar .attention[aria-pressed=true] { box-shadow:inset 0 -.10rem 0 var(--amber); }
+.project-picker::after { content:""; width:.32rem; height:.32rem; flex:none; border:solid currentColor; border-width:0 1.8px 1.8px 0; transform:translateY(-.08rem) rotate(45deg); }
+.scope-bar:has(.clear-project) .project-picker { font-size:.68rem; }
+.scope-bar:has(.clear-project) .attention { font-size:.69rem; padding-inline:.26rem; }
+.scope-bar:has(.clear-project) .project-picker svg { display:none; }
+.project-dialog button:focus-visible,.approval-dialog button:focus-visible { outline:2px dashed var(--sub); outline-offset:-4px; }
+
+.scope-bar .attention.queue-empty { color:var(--sub); }
+.scope-bar .attention.queue-empty[aria-pressed=true] { border-color:var(--blue); box-shadow:none; background:var(--raised); }
+.panel-pointer :is(.project-dialog,.approval-dialog) button:focus-visible { outline:none; }
+.selected-scope,.queue-count { display:flex; flex-direction:column; align-items:flex-start; line-height:1.13; min-width:0; gap:.07rem; text-align:left; }
+.selected-scope strong,.selected-scope small { white-space:normal; overflow-wrap:anywhere; }
+.selected-scope small,.queue-count small { font-size:.66rem; color:var(--sub); font-weight:500; }
+.scope-bar .project-picker:has(.selected-scope) { padding-block:.2rem; }

@@ -8,11 +8,13 @@ const state = {
   histories: new Map(),
   fetching: new Set(),
   page: "live",
-  tab: "working",
-  tabExplicit: false,
-  filterOpen: false,
-  filter: "",
-  host: "",
+  tab: ["all","working","attention","drafts"].includes(savedNavigation.tab) ? savedNavigation.tab : "working",
+  tabExplicit: Boolean(savedNavigation.tab),
+  filterOpen: savedNavigation.filterOpen === true,
+  filter: typeof savedNavigation.filter === "string" ? savedNavigation.filter : "",
+  host: typeof savedNavigation.host === "string" ? savedNavigation.host : "",
+  project: validPair(savedNavigation.project) ? savedNavigation.project : "",
+  projectName: typeof savedNavigation.projectName === "string" ? savedNavigation.projectName : "",
   loading: true,
   error: "",
   busy: false,
@@ -34,6 +36,8 @@ const state = {
 };
 const svgNS = "http://www.w3.org/2000/svg";
 const paths = {
+  projects: "M2 6h8l2 2h10v12H2z",
+  attention: "M12 3 2 21h20zM12 9v5m0 2v1",
   latest: "M12 4v15m-6-6 6 6 6-6",
   agents: "M4 4v11q0 3 3 3h4M4 8h6m4-3h6v6h-6zM14 15h6v6h-6z",
   mic: "M8 12V6a4 4 0 1 1 8 0v6a4 4 0 0 1-8 0Zm-3-2v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8",
@@ -98,7 +102,8 @@ function label(s) {
 function empty(s, action) {
   return line("empty", el("span", "", s), ...(action ? [action] : []));
 }
-function notification(s, timeout = 4000) {
+function notification(s, timeout = 4000, thread = "") {
+  noticeNode.dataset.thread = thread;
   clearTimeout(notification.timer);
   noticeNode.textContent = s;
   noticeNode.hidden = false;
@@ -167,7 +172,7 @@ function statusChip(t) {
   const s = online(t) ? t.state : "offline";
   return line(
     "state " +
-      (s === "needs_input" || s === "offline"
+      (s === "waiting" ? "waiting" : s === "needs_input" || s === "offline"
         ? "needs"
         : isWorking(t)
           ? "working"
@@ -282,7 +287,12 @@ function backToVardek() {
 function setTarget(t) {
   const next = t ? key(t) : "";
   if (next === state.selected) return;
+  if (noticeNode.dataset.thread) {
+    noticeNode.hidden = true;
+    delete noticeNode.dataset.thread;
+  }
   state.selected = next;
+  if (t) lastTitle = t.title || "Untitled thread";
   const ancestors = new Set();
   let ancestor = t;
   while (ancestor?.readOnly && ancestor.parentThreadId) {
@@ -296,7 +306,12 @@ function setTarget(t) {
   state.caret = null;
 }
 function selectThread(t) {
+  selectionMessage = "";
+  pendingThread = "";
+  state.restoreMessage = "";
+  rememberedThread = key(t);
   setTarget(t);
+  persistNavigation();
   state.page = "live";
   render();
   refreshDetail(t);
@@ -324,8 +339,8 @@ async function refresh() {
     const firstWorking = state.threads.find(isWorking);
     if (!state.tabExplicit && !firstWorking && state.threads.length)
       state.tab = "all";
-    if (!current() && state.page === "live" && !state.busy) {
-      setTarget(firstWorking || state.threads.find(t => !t.readOnly) || state.threads[0]);
+    if (state.page === "live" && !state.busy) {
+      restoreTarget();
     }
     const next = JSON.stringify([
       state.envs,
@@ -433,6 +448,7 @@ async function refreshDetail(t = current()) {
   }
 }
 function listRail() {
+  const scoped = scopedThreads();
   const count = state.envs.filter((e) => e.online).length;
   const hb = btn(
     state.envs.length ? count + "/" + state.envs.length + " online" : "Connect",
@@ -447,32 +463,25 @@ function listRail() {
   const filters = line(
     "filters",
     btn(
-      "Working  " + state.threads.filter(isWorking).length,
-      () => {
-        state.tabExplicit = true;
-        state.tab = "working";
-        render();
-      },
+      "Working  " + scoped.filter(t => online(t) && isWorking(t)).length,
+      () => updateView({tab:"working"}),
       "tab " + (state.tab === "working" ? "primary" : ""),
     ),
     btn(
       "All threads",
-      () => {
-        state.tabExplicit = true;
-        state.tab = "all";
-        render();
-      },
+      () => updateView({tab:"all"}),
       "tab " + (state.tab === "all" ? "primary" : ""),
     ),
   );
   const recovered = panelDraftRecovery.list(state.threads, state.draftData);
-  const drafts = state.threads.filter(hasDraft).length + recovered.length;
+  const scopedRecovery = recovered.filter(d =>
+    (!state.project || (d.environmentId === JSON.parse(state.project)[0] && d.project === state.projectName)) &&
+    (!state.host || d.environmentId === state.host) &&
+    [d.title, d.project, d.host].some(v => String(v || "").toLowerCase().includes(state.filter.trim().toLowerCase()))
+  );
+  const drafts = scoped.filter(hasDraft).length + scopedRecovery.length;
   if (drafts || state.tab === "drafts") {
-    const draftTab = btn("Drafts " + drafts, () => {
-      state.tabExplicit = true;
-      state.tab = "drafts";
-      render();
-    }, "tab" + (state.tab === "drafts" ? " primary" : ""));
+    const draftTab = btn("Drafts " + drafts, () => updateView({tab:"drafts"}), "tab" + (state.tab === "drafts" ? " primary" : ""));
     filters.append(draftTab);
   }
   const search = btn(
@@ -483,7 +492,7 @@ function listRail() {
         state.filter = "";
         state.host = "";
       }
-      render();
+      updateView({});
     },
     "icon-only " + (state.filterOpen ? "primary" : ""),
     "search",
@@ -491,13 +500,40 @@ function listRail() {
   search.setAttribute("aria-label", "Filter threads");
   filters.append(search);
   rail.append(filters);
+  const hostId = scopedHost();
+  const hostName = state.envs.find(e => e.id === hostId)?.name || hostId;
+  const projectLabel = state.project ? (state.projectName || "Project") + " · " + hostName : "Projects";
+  const picker = btn(projectLabel, openProjects, "project-picker" + (state.project ? " primary" : ""), "projects");
+  picker.setAttribute("aria-label", "Choose project: " + projectLabel);
+  const partial = state.envs.some(e => !e.online);
+  const localCount = scoped.filter(needsInput).length;
+  const totalCount = state.threads.filter(needsInput).length;
+  const restricted = Boolean(state.project || state.host || state.filter.trim());
+  const countLabel = restricted
+    ? localCount + " · " + totalCount + (partial ? " online" : " total")
+    : localCount + (partial ? " · online only" : "");
+  const attention = btn("Needs input " + countLabel, () => updateView({tab:state.tab === "attention" ? "working" : "attention"}), "attention", "attention");
+  attention.classList.toggle("queue-empty", totalCount === 0);
+  attention.setAttribute("aria-pressed", String(state.tab === "attention"));
+  const scopes = line("scope-bar",attention,picker);
+  if (state.project) {
+    const scopeName = line("selected-scope", el("strong","",state.projectName || "Project"), el("small","",hostName));
+    picker.querySelector("span").replaceWith(scopeName);
+    picker.title = projectLabel;
+    const count = line("queue-count", el("strong","","Needs input " + localCount), el("small","",totalCount + (partial ? " online" : " total")));
+    attention.querySelector("span").replaceWith(count);
+    const clear = btn("", () => updateView({project:"", projectName:""}), "clear-project", "no");
+    clear.setAttribute("aria-label", "Clear project filter");
+    scopes.append(clear);
+  }
+  rail.append(scopes);
   if (state.filterOpen) {
     const find = btn(
       state.filter || "Search…",
       () =>
         openKeyboard("Search threads", state.filter, (v) => {
-          state.filter = v;
-          go("live");
+          state.page = "live";
+          updateView({filter:v});
         }),
       "pill",
     );
@@ -513,24 +549,14 @@ function listRail() {
     }
     hosts.value = state.host;
     hosts.onchange = () => {
-      state.host = hosts.value;
-      render();
+      updateView({host:hosts.value,project:"",projectName:""});
     };
     rail.append(line("filter-form", find, hosts));
   }
   const list = line("list scroll");
   list.id = "threads";
-  list.dataset.view = JSON.stringify([state.tab, state.filter, state.host]);
-  const visible = state.threads.filter(
-    (t) =>
-      (state.tab === "all" || (state.tab === "drafts" ? hasDraft(t) : isWorking(t))) &&
-      (!state.host || t.environmentId === state.host) &&
-      [t.title, t.project, t.modelLabel, t.providerLabel, env(t)?.name].some((v) =>
-        String(v || "")
-          .toLowerCase()
-          .includes(state.filter.toLowerCase()),
-      ),
-  );
+  list.dataset.view = JSON.stringify([state.tab, state.filter, state.host, state.project]);
+  const visible = visibleThreads();
   const grouped = state.tab === "all" && !state.filter.trim();
   const rows = grouped ? threadFamilies(visible, state.expandedFamilies) : visible.map(thread => ({thread, depth:0}));
   for (const row of rows) {
@@ -549,10 +575,7 @@ function listRail() {
     }
     list.append(item);
   }
-  const recoveredHere = state.tab === "drafts" ? recovered.filter(d =>
-    (!state.host || d.environmentId === state.host) &&
-    [d.title, d.project, d.host].some(v => String(v || "").toLowerCase().includes(state.filter.toLowerCase()))
-  ) : [];
+  const recoveredHere = state.tab === "drafts" ? scopedRecovery : [];
   for (const d of recoveredHere) {
     const b = el("button", "thread-row recovered-thread");
     b.type = "button";
@@ -569,7 +592,7 @@ function listRail() {
             ? "Threads unavailable"
             : state.tab === "working"
               ? "No working threads"
-              : state.tab === "drafts" ? "No unfinished replies" : "No matching threads",
+              : state.tab === "attention" ? "No threads need input" : state.tab === "drafts" ? "No unfinished replies" : "No matching threads",
         btn(
           state.error
             ? "Retry"
@@ -580,11 +603,7 @@ function listRail() {
             if (state.error) refresh();
             else if (!state.envs.length) openSetup();
             else {
-              state.filter = "";
-              state.host = "";
-              state.tabExplicit = true;
-              state.tab = "all";
-              render();
+              updateView({tab:"all",filter:"",host:"",project:"",projectName:""});
             }
           },
         ),
@@ -600,7 +619,12 @@ function titleCard(t) {
   return section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), model);
 }
 function workspace(t = current()) {
-  const e = t?.environmentId || state.envs.find((v) => v.online)?.id;
+  const intendedHost = t?.environmentId || scopedHost();
+  const e = intendedHost || state.envs.find(v => v.online)?.id;
+  if (intendedHost && !state.envs.some(host => host.id === intendedHost && host.online)) {
+    notification("The selected environment is offline.");
+    return;
+  }
   if (!e) {
     openSetup();
     return;
@@ -618,32 +642,234 @@ function openReview(t) {
   }
   go("review");
 }
-async function answer(t, req, choice) {
-  if (state.busy || !online(t)) return;
+// A successful dispatch may precede the updated projection. Keep each answered
+// request inert until its removal appears on the same environment and thread.
+const acknowledgedApprovals = new Map();
+function pendingApprovals(t) {
+  const scope = key(t);
+  const requests = state.histories.get(scope)?.approvals || [];
+  const answered = acknowledgedApprovals.get(scope);
+  if (!answered) return requests;
+  for (const id of answered) {
+    if (!requests.some(r => r.id === id)) answered.delete(id);
+  }
+  if (!answered.size) acknowledgedApprovals.delete(scope);
+  return requests.filter(r => !answered.has(r.id));
+}
+function currentApproval(t, request) {
+  if (state.page !== "live" || state.selected !== key(t) || !online(t)) return null;
+  const actual = pendingApprovals(t).find(r => r.id === request.id);
+  if (!actual || JSON.stringify(actual) !== JSON.stringify(request)) return null;
+  return actual;
+}
+
+async function answer(t, request, choice) {
+  if (state.busy) return;
+  const latest = currentApproval(t, request);
+  if (!latest || !latest.options?.some(o => o.id === choice.id)) {
+    notification("This request changed. Review the current request.");
+    return;
+  }
   state.busy = true;
   render();
+  let delivered = false;
   try {
     await rpc("approval", {
-      ...target(t),
-      requestId: req.id,
-      decision: choice.id,
+      ...target(t), requestId: latest.id, decision: choice.id,
+      ...(latest.revision ? {expectedRevision: latest.revision} : {}),
     });
-    notification("Decision sent.");
+    delivered = true;
+    const scope = key(t);
+    if (!acknowledgedApprovals.has(scope)) acknowledgedApprovals.set(scope, new Set());
+    acknowledgedApprovals.get(scope).add(request.id);
   } catch (e) {
     notification(err(e));
   } finally {
-    state.busy = false;
     await refreshDetail(t);
+    state.busy = false;
     render();
+    if (delivered && state.selected === key(t) && state.page === "live") {
+      const next = pendingApprovals(t)[0];
+      const action = choice.id === "decline" ? "Denied" : "Allowed once";
+      notification(action + " · " + request.title + (next ? ". Next: " + next.title : "."), 4000, key(t));
+      if (next) document.querySelector('.approval-entry[data-request-id="' + CSS.escape(next.id) + '"]')?.focus({preventScroll:true});
+    }
     scheduleRefresh();
   }
 }
+
+function inspectApproval(t, request, index, count) {
+  if (!request?.id || state.busy) return;
+  const dialog = el("dialog", "approval-dialog");
+  dialog.id = "approval-inspector";
+  const head = el("h2", "", request.title || "Approval request");
+  head.id = "approval-title";
+  dialog.setAttribute("aria-labelledby", head.id);
+  const scope = line("approval-scope",
+    el("span", "approval-kicker", "Request " + (index + 1) + " of " + count),
+    el("span", "", [env(t)?.name || t.environmentId, t.project, t.title].filter(Boolean).join(" / ")));
+  const position = scope.firstChild;
+  const pageRequest = direction => {
+    const pending = pendingApprovals(t);
+    const at = pending.findIndex(r => r.id === request.id);
+    const next = pending[at + direction];
+    if (at < 0 || !next) return;
+    dialog.close();
+    dialog.remove();
+    inspectApproval(t, next, at + direction, pending.length);
+  };
+  const previous = btn("‹", () => pageRequest(-1), "approval-step", null, index === 0);
+  const next = btn("›", () => pageRequest(1), "approval-step", null, index === count - 1);
+  previous.setAttribute("aria-label", "Previous request");
+  next.setAttribute("aria-label", "Next request");
+  const pager = line("approval-pagination", previous, position, next);
+  scope.prepend(pager);
+  pager.hidden = count === 1;
+  const description = typeof request.detail === "string" ? request.detail : JSON.stringify(request.detail || {}, null, 2);
+  const body = el("pre", "approval-body", description);
+  body.tabIndex = 0;
+  const controls = line("approval-controls");
+  const back = btn("Back", () => dialog.close());
+  back.autofocus = true;
+  controls.append(back);
+  const options = (request.options || []).filter(o => o.id === "decline" || o.id === "accept");
+  options.sort((a, b) => Number(a.id === "accept") - Number(b.id === "accept"));
+  for (const option of options) {
+    const label = option.label || (option.id === "accept" ? "Allow once" : "Deny");
+    const decision = btn(label, () => {
+      dialog.close();
+      answer(t, request, option);
+    }, "pill approval-decision " + (option.id === "accept" ? "approval-allow" : "approval-deny"), option.id === "accept" ? "ok" : "no", !online(t));
+    decision.setAttribute("aria-label", label + " · " + head.textContent);
+    controls.append(decision);
+  }
+  if (!options.length) controls.append(btn("Full workspace", () => { dialog.close(); workspace(t); }, "pill primary", null, !online(t)));
+  const offline = el("p","approval-offline", (env(t)?.name || t.environmentId) + " is offline. Reconnect to decide.");
+  offline.setAttribute("role","status");
+  offline.hidden = online(t);
+  dialog.append(scope, head, body, offline, controls);
+  dialog.addEventListener("close", () => dialog.remove(), {once:true});
+  // A refresh that replaces or changes this request must invalidate the open decision.
+  dialog.checkRequest = () => {
+    const pending = pendingApprovals(t);
+    const at = pending.findIndex(r => r.id === request.id && JSON.stringify(r) === JSON.stringify(request));
+    if (state.page !== "live" || key(t) !== state.selected || at < 0) {
+      dialog.close();
+      if (at < 0) notification((request.title || "This request") + " is no longer current.", 4000, key(t));
+    } else {
+      position.textContent = "Request " + (at + 1) + " of " + pending.length;
+      pager.hidden = pending.length === 1;
+      offline.hidden = online(t);
+      previous.disabled = at === 0;
+      next.disabled = at === pending.length - 1;
+      for (const button of controls.querySelectorAll("button:not(:first-child)")) button.disabled = !online(t);
+    }
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+// Keep single-item RPC results in memory only. A changing projection revision
+// invalidates running output without touching T3's selected thread subscription.
+const toolOutputCache = new Map();
+function loadToolOutput(t, m) {
+  const scope = JSON.stringify([t.environmentId, t.id, m.id, m.detailRevision]);
+  let entry = toolOutputCache.get(scope);
+  if (entry) {
+    toolOutputCache.delete(scope);
+    toolOutputCache.set(scope, entry);
+    return entry.promise;
+  }
+  if (toolOutputCache.size >= 12) {
+    const oldest = [...toolOutputCache].find(([, cached]) => !cached.loading);
+    if (!oldest) return Promise.reject(new Error("Other tool results are loading. Try again."));
+    toolOutputCache.delete(oldest[0]);
+  }
+  entry = {loading:true};
+  entry.promise = rpc("toolDetail", {...target(t), itemId:m.id}).then(result => {
+    if (typeof result?.text !== "string") throw new Error("T3 returned no tool output.");
+    entry.loading = false;
+    return result.text;
+  }).catch(error => {
+    toolOutputCache.delete(scope);
+    throw error;
+  });
+  toolOutputCache.set(scope, entry);
+  return entry.promise;
+}
+
+function toolActivity(t, m) {
+  const details = el("details", "tool-activity");
+  const summary = el("summary", "tool-summary");
+  const labels = {completed:"Completed", succeeded:"Completed", failed:"Failed", running:"Running", waiting:"Waiting",
+    pending:"Pending", cancelled:"Cancelled", interrupted:"Interrupted", idle:"Idle"};
+  const status = Object.hasOwn(labels, m.status) ? m.status : "";
+  const legacyText = typeof m.text === "string" ? m.text : "";
+  const title = m.title || legacyText.split("\n")[0] || "Tool activity";
+  const head = line("tool-head", el("strong", "tool-title", title));
+  const meta = line("tool-meta");
+  if (status) {
+    const outcome = el("span", "tool-status tool-" + status, labels[status]);
+    if (["completed", "succeeded", "failed"].includes(status))
+      outcome.prepend(icon(status === "failed" ? "no" : "ok"));
+    meta.append(outcome);
+  } else if (m.status) {
+    meta.append(el("span", "tool-status", String(m.status)));
+  }
+  if (m.createdAt && Number.isFinite(Date.parse(m.createdAt))) {
+    const date = new Date(m.createdAt);
+    const stamp = el("time", "tool-time", date.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
+    stamp.dateTime = date.toISOString();
+    stamp.title = date.toLocaleString();
+    meta.append(stamp);
+  }
+  head.append(meta);
+  summary.append(head);
+  if (m.summary && m.summary !== title) summary.append(el("span", "tool-excerpt", m.summary));
+  let text = m.loadDetail ? null : (m.text ?? title);
+  let loading = false;
+  const raw = el("pre", "code tool-raw", text ?? "");
+  const statusLine = el("span", "tool-load-status");
+  statusLine.setAttribute("role", "status");
+  const retry = btn("Retry", load, "tool-copy");
+  const copy = btn("Copy", () => { if (text !== null) panelMarkdown.copy(copy, text); }, "tool-copy");
+  copy.dataset.copyLabel = "Copy tool details";
+  copy.setAttribute("aria-label", copy.dataset.copyLabel);
+  copy.setAttribute("aria-live", "polite");
+  const loadingControls = line("tool-load-controls", statusLine, retry);
+  loadingControls.hidden = true;
+  raw.hidden = copy.hidden = text === null;
+  retry.hidden = true;
+  async function load() {
+    if (loading || text !== null || !details.open || !details.isConnected) return;
+    loading = true;
+    loadingControls.hidden = false;
+    retry.hidden = true;
+    statusLine.textContent = "Loading tool output…";
+    try {
+      const result = await loadToolOutput(t, m);
+      if (!details.isConnected || state.selected !== key(t)) return;
+      text = result;
+      raw.textContent = result;
+      loadingControls.hidden = true;
+      raw.hidden = copy.hidden = false;
+    } catch (error) {
+      statusLine.textContent = err(error);
+      retry.hidden = false;
+    } finally { loading = false; }
+  }
+  if (m.loadDetail) details.addEventListener("toggle", load);
+  details.append(summary, raw, copy, loadingControls);
+  return details;
+}
+
 function live() {
+  document.getElementById("approval-inspector")?.checkRequest();
   app.append(listRail());
   const t = current();
   if (!t) {
     const message =
-      state.error ||
+      state.error || state.restoreMessage ||
       (!state.loading && !state.envs.length
         ? "Pair a T3 environment to see its threads."
         : state.loading
@@ -662,8 +888,7 @@ function live() {
     return;
   }
   const d = state.histories.get(key(t));
-  const requests = d?.approvals || [];
-  const req = requests[0];
+  const requests = pendingApprovals(t);
   const conv = section("cell conversation", titleCard(t));
   const timeline = el("div", "inset stream scroll");
   timeline.id = "history";
@@ -675,22 +900,7 @@ function live() {
         d?.error || "Environment offline · showing the last update",
       ),
     );
-  if (req) {
-    timeline.append(
-      label("Approval requested"),
-      el("h2", "request-title", req.title || "Input requested"),
-    );
-    if (req.detail)
-      timeline.append(
-        el(
-          "pre",
-          "code",
-          typeof req.detail === "string"
-            ? req.detail
-            : JSON.stringify(req.detail, null, 2),
-        ),
-      );
-  } else if (d?.messages?.length) {
+  if (d?.messages?.length) {
     for (const m of d.messages) {
       const what =
         {
@@ -704,17 +914,13 @@ function live() {
         "Update";
       const n = el("article", "msg");
       if (m.id != null) n.dataset.messageId = String(m.id);
-      n.append(
-        el("div", "label " + (m.role === "assistant" ? "agent" : ""), what),
-      );
       if (m.role === "tool") {
-        const detail = el("details");
-        detail.append(
-          el("summary", "", m.title || "Tool activity"),
-          el("pre", "code", m.text || ""),
-        );
-        n.append(detail);
-      } else n.append(panelMarkdown.render(m.text || ""));
+        n.classList.add("tool-message");
+        n.append(toolActivity(t, m));
+      } else {
+        n.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), what));
+        n.append(panelMarkdown.render(m.text || ""));
+      }
       timeline.append(n);
     }
   } else
@@ -728,38 +934,30 @@ function live() {
       ),
     );
   conv.append(timeline);
-  if (!req && d?.messages?.length) {
+  if (d?.messages?.length) {
     const jump = btn("Latest", null, "jump-latest", "latest");
     jump.id = "jump-latest";
     jump.setAttribute("aria-label", "Jump to latest message");
     jump.hidden = true;
     conv.append(jump);
   }
-  const a = section("cell actions", label(req ? "Tool approval" : "Reply"));
-  if (req) {
-    const choices = req.options || [];
-    for (const c of choices.slice(0, 3))
-      a.append(
-        act(
-          c.label || c.id,
-          /deny|reject/i.test(c.id) ? "no" : "ok",
-          () => answer(t, req, c),
-          /once/i.test(c.label || c.id) ? "primary warn" : "",
-          state.busy || !online(t),
-        ),
-      );
-    a.append(
-      act("Inspect request", "detail", () =>
-        modal(
-          req.title || "Tool request",
-          typeof req.detail === "string"
-            ? req.detail
-            : JSON.stringify(req.detail || {}, null, 2),
-          [["Close"], ["Full workspace", () => workspace(t), true]],
-        ),
-      ),
-    );
-  } else if (t.readOnly) {
+  const a = section("cell actions");
+  if (requests.length) {
+    a.classList.add("approval-rail");
+    const count = el("span", "approval-count", String(requests.length));
+    a.append(line("approval-rail-head", label("Pending approvals"), count));
+    const queue = line("approval-queue scroll");
+    for (const [index, request] of requests.entries()) {
+      const title = request.title || "Approval request";
+      const button = btn(title, () => inspectApproval(t, request, index, requests.length), "approval-entry", null, state.busy);
+      button.dataset.requestId = request.id;
+      const preview = typeof request.detail === "string" ? request.detail.split("\n")[0] : "";
+      if (preview && preview !== title) button.append(el("small", "approval-preview", preview));
+      queue.append(button);
+    }
+    a.append(queue);
+  } else a.append(label("Reply"));
+  if (!requests.length && t.readOnly) {
     a.append(
       act(
         "Open parent thread",
@@ -775,7 +973,7 @@ function live() {
         "primary",
       ),
     );
-  } else {
+  } else if (!requests.length) {
     a.append(
       act(
         "Dictate reply",
@@ -1623,7 +1821,19 @@ function render() {
       live();
   }
   const newList = document.querySelector("#threads");
-  if (newList) newList.scrollTop = state.listPositions.get(newList.dataset.view) || 0;
+  if (newList) {
+    newList.scrollTop = state.listPositions.get(newList.dataset.view) || 0;
+    if (state.revealSelection) {
+      newList.querySelector(".selected")?.scrollIntoView({block:"nearest"});
+      state.revealSelection = false;
+    }
+    function showScrollEdges() {
+      newList.classList.toggle("can-scroll-up", newList.scrollTop > 4);
+      newList.classList.toggle("can-scroll-down", newList.scrollTop + newList.clientHeight < newList.scrollHeight - 4);
+    }
+    newList.addEventListener("scroll", showScrollEdges, {passive:true});
+    showScrollEdges();
+  }
   const newHistory = document.getElementById("history");
   if (newHistory) restoreReading(newHistory, state.selected);
 }

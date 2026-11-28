@@ -41,6 +41,12 @@ globalThis.fetch = async (url) => {
     snapshotSequence: 1,
     projection: {
       thread: { id },
+      turnItems: [
+        {id:"cmd-output", threadId:id, type:"command_execution", input:"npm test",
+          status:"completed", updatedAt:"2026-11-28T15:00:00Z", outputOmitted:true},
+        {id:"structured", threadId:id, type:"dynamic_tool", toolName:"inspect",
+          status:"completed", output:{preview:"Only a preview"}, outputOmitted:true},
+      ],
       messages: saved.has(id) ? [saved.get(id).message] : [],
       runs: [
         ...(id === "pr-watch" ? [] : [{ id: "current", status: "running" }]),
@@ -69,6 +75,18 @@ globalThis.WebSocket = class extends EventTarget {
     const packet = JSON.parse(raw);
     if (packet._tag !== "Request") return;
     record({ method: packet.tag, payload: packet.payload });
+    if (packet.tag === "orchestration.getTurnItem") {
+      const {threadId, itemId} = packet.payload;
+      const item = itemId === "missing" ? null : {
+        threadId:itemId === "wrong-scope" ? "other" : threadId, id:itemId,
+        type:itemId === "structured" ? "dynamic_tool" : "command_execution",
+        output:itemId === "structured" ? {lines:[0, false]} : "stdout line 1\nfull line 2  \n",
+      };
+      queueMicrotask(() => this.dispatchEvent(new MessageEvent("message", {
+        data:JSON.stringify({_tag:"Exit", requestId:packet.id, exit:{_tag:"Success", value:{item}}}),
+      })));
+      return;
+    }
     if (packet.tag === "orchestration.dispatchCommand") {
       const cmd = packet.payload;
       saved.set(cmd.threadId, {

@@ -45,7 +45,7 @@
   };
   function status(button, label) {
     button.textContent = label;
-    button.setAttribute("aria-label", label === "Copy" ? "Copy code" : label);
+    button.setAttribute("aria-label", label === "Copy" ? button.dataset.copyLabel || "Copy code" : label);
   }
   function finishCopy(id, ok) {
     const entry = pendingCopies.get(id);
@@ -63,8 +63,8 @@
     if (detail?.type === "clipboard")
       finishCopy(detail.requestId, detail.ok === true);
   });
-  function copy(button) {
-    const text = button
+  function copy(button, value) {
+    const text = value ?? button
       .closest(".md-code-block")
       ?.querySelector("pre code")?.textContent;
     if (text === undefined || button.disabled) return;
@@ -227,5 +227,5 @@
     root.addEventListener("click", handleClick);
     return root;
   }
-  window.panelMarkdown = Object.freeze({ render });
+  window.panelMarkdown = Object.freeze({ render, copy });
 })();

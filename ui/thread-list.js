@@ -50,6 +50,13 @@ function threadButton(t, depth) {
   project.append(el("span", "row-origin", env(t)?.name || t.environmentId));
   const model = line("row-model", T3Identity.modelIcon(t), el("span", "", t.modelLabel || t.providerLabel || "Model unknown"));
   const meta = line("row-metadata", model, statusChip(t));
+  if (state.tab === "attention" && t.updatedAt) {
+    const minutes = Math.floor((Date.now() - Date.parse(t.updatedAt)) / 60000);
+    if (Number.isFinite(minutes) && minutes >= 0) {
+      const age = minutes < 1 ? "now" : minutes < 60 ? minutes + "m" : minutes < 1440 ? Math.floor(minutes/60) + "h" : Math.floor(minutes/1440) + "d";
+      meta.append(el("span", "row-age", "Updated " + age));
+    }
+  }
   b.append(project, name, meta);
   b.title = [t.title, t.project, env(t)?.name, t.modelLabel].filter(Boolean).join(" · ");
   b.onclick = () => {

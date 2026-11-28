@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -82,6 +83,60 @@ const fullAccessNotes = {
   provider_check:
     "The provider requires this safety check even with full access.",
 };
+// T3 currently emits dynamic_tool; older projections used tool_call.
+const activityNames = {
+  command_execution: "Command",
+  tool_call: "Tool call",
+  dynamic_tool: "Tool call",
+  file_change: "File change",
+  file_search: "File search",
+  web_search: "Web search",
+  checkpoint: "Checkpoint",
+  error: "Error",
+};
+function activityMessage(item) {
+  const subject = item.toolName || item.fileName || item.pattern ||
+    item.patterns?.join(", ") ||
+    (item.type === "command_execution" && typeof item.input === "string" && item.input.split("\n")[0]);
+  const title = item.title?.trim() || subject || activityNames[item.type];
+  const raw = [
+    item.input, item.output, item.result, item.error, item.failure, item.fileName,
+    item.diffStr, item.oldStr, item.newStr, item.changes, item.files, item.results,
+  ].filter(value => value !== undefined && value !== null && value !== "").map(displayText);
+  if (Number.isInteger(item.exitCode)) raw.push("Exit code " + item.exitCode);
+  const reported = item.failure?.message ?? item.error ?? item.output ?? item.result ??
+    (item.type === "command_execution" ? item.input : undefined);
+  const summary = typeof reported === "string"
+    ? reported.trim().split(/\r?\n/).find(Boolean)?.slice(0, 240) : undefined;
+  const failed = item.type === "error" || item.outputIndicatesFailure === true ||
+    (Number.isInteger(item.exitCode) && item.exitCode !== 0);
+  return {
+    id: item.id, role: "tool", title, kind: item.type,
+    text: raw.join("\n") || title, summary,
+    ...(item.outputOmitted || item.type === "file_change" ? {
+      loadDetail: true,
+      detailRevision: item.updatedAt ?? item.completedAt ?? item.status ?? "",
+    } : {}),
+    createdAt: item.startedAt ?? item.updatedAt,
+    status: failed ? "failed" : item.status,
+  };
+}
+// projectTurnItemForDetail bounds the command and dynamic-tool fields on T3's side.
+// Keep its original strings (including trailing whitespace and truncation markers).
+export function rawToolDetail(item, threadId, itemId) {
+  if (!item || item.threadId !== threadId || item.id !== itemId)
+    throw new Error("This tool activity is no longer available in this thread.");
+  if (item.type === "command_execution" || item.type === "dynamic_tool") {
+    if (item.output === undefined || item.output === null)
+      throw new Error("T3 has not returned this tool’s output yet.");
+    return {text: displayText(item.output)};
+  }
+  if (item.type === "file_change") {
+    return {text: activityMessage(item).text};
+  }
+  throw new Error("This activity does not have on-demand tool output.");
+}
+
 export function detail(snapshot) {
   const p = snapshot.projection;
   const messages = (p.messages ?? []).map((m) => ({
@@ -97,38 +152,8 @@ export function detail(snapshot) {
       .filter((i) => i.type === "approval_request")
       .map((i) => [i.requestId, i]),
   );
-  for (const i of items) {
-    if (
-      ![
-        "command_execution",
-        "tool_call",
-        "file_change",
-        "checkpoint",
-        "error",
-      ].includes(i.type)
-    )
-      continue;
-    const title = i.title ?? i.toolName ?? i.type.replaceAll("_", " ");
-    const body = [
-      i.input,
-      i.output,
-      i.result,
-      i.error,
-      i.fileName,
-      i.diffStr,
-      i.changes,
-      i.files,
-    ]
-      .filter(Boolean)
-      .map(displayText)
-      .join("\n");
-    messages.push({
-      id: i.id,
-      role: "tool",
-      text: body ? title + "\n" + body : title,
-      createdAt: i.startedAt ?? i.updatedAt,
-      status: i.status,
-    });
+  for (const item of items) {
+    if (Object.hasOwn(activityNames, item.type)) messages.push(activityMessage(item));
   }
   messages.sort((a, b) =>
     String(a.createdAt).localeCompare(String(b.createdAt)),
@@ -169,13 +194,15 @@ export function detail(snapshot) {
             ["accept", "decline"].includes(o.decision),
           )
         : [];
-      return {
+      const request = {
         id: r.id,
         title: i?.title ?? r.kind.replaceAll("_", " "),
         detail: requestDetails || "Inspect the request in Full workspace.",
         options: options.map((o) => ({ id: o.decision, label: o.label })),
         kind: r.kind,
       };
+      const revision = createHash("sha256").update(JSON.stringify(request)).digest("hex");
+      return {...request, revision};
     });
   const activeRun = p.runs?.findLast((r) =>
     ["preparing", "starting", "running", "waiting"].includes(r.status),

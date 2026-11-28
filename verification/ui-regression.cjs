@@ -202,9 +202,10 @@ const { chromium } = require(process.env.PANEL_PLAYWRIGHT || "playwright-core");
       },
     ]);
     assert.deepEqual(
-      await page.evaluate(() => [current().id, state.undo, state.caret]),
-      ["replacement", [], null],
+      await page.evaluate(() => [state.selected, state.undo, state.caret]),
+      ["", [], null],
     );
+    await page.getByRole("button", { name: /New selection/ }).click();
     await page.evaluate(() => undoEdit());
     assert.equal(await page.evaluate(() => draft().text), "");
     await setRows([

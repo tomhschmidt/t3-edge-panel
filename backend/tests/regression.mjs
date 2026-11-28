@@ -113,6 +113,12 @@ test("cold status waits, latest detail retains the subscription, and a stale ste
     );
     assert.equal(slow.activeRunId, "current");
     assert.equal(fast.canSteer, true);
+    assert.equal(fast.messages.find(m => m.id === "cmd-output").loadDetail, true);
+    const raw = itemId => invoke("toolDetail", {...selection("slow"), itemId});
+    assert.equal((await raw("cmd-output")).text, "stdout line 1\nfull line 2  \n");
+    assert.deepEqual(JSON.parse((await raw("structured")).text), {lines:[0,false]});
+    await assert.rejects(raw("missing"), /no longer available/);
+    await assert.rejects(raw("wrong-scope"), /no longer available/);
     const steer = (clientId, expectedRunId) =>
       invoke("send", {
         ...selection("fast"),
@@ -143,6 +149,9 @@ test("cold status waits, latest detail retains the subscription, and a stale ste
         .map((r) => r.payload.threadId),
       ["fast"],
     );
+    const itemRequests = records.filter(row => row.method === "orchestration.getTurnItem");
+    assert.deepEqual(itemRequests.map(row => row.payload), ["cmd-output", "structured", "missing", "wrong-scope"]
+      .map(itemId => ({threadId:"slow", itemId})));
     const commands = records.filter((row) =>
       row.method.endsWith("dispatchCommand"),
     );
