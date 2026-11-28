@@ -1,13 +1,14 @@
 import { spawn, execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import os from "node:os";
 import readline from "node:readline";
 import { once } from "node:events";
 const dir = mkdtempSync(path.join(os.tmpdir(), "t3edge-test-")),
   origin = "http://127.0.0.1:3773";
 const cli = path.join(os.homedir(), ".t3/bin/t3");
-const p = spawn(process.execPath, ["backend.mjs"], {
+const p = spawn(process.execPath, [fileURLToPath(new URL("./backend.mjs", import.meta.url))], {
   env: { ...process.env, T3_EDGE_DATA_DIR: dir },
   stdio: ["pipe", "pipe", "inherit"],
 });
@@ -39,6 +40,7 @@ function call(op, args) {
 let session;
 import { Socket } from "./rpc.mjs";
 try {
+  await call("snapshot", {});
   const issued = JSON.parse(
     execFileSync(
       cli,

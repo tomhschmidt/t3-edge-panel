@@ -7,11 +7,11 @@ Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate
 Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0 runtime. This panel was tested with T3 Code 0.1.13. From the repository root, run the following.
 
 ```sh
-PANEL_NODE_RUNTIME="$(command -v node)" ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
+./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
 node --test backend/tests/regression.mjs
 ```
 
-The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
+The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
 
 ## Pairing and voice
 
