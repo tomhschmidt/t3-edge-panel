@@ -6,6 +6,7 @@ import readline from "node:readline";
 import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
 import { detail, rawToolDetail, threadRow, unseenCompletion } from "./model.mjs";
 import { makeCreationOperations } from "./creation.mjs";
+import { makeQuestionOperations } from "./questions.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
@@ -36,6 +37,7 @@ let selected = null,
 const now = () => new Date().toISOString();
 const output = (value) => process.stdout.write(JSON.stringify(value) + "\n");
 const creation = makeCreationOperations({base, scoped, connect, projection, changed});
+const questions = makeQuestionOperations({scoped, connect, projection, authorizedThread});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -753,6 +755,9 @@ async function operation(op, a) {
       return visit(a);
     case "interrupt":
       return interrupt(a);
+    case "answerQuestion":
+    case "dismissQuestion":
+      return questions[op](a);
     case "workspace": {
       const e = scoped(a);
       await connect(e);

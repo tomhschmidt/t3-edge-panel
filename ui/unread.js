@@ -21,7 +21,7 @@ const PanelUnread = (() => {
   // Called after each render and visibility change. Cheap when nothing changed.
   function sync() {
     const t = current();
-    if (!t || !dashboardAwake() || !["live", "review"].includes(state.page) || !online(t)) {
+    if (!t || !dashboardAwake() || !["live", "review", "question"].includes(state.page) || !online(t)) {
       stop();
       return;
     }
