@@ -755,6 +755,8 @@ async function operation(op, a) {
       return send(a);
     case "queued.cancel":
     case "queued.edit":
+    case "queued.resume":
+    case "queued.sendNow":
       return queuedReplies[op](a);
     case "approval":
       return approve(a);

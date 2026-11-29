@@ -11,6 +11,18 @@ import { ConnectionLost, Rejected } from "./rpc.mjs";
 //   never shows that message because its queued_turn item stays pending.
 // - Edit replaces the text of the same message and keeps its attachments when none are sent.
 // - A guest's message can be removed but not rewritten.
+// Queue controls follow the same release:
+// - Resume queue (queue.resume) is offered while any queued run is held, as T3 mobile's queue sheet
+//   shows "Queue paused" with "Resume queue" (apps/mobile/src/features/threads/ThreadQueueControl.tsx).
+//   The server releases every held run; the next one starts once no run is active.
+// - Send now follows QueuedRunsControl.tsx sendQueuedMessage: with no active run (canSendNow) it
+//   dispatches queued-run.start for that run, which the server allows only while the thread is
+//   stopped and which also releases the rest of the held queue. While a run is active and can be
+//   steered (canPromoteToSteer), it dispatches queued-message.promote-to-steer into that run.
+// - canSendNow, canPromoteToSteer and promoteSkipsCompaction match deriveThreadQueueWorkflowState
+//   (packages/client-runtime/src/state/threadWorkflows.ts); a fresh-context message can only skip a
+//   compaction, never steer.
+// - T3 0.1.13's clients never dispatch queued-run.reorder, so the panel doesn't either.
 
 function queuedRunsInOrder(p) {
   const automatic = new Set(
@@ -38,12 +50,74 @@ function sender(m) {
   return "user";
 }
 
+const activeStatuses = new Set(["preparing", "starting", "running", "waiting"]);
+
+function activeRun(p) {
+  return (p.runs ?? []).findLast((r) => activeStatuses.has(r.status)) ?? null;
+}
+
+// resolveThreadProviderSession in threadWorkflows.ts.
+function providerSession(p, run) {
+  const providerThreadId = run?.providerThreadId ?? p.thread?.activeProviderThreadId ?? null;
+  const threads = p.providerThreads ?? [];
+  const attached =
+    (providerThreadId === null ? null : threads.find((t) => t.id === providerThreadId)) ??
+    threads.find((t) => t.appThreadId === p.thread?.id && t.providerSessionId != null) ??
+    null;
+  const sessions = p.providerSessions ?? [];
+  if (attached?.providerSessionId != null)
+    return sessions.find((s) => s.id === attached.providerSessionId) ?? null;
+  return sessions.findLast((s) => s.status !== "stopped" && s.status !== "error") ?? null;
+}
+
+// IDLE_COMPACTION_TEXT and isCompactionCommandMessage (packages/contracts/src/orchestrationV2.ts).
+function isCompaction(m) {
+  return m?.role === "user" && String(m.text ?? "").trim().toLowerCase() === "/compact" &&
+    (m.attachments?.length ?? 0) === 0;
+}
+
+// isSlashCommand (packages/shared/src/composerTrigger.ts) that is not a /goal command.
+function movesCommandFirst(m) {
+  if (!m || (m.attachments?.length ?? 0) > 0) return false;
+  const text = String(m.text ?? "").trim();
+  return /^\/[\w:-]+(?:\s|$)/u.test(text) && !/^\/goal(?:\s|$)/u.test(text);
+}
+
+export function queueWorkflow(p) {
+  const run = activeRun(p);
+  const turns = providerSession(p, run)?.capabilities?.turns;
+  const canSteer = turns !== undefined && Boolean(turns.supportsActiveSteering ||
+    (turns.supportsInterrupt && turns.supportsSteeringByInterruptRestart));
+  const promoteSkipsCompaction =
+    isCompaction((p.messages ?? []).find((m) => m.id === run?.userMessageId));
+  const steerableTurn = run?.status === "running" && run.activeAttemptId != null &&
+    (p.providerTurns ?? []).some((t) => t.runAttemptId === run.activeAttemptId && t.status === "running");
+  return {
+    activeRunId: run?.id ?? null,
+    held: (p.runs ?? []).some((r) => r.status === "queued" && r.queueHeld === true),
+    canSendNow: run === null && p.thread?.archivedAt == null && p.thread?.deletedAt == null,
+    canPromoteToSteer:
+      promoteSkipsCompaction ||
+      ((run?.status === "preparing" || run?.status === "starting") && (turns === undefined || canSteer)) ||
+      (steerableTurn && canSteer),
+    promoteSkipsCompaction,
+  };
+}
+
 export function queuedReplies(p) {
+  const flow = queueWorkflow(p);
   return queuedRunsInOrder(p).map((run, index, all) => {
     const m = (p.messages ?? []).find((v) => v.id === run.userMessageId);
     const from = sender(m);
     // Composer context references are rendered by T3's composer; edit those there.
     const contextual = (m?.context?.records?.length ?? 0) > 0;
+    const canSend = flow.canSendNow ||
+      (flow.canPromoteToSteer && (run.freshContext !== true || flow.promoteSkipsCompaction));
+    // Which of T3's Send now tooltips applies (QueuedRunsControl.tsx).
+    const sendMode = !canSend ? null
+      : flow.canSendNow ? "start"
+        : flow.promoteSkipsCompaction ? "skip-compaction"
+          : movesCommandFirst(m) ? "command-first" : "steer";
     return {
       runId: run.id,
       messageId: run.userMessageId,
@@ -55,6 +129,9 @@ export function queuedReplies(p) {
       held: run.queueHeld === true,
       createdAt: m?.createdAt ?? run.requestedAt ?? null,
       editable: Boolean(m) && from !== "guest" && !contextual,
+      sendMode,
+      // The run a steer goes into; Send now is bound to it.
+      targetRunId: flow.activeRunId,
     };
   });
 }
@@ -205,5 +282,114 @@ export function makeQueuedOperations({ scoped, connect, projection, authorizedTh
     });
   }
 
-  return { "queued.cancel": cancel, "queued.edit": edit };
+  // Resume queue: T3 releases every held run with queue.resume. Only offered while one is held.
+  async function resume(a) {
+    const e = scoped(a);
+    if (!a.threadId) throw new Error("Select a valid thread.");
+    const heldIds = (p) => (p.runs ?? [])
+      .filter((r) => r.status === "queued" && r.queueHeld === true).map((r) => r.id).sort();
+    return once("resume:" + JSON.stringify([e.id, a.threadId]), async () => {
+      const sock = await connect(e);
+      const { p } = await current(e, a);
+      const held = heldIds(p);
+      // Already released, by a retried tap or another client: the queue is running either way.
+      if (!held.length) return { status: "resumed" };
+      // One hold maps to one command: the same held runs after the same last started run.
+      // A later Stop holds the queue after a different run, so its resume is a new command.
+      const lastStarted = (p.runs ?? []).filter((r) => r.startedAt)
+        .sort((x, y) => (x.ordinal ?? 0) - (y.ordinal ?? 0)).at(-1)?.id ?? null;
+      const hash = createHash("sha256")
+        .update(JSON.stringify([e.id, a.threadId, "resume", lastStarted, held]))
+        .digest("hex");
+      const settled = ({ p }) => (heldIds(p).length ? null : { status: "resumed" });
+      try {
+        await sock.call("orchestration.dispatchCommand", {
+          type: "queue.resume",
+          commandId: "edge-queue-resume-" + hash,
+          threadId: a.threadId,
+        });
+      } catch (err) {
+        if (!(err instanceof ConnectionLost) && !(err instanceof Rejected)) throw err;
+        const after = await reconcile(e, a, settled);
+        if (after) return after;
+        // Same title as T3 mobile's alert, with the server's reason (for example a usage limit).
+        if (err instanceof Rejected)
+          throw new Error("Could not resume queue." + (err.reason ? " " + err.reason : ""));
+        return { status: "unknown" };
+      }
+      return (await reconcile(e, a, settled)) ?? { status: "accepted" };
+    });
+  }
+
+  // Where a queued run went after Send now. A steered message moves to the target run, so its
+  // own run is cancelled without starting while the message lives on.
+  function sendOutcome(p, runId) {
+    const run = (p.runs ?? []).find((r) => r.id === runId);
+    if (!run) return "missing";
+    if (run.status === "queued") return run.steerWhenReadyRunId ? "waiting" : "queued";
+    if (run.status === "cancelled" && !run.startedAt) {
+      const m = (p.messages ?? []).find((v) => v.id === run.userMessageId);
+      return m && m.runId && m.runId !== run.id ? "steered" : "cancelled";
+    }
+    return "started";
+  }
+
+  // Send now, bound to the active run the user saw (expectedRunId, or null when none was active).
+  async function sendNow(a) {
+    const e = validate(a);
+    const expected = a.expectedRunId ?? null;
+    if (expected !== null && (typeof expected !== "string" || expected.length > 512))
+      throw new Error("Select a valid run.");
+    const key = createHash("sha256")
+      .update(JSON.stringify([e.id, a.threadId, a.runId, expected]))
+      .digest("hex");
+    return once("send:" + key, async () => {
+      const sock = await connect(e);
+      const { p, item } = await current(e, a);
+      if (!item) {
+        const outcome = sendOutcome(p, a.runId);
+        if (outcome === "steered") return { status: "steered" };
+        if (outcome === "started") return { status: "started", error: "This reply already started." };
+        return { status: outcome === "cancelled" ? "cancelled" : "missing",
+          error: outcomeErrors[outcome] ?? outcomeErrors.missing };
+      }
+      if (a.messageId !== undefined && a.messageId !== item.messageId)
+        throw new Error("This queued reply changed. Review the thread again.");
+      if (item.targetRunId !== expected)
+        return { status: "changed", error: "The thread changed. Review the queue before sending." };
+      if (!item.sendMode)
+        return { status: "unavailable", error: "This reply can’t be sent now. It stays queued." };
+      const cmd = item.sendMode === "start"
+        ? { type: "queued-run.start", runId: a.runId }
+        : { type: "queued-message.promote-to-steer", queuedRunId: a.runId, targetRunId: expected };
+      const hash = createHash("sha256")
+        .update(JSON.stringify([e.id, a.threadId, a.runId, cmd.type, expected]))
+        .digest("hex");
+      const settled = ({ p }) => {
+        const outcome = sendOutcome(p, a.runId);
+        if (outcome === "queued") return null;
+        if (outcome === "started") return { status: "sent" };
+        if (outcome === "steered" || outcome === "waiting") return { status: outcome };
+        return { status: outcome, error: outcomeErrors[outcome] };
+      };
+      try {
+        await sock.call("orchestration.dispatchCommand", {
+          ...cmd,
+          commandId: "edge-queue-send-" + hash,
+          threadId: a.threadId,
+        });
+      } catch (err) {
+        if (!(err instanceof ConnectionLost) && !(err instanceof Rejected)) throw err;
+        const after = await reconcile(e, a, settled);
+        if (after) return after;
+        // T3's web and mobile queue use this title when Send now fails.
+        if (err instanceof Rejected)
+          throw new Error("Could not send queued message." + (err.reason ? " " + err.reason : ""));
+        return { status: "unknown" };
+      }
+      return (await reconcile(e, a, settled)) ?? { status: "accepted" };
+    });
+  }
+
+  return { "queued.cancel": cancel, "queued.edit": edit, "queued.resume": resume, "queued.sendNow": sendNow };
 }

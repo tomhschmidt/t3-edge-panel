@@ -68,6 +68,8 @@ export class Socket {
             const rejection = new Rejected(
               "T3 declined " + call.method + " (" + (failure?._tag ?? "request failed") + ").",
             );
+            // The server's own reason, when it sends one (OrchestratorDispatchError.cause).
+            if (typeof failure?.cause === "string") rejection.reason = failure.cause;
             if (call.method === "orchestration.launchThread") {
               // ws.ts checks these before committing the first message. Other launch errors
               // can wrap a failed projection read *after* commit, so reconcile before retry.

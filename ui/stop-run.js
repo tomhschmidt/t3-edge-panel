@@ -55,7 +55,7 @@ const stopRun = (() => {
     wrap.append(section("dialog",
       el("h2", "", "Stop this run?"),
       el("p", "", "The agent stops working on “" + (t.title || "Untitled thread") +
-        "”. Queued replies stay held until you resume the thread in Full workspace."),
+        "”. Queued replies stay paused until you tap Resume queue under Queued replies."),
       line("modal-foot", keep, stop)));
     document.body.append(wrap);
     document.addEventListener("keydown", escape, true);

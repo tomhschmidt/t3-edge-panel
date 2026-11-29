@@ -42,12 +42,71 @@ const threads = {
     ],
   },
   sub: { runs: [run("current", "running"), run("child-q", "queued")], messages: [message("child-q", "Child")] },
+  // Stopped with holdQueue: nothing active, both queued runs held.
+  stopped: {
+    runs: [
+      run("stopped-run", "interrupted", { ordinal: 1 }),
+      run("held-a", "queued", { ordinal: 2, queuePosition: 1, queueHeld: true }),
+      run("held-b", "queued", { ordinal: 3, queuePosition: 2, queueHeld: true }),
+    ],
+    messages: [message("stopped-run", "Stopped work"), message("held-a", "First held"), message("held-b", "Second held")],
+  },
+  paused: {
+    runs: [
+      run("paused-run", "interrupted", { ordinal: 1 }),
+      run("p-1", "queued", { ordinal: 2, queuePosition: 1, queueHeld: true }),
+      run("p-2", "queued", { ordinal: 3, queuePosition: 2, queueHeld: true }),
+    ],
+    messages: [message("p-1", "One"), message("p-2", "Two")],
+  },
+  // Held behind a usage limit: T3 refuses queue.resume with its reason.
+  limited: {
+    runs: [run("limit-run", "failed", { ordinal: 1 }), run("limit-q", "queued", { ordinal: 2, queueHeld: true })],
+    messages: [message("limit-q", "Waiting on limits")],
+  },
+  // An active run on a session that supports steering, with a running provider turn.
+  steer: {
+    thread: { activeProviderThreadId: "pt" },
+    runs: [
+      run("live", "running", { ordinal: 1, activeAttemptId: "att", providerThreadId: "pt" }),
+      run("plain", "queued", { ordinal: 2, queuePosition: 1 }),
+      run("fresh", "queued", { ordinal: 3, queuePosition: 2, freshContext: true }),
+      run("cmd", "queued", { ordinal: 4, queuePosition: 3 }),
+      run("dropped", "queued", { ordinal: 5, queuePosition: 4 }),
+    ],
+    messages: [
+      message("live", "Working"),
+      message("plain", "Also check the tests"),
+      message("fresh", "Start over"),
+      message("cmd", "/review now"),
+      message("dropped", "Lost ack"),
+    ],
+    providerThreads: [{ id: "pt", appThreadId: "steer", providerSessionId: "ps" }],
+    providerSessions: [{ id: "ps", status: "ready", capabilities: { turns: { supportsActiveSteering: true } } }],
+    providerTurns: [{ id: "turn", runAttemptId: "att", status: "running" }],
+  },
+  // The same active run without steering support.
+  nosteer: {
+    runs: [run("busy-run", "running", { ordinal: 1, activeAttemptId: "att2", providerThreadId: "pt2" }),
+      run("waits", "queued", { ordinal: 2 })],
+    messages: [message("busy-run", "Working"), message("waits", "Later")],
+    providerThreads: [{ id: "pt2", appThreadId: "nosteer", providerSessionId: "ps2" }],
+    providerSessions: [{ id: "ps2", status: "ready", capabilities: { turns: { supportsActiveSteering: false } } }],
+    providerTurns: [{ id: "turn2", runAttemptId: "att2", status: "running" }],
+  },
 };
+for (const [id, t] of Object.entries(threads))
+  for (const r of t.runs) r.threadId = id;
 const shell = {
   threads: [
     { id: "busy", title: "Busy", projectId: "project", status: "running", activeRunId: "current" },
     { id: "sub", title: "Sub", projectId: "project", status: "running", activeRunId: "current",
       lineage: { relationshipToParent: "subagent", parentThreadId: "busy" } },
+    { id: "stopped", title: "Stopped", projectId: "project", status: "interrupted" },
+    { id: "paused", title: "Paused", projectId: "project", status: "interrupted" },
+    { id: "limited", title: "Limited", projectId: "project", status: "failed" },
+    { id: "steer", title: "Steer", projectId: "project", status: "running", activeRunId: "live" },
+    { id: "nosteer", title: "No steer", projectId: "project", status: "running", activeRunId: "busy-run" },
   ],
   projects: [{ id: "project", title: "Project" }],
   snapshotSequence: 1,
@@ -64,7 +123,8 @@ globalThis.fetch = async (url) => {
   const id = pathname.slice("/api/orchestration/threads/".length);
   const t = threads[id];
   if (!t) throw Error("Unhandled test URL");
-  return Response.json({ snapshotSequence: 1, projection: { thread: { id }, ...structuredClone(t) } });
+  const { thread, ...rest } = structuredClone(t);
+  return Response.json({ snapshotSequence: 1, projection: { thread: { id, ...thread }, ...rest } });
 };
 globalThis.WebSocket = class extends EventTarget {
   readyState = 1;
@@ -84,6 +144,39 @@ globalThis.WebSocket = class extends EventTarget {
     if (packet.tag !== "orchestration.dispatchCommand") return;
     const cmd = packet.payload;
     const t = threads[cmd.threadId];
+    const fail = (cause) => this.reply(packet.id, { _tag: "Failure", cause: [{ _tag: "Fail",
+      error: { _tag: "OrchestratorDispatchError", ...(cause ? { cause } : {}) } }] });
+    const ok = () => this.reply(packet.id, { _tag: "Success", value: { sequence: 2 } });
+    const live = (r) => ["preparing", "starting", "running", "waiting"].includes(r.status);
+    const start = (r) => Object.assign(r, { status: "running", startedAt: at(11), queuePosition: null, queueHeld: false });
+    // queue.resume and queued-run.start release every held run, then start one when nothing runs.
+    if (cmd.type === "queue.resume" || cmd.type === "queued-run.start") {
+      if (cmd.threadId === "limited") return fail("Continue the limited thread before resuming its queue.");
+      const selected = cmd.type === "queued-run.start" ? t.runs.find((r) => r.id === cmd.runId) : undefined;
+      if (cmd.type === "queued-run.start" && (selected?.status !== "queued" || t.runs.some(live)))
+        return fail("A queued user message can only be sent now while the thread is stopped.");
+      const queued = t.runs.filter((r) => r.status === "queued");
+      for (const r of queued) r.queueHeld = false;
+      const next = selected ?? queued.sort((x, y) => (x.queuePosition ?? 0) - (y.queuePosition ?? 0))[0];
+      if (next && !t.runs.some(live)) start(next);
+      return ok();
+    }
+    if (cmd.type === "queued-message.promote-to-steer") {
+      const queued = t.runs.find((r) => r.id === cmd.queuedRunId);
+      const into = t.runs.find((r) => r.id === cmd.targetRunId);
+      if (queued?.status !== "queued") return fail(`Queued run ${cmd.queuedRunId} is not queued.`);
+      if (queued.freshContext) return fail("A message that starts a fresh session can't steer the current turn.");
+      if (!into || !live(into)) return fail();
+      const m = t.messages.find((v) => v.id === queued.userMessageId);
+      if (m.text.startsWith("/")) Object.assign(queued, { queuePosition: 1 });
+      else {
+        Object.assign(queued, { status: "cancelled", queuePosition: null });
+        m.runId = into.id;
+      }
+      // The acknowledgement is lost after T3 applied the command.
+      if (queued.id === "dropped") return queueMicrotask(() => this.close());
+      return ok();
+    }
     const target = t.runs.find((r) => r.id === cmd.runId);
     // The racing run starts between the panel's read and its command.
     if (target?.id === "racing") Object.assign(target, { status: "running", startedAt: at(9) });

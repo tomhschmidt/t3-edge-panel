@@ -116,3 +116,159 @@ test("queued replies list, cancel and edit by run id with already-started and re
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+async function harness() {
+  const dir = await mkdtemp(join(tmpdir(), "panel-queue-controls-"));
+  const origin = "http://127.0.0.1:3773";
+  await writeFile(join(dir, "environments.json"),
+    JSON.stringify([{ id: "test", origin, name: "Fixture", threads: [] }]));
+  const child = spawn(process.execPath, [
+    "--import", fileURLToPath(new URL("./mock-queue.mjs", import.meta.url)),
+    fileURLToPath(new URL("../backend.mjs", import.meta.url)),
+  ], { env: { ...process.env, T3_EDGE_DATA_DIR: dir }, stdio: ["pipe", "pipe", "inherit"] });
+  const calls = new Map();
+  const write = (data) => child.stdin.write(JSON.stringify(data) + "\n");
+  const invoke = (op, args) => new Promise((resolve, reject) => {
+    const id = randomUUID();
+    calls.set(id, (m) => (m.error ? reject(new Error(m.error)) : resolve(m.result)));
+    write({ id, op, args });
+  });
+  createInterface({ input: child.stdout }).on("line", (line) => {
+    const m = JSON.parse(line);
+    if (m.event === "credential")
+      return write({ credentialResult: m.id, value: JSON.stringify({ origin, name: "fixture", value: "fixture" }) });
+    calls.get(m.id)?.(m);
+    calls.delete(m.id);
+  });
+  const commands = async () => {
+    let raw = "";
+    try { raw = await readFile(join(dir, "calls.jsonl"), "utf8"); } catch {}
+    return raw.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l))
+      .filter((r) => r.method === "orchestration.dispatchCommand").map((r) => r.payload);
+  };
+  const close = async () => {
+    const exited = once(child, "exit");
+    child.stdin.end();
+    await exited;
+    await rm(dir, { recursive: true, force: true });
+  };
+  return { invoke, commands, close };
+}
+
+test("queue controls resume a held queue and send a queued reply now, as T3 0.1.13 does", async () => {
+  const { invoke, commands, close } = await harness();
+  const at = (threadId) => ({ environmentId: "test", threadId });
+  try {
+    await invoke("snapshot", { waitForConnections: true });
+
+    // A stopped thread's queue reads as held; with no active run, Send now starts a turn.
+    const stopped = await invoke("thread", at("stopped"));
+    assert.deepEqual(stopped.queued.map((q) => [q.runId, q.held, q.sendMode, q.targetRunId]), [
+      ["held-a", true, "start", null],
+      ["held-b", true, "start", null],
+    ]);
+    // A busy run without a steerable session offers no Send now.
+    assert.deepEqual((await invoke("thread", at("busy"))).queued.map((q) => q.sendMode), [null, null, null, null]);
+    assert.deepEqual((await invoke("thread", at("nosteer"))).queued.map((q) => q.sendMode), [null]);
+    // A steerable run: plain replies steer, a slash command moves first, a fresh-context reply can't.
+    const steer = await invoke("thread", at("steer"));
+    assert.deepEqual(steer.queued.map((q) => [q.runId, q.held, q.sendMode, q.targetRunId]), [
+      ["plain", false, "steer", "live"],
+      ["fresh", false, null, "live"],
+      ["cmd", false, "command-first", "live"],
+      ["dropped", false, "steer", "live"],
+    ]);
+
+    // Resume: one deterministic queue.resume, idempotent under double taps and retries.
+    const [resumed, again] = await Promise.all([
+      invoke("queued.resume", at("stopped")), invoke("queued.resume", at("stopped")),
+    ]);
+    assert.deepEqual([resumed.status, again.status], ["resumed", "resumed"]);
+    assert.equal((await invoke("queued.resume", at("stopped"))).status, "resumed", "a retry finds nothing held");
+    const resumes = (await commands()).filter((c) => c.type === "queue.resume");
+    assert.equal(resumes.length, 1);
+    assert.match(resumes[0].commandId, /^edge-queue-resume-[0-9a-f]{64}$/);
+    assert.deepEqual({ ...resumes[0], commandId: undefined },
+      { type: "queue.resume", commandId: undefined, threadId: "stopped" });
+    const afterResume = await invoke("thread", at("stopped"));
+    assert.equal(afterResume.activeRunId, "held-a");
+    assert.deepEqual(afterResume.queued.map((q) => [q.runId, q.held]), [["held-b", false]]);
+
+    // Send now bound to "no active run" is stale once a run started: graceful, no dispatch.
+    const stale = await invoke("queued.sendNow", { ...at("stopped"), runId: "held-b", expectedRunId: null });
+    assert.equal(stale.status, "changed");
+    assert.match(stale.error, /changed/);
+    // A queued run that already started reports so.
+    const started = await invoke("queued.sendNow", { ...at("stopped"), runId: "held-a", expectedRunId: null });
+    assert.equal(started.status, "started");
+    assert.equal((await commands()).filter((c) => c.type === "queued-run.start").length, 0);
+
+    // T3's reason comes through when it refuses to resume.
+    await assert.rejects(invoke("queued.resume", at("limited")),
+      /Could not resume queue\. Continue the limited thread before resuming its queue\./);
+    assert.equal((await invoke("thread", at("limited"))).queued[0].held, true);
+
+    // Send now into the active run: promote-to-steer bound to the run the user saw.
+    assert.equal((await invoke("queued.sendNow", { ...at("steer"), runId: "plain", expectedRunId: "other" })).status,
+      "changed");
+    const [steered, steeredAgain] = await Promise.all([
+      invoke("queued.sendNow", { ...at("steer"), runId: "plain", messageId: "m-plain", expectedRunId: "live" }),
+      invoke("queued.sendNow", { ...at("steer"), runId: "plain", messageId: "m-plain", expectedRunId: "live" }),
+    ]);
+    assert.deepEqual([steered.status, steeredAgain.status], ["steered", "steered"]);
+    assert.equal((await invoke("queued.sendNow", { ...at("steer"), runId: "plain", expectedRunId: "live" })).status,
+      "steered", "a retried Send now finds the reply in the turn");
+    let promotes = (await commands()).filter((c) => c.type === "queued-message.promote-to-steer");
+    assert.equal(promotes.length, 1);
+    assert.match(promotes[0].commandId, /^edge-queue-send-[0-9a-f]{64}$/);
+    assert.deepEqual({ ...promotes[0], commandId: undefined }, {
+      type: "queued-message.promote-to-steer", commandId: undefined, threadId: "steer",
+      queuedRunId: "plain", targetRunId: "live",
+    });
+    const afterSteer = await invoke("thread", at("steer"));
+    assert.deepEqual(afterSteer.queued.map((q) => q.runId), ["fresh", "cmd", "dropped"]);
+    assert.equal(afterSteer.messages.some((m) => m.id === "m-plain"), true, "the steered reply stays in the conversation");
+
+    // A fresh-context reply isn't offered and never dispatches.
+    const fresh = await invoke("queued.sendNow", { ...at("steer"), runId: "fresh", expectedRunId: "live" });
+    assert.equal(fresh.status, "unavailable");
+    // A slash command only moves to the front; T3 accepts and it stays queued.
+    assert.equal((await invoke("queued.sendNow", { ...at("steer"), runId: "cmd", expectedRunId: "live" })).status,
+      "accepted");
+    // A lost acknowledgement is reconciled from the thread.
+    assert.equal((await invoke("queued.sendNow", { ...at("steer"), runId: "dropped", expectedRunId: "live" })).status,
+      "steered");
+    promotes = (await commands()).filter((c) => c.type === "queued-message.promote-to-steer");
+    assert.deepEqual(promotes.map((c) => c.queuedRunId), ["plain", "cmd", "dropped"]);
+    assert.equal((await invoke("queued.sendNow", { ...at("steer"), runId: "nope", expectedRunId: "live" })).status,
+      "missing");
+
+    // With no active run, Send now dispatches queued-run.start and releases the rest of the queue.
+    assert.deepEqual((await invoke("thread", at("paused"))).queued.map((q) => [q.runId, q.held, q.sendMode]),
+      [["p-1", true, "start"], ["p-2", true, "start"]]);
+    const [sent, sentAgain] = await Promise.all([
+      invoke("queued.sendNow", { ...at("paused"), runId: "p-2", messageId: "m-p-2", expectedRunId: null }),
+      invoke("queued.sendNow", { ...at("paused"), runId: "p-2", messageId: "m-p-2", expectedRunId: null }),
+    ]);
+    assert.equal(sent.status, "sent");
+    // A double tap either joins the same request or finds the reply already started.
+    assert.ok(["sent", "started"].includes(sentAgain.status), sentAgain.status);
+    const starts = (await commands()).filter((c) => c.type === "queued-run.start");
+    assert.equal(starts.length, 1);
+    assert.match(starts[0].commandId, /^edge-queue-send-[0-9a-f]{64}$/);
+    assert.deepEqual({ ...starts[0], commandId: undefined },
+      { type: "queued-run.start", commandId: undefined, threadId: "paused", runId: "p-2" });
+    const afterStart = await invoke("thread", at("paused"));
+    assert.equal(afterStart.activeRunId, "p-2");
+    assert.deepEqual(afterStart.queued.map((q) => [q.runId, q.held, q.sendMode]), [["p-1", false, null]]);
+
+    // Read-only subagents and invalid input never dispatch.
+    const before = (await commands()).length;
+    await assert.rejects(invoke("queued.resume", at("sub")), /read-only/);
+    await assert.rejects(invoke("queued.sendNow", { ...at("sub"), runId: "child-q", expectedRunId: "current" }), /read-only/);
+    await assert.rejects(invoke("queued.sendNow", { ...at("steer"), expectedRunId: "live" }), /Select a queued reply/);
+    assert.equal((await commands()).length, before);
+  } finally {
+    await close();
+  }
+});
