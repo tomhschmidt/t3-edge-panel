@@ -479,7 +479,7 @@ async function getThread(a) {
       },
     );
   }
-  const info = detail(snap);
+  const info = detail(snap, { shell: e.shell?.get(a.threadId), providers: e.providers });
   const row = e.rows.get(a.threadId);
   if (row) row.canSteer = info.canSteer;
   return { ...info, thread: row };

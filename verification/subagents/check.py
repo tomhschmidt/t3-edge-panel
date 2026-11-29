@@ -63,8 +63,9 @@ with sync_playwright() as p:
 
         # Expanded: running subagents with the live bar, finished ones behind a collapsed group.
         family.click()
+        # A running subagent reads as T3 names its live state (working-status.mjs); no run, no timer.
         for title in ["Fix subagent counts", "Live command output", "Settle and snooze threads"]:
-            assert chip(title) == "Running", (title, chip(title))
+            assert chip(title) == "Working", (title, chip(title))
             assert "live-agent" in row(title).get_attribute("class")
         previous = toggle("Show 10 finished subagents for Review client feature gaps")
         assert previous.get_attribute("aria-expanded") == "false"

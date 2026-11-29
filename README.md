@@ -42,7 +42,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagents,triage,unread,usage-limits}.mjs
+node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagents,triage,unread,usage-limits,working-status}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -61,7 +61,9 @@ Microphone access is requested on the first recording if needed. The panel store
 
 Swipe the list or conversation with one finger to scroll. Swipe wide code blocks and tables sideways. Tap the subagent count beside a parent thread to expand it. The count covers subagents that are still running; it drops as they finish. Finished subagents are marked **Finished** and collapse into a group under the parent; tap it to show them. A parent whose subagents have all finished shows the subagent icon without a count. Working and search show individual matching agents. While reading older replies, Latest returns to the newest message. Drafts appears when there are unsent replies in open threads. Tap a draft to resume editing. Long conversations open at the newest 48 events. Use Earlier messages and Newer messages to page through the full history, or Latest to return to the end.
 
-Small animations show live work: a pulsing dot on **Running**, an orbiting ring on a parent’s subagent count while its subagents work, a turning ring with T3’s background-work summary (for example, “Running a command”), three dots after the conversation while the agent works without streaming text, and a caret on streaming replies. With Reduce Motion on, these cues stay visible but don’t move.
+Small animations show live work: a pulsing dot on a working thread’s status, an orbiting ring on a parent’s subagent count while its subagents work, a turning ring with T3’s background-work summary (for example, “Running a command”), three dots after the conversation while the agent works without streaming text, and a caret on streaming replies. With Reduce Motion on, these cues stay visible but don’t move.
+
+While a thread works, its title card says what the agent is doing, in T3’s words, and for how long, for example “Thinking · 45s”, “Running npm · 1m 12s”, “Waiting on 2 subagents”, “Compacting context”, “Starting Codex” or “Stopping…”. The time counts from the start of the run, like T3’s “Working for” timer. In the thread list, a working thread says **Working** or **Setting up** with T3’s shorter duration, and the open thread’s row uses its title card’s phrase. A thread held by background work says **Waiting**, timed from the end of its run, beside T3’s summary of that work. An open subagent shows its own step and time. Long phrases end in an ellipsis. The time updates once a second while the panel is visible.
 
 A green dot and **Done** mark a thread whose latest run finished after you last viewed it, in any T3 client. Opening a thread marks it read in T3, and new activity on the open thread is marked read as it arrives. Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output. Opening a running command streams its output live, following the end until you scroll up within it; colours and progress-line rewrites appear as in a terminal. File changes show their added and removed line counts.
 
@@ -81,7 +83,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagents,triage,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagents,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -104,6 +106,7 @@ python3 verification/liveness/check.py
 python3 verification/settle/check.py
 python3 verification/command-output/check.py
 python3 verification/subagents/check.py
+python3 verification/working-status/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

@@ -1,0 +1,30 @@
+/* What the agent is doing and for how long, in the state chip. A long phrase gives way with an
+   ellipsis; the elapsed time and the model beside it keep their room. Nothing here animates: the
+   time changes as text, and liveness.css keeps the chip's own cues. */
+.working-status {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.working-phrase {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.working-elapsed {
+  flex: none;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.working-elapsed:empty { display: none; }
+.working-elapsed::before { content: "·"; margin: 0 .32em; }
+
+/* The chip shrinks around its phrase instead of pushing its neighbours. */
+.state:has(> .working-status) { min-width: 0; }
+.title-status .state:has(> .working-status),
+.row-metadata .state:has(> .working-status) { flex: 0 1 auto; }
+.title-meta:has(.working-status) > .title-model,
+.row-metadata:has(.working-status) > .row-model { flex-shrink: 0; max-width: 45%; }
+.review-side .state:has(> .working-status) { max-width: calc(100% - .8rem); }
