@@ -1,0 +1,109 @@
+/* Changes: an entry beside the thread title, then a page with the changed files, the selected
+   file's diff and the turn picker. Deletions use the panel's existing #f3a0a0. */
+.changes-chip {
+  flex: none; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .08rem;
+  min-height: max(44px, 2rem); padding: .2rem .55rem; text-align: left; white-space: nowrap;
+}
+.changes-chip-label {
+  font-size: max(11px, .62rem); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue);
+}
+.changes-chip-stat { display: flex; align-items: baseline; gap: .4rem; font: 600 max(12px, .72rem)/1.1 Menlo, monospace; }
+.changes-chip-files { color: var(--fg); }
+
+.changes-counts { display: inline-flex; gap: .3rem; font: 600 max(12px, .72rem)/1.1 Menlo, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.changes-add { color: var(--green); }
+.changes-del { color: #f3a0a0; }
+
+/* Left rail: the changed files. */
+.changes-rail { gap: .3rem; }
+.changes-rail-head { display: flex; align-items: center; gap: .45rem; min-height: 1.9rem; padding: 0 .3rem; flex: none; }
+.changes-rail-head .label { color: var(--blue); margin-right: auto; }
+.changes-total { color: var(--sub); font: 600 max(12px, .72rem) Menlo, monospace; }
+.changes-updating { color: var(--sub); font-size: max(12px, .72rem); }
+.changes-files, .changes-scopes { display: flex; flex-direction: column; gap: .22rem; flex: 1; }
+.changes-file {
+  flex: none; display: flex; align-items: center; gap: .45rem;
+  min-height: max(44px, 2.6rem); padding: .22rem .5rem; text-align: left; color: var(--fg);
+}
+.changes-file.selected, .changes-scope.selected { background: var(--raised); border-color: var(--blue); }
+.changes-file-text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: .04rem; }
+.changes-file-name { font-size: max(13px, .84rem); line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.changes-file-dir { font: 500 max(11px, .66rem)/1.2 Menlo, monospace; color: var(--sub); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.changes-file .changes-counts { flex: none; font-size: max(11px, .66rem); }
+.changes-mark {
+  flex: none; display: grid; place-items: center; width: 1.15rem; height: 1.15rem; min-width: 16px; min-height: 16px;
+  border-radius: .22rem; font: 700 max(11px, .62rem)/1 Menlo, monospace;
+  color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent);
+}
+.changes-mark.added { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
+.changes-mark.deleted { color: #f3a0a0; background: color-mix(in srgb, #f3a0a0 16%, transparent); }
+.changes-mark.renamed, .changes-mark.copied { color: var(--blue); background: color-mix(in srgb, var(--blue) 16%, transparent); }
+.changes-tag { flex: none; padding: .05rem .3rem; border: 1px solid var(--line); border-radius: .25rem; color: var(--sub); font-size: max(11px, .64rem); font-weight: 600; }
+.changes-note, .changes-context { color: var(--sub); font-size: max(12px, .7rem); line-height: 1.3; padding: .1rem .3rem; }
+.changes-context { flex: none; font-family: Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Centre: the selected file. */
+.changes-center { display: flex; flex-direction: column; gap: .25rem; padding: .25rem; overflow: hidden; }
+.changes-head { flex: none; display: flex; flex-direction: column; gap: .12rem; padding: .32rem .7rem .36rem; }
+.changes-kicker { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: max(12px, .72rem); }
+.changes-status { font-weight: 650; color: var(--amber); }
+.changes-status.added { color: var(--green); }
+.changes-status.deleted { color: #f3a0a0; }
+.changes-status.renamed, .changes-status.copied { color: var(--blue); }
+.changes-path { display: flex; min-width: 0; font-size: 1.12rem; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
+.changes-dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sub); font-weight: 500; }
+.changes-name { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.changes-band {
+  flex: none; display: flex; align-items: baseline; gap: .5rem; padding: .28rem .7rem; border-radius: .3rem;
+  font-size: max(12px, .72rem); color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, var(--cell));
+}
+.changes-band strong { flex: none; text-transform: uppercase; letter-spacing: .05em; font-size: max(11px, .64rem); }
+.changes-message {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 6rem; padding: .8rem; color: var(--sub); text-align: center; font-size: .9rem;
+}
+.changes-message strong { color: var(--fg); font-size: .98rem; }
+.changes-diff .changes-message { min-height: 0; padding: .7rem; }
+.changes-load { min-height: max(44px, 2.4rem); display: inline-flex; align-items: center; gap: .35rem; }
+.changes-load svg { width: 1rem; height: 1rem; }
+
+/* The diff scrolls both ways; the line numbers stay put while it scrolls sideways. */
+.changes-diff {
+  flex: 1; min-height: 0; border-radius: .34rem; background: var(--bg);
+  font: max(12px, .8rem)/1.45 Menlo, monospace; user-select: text;
+}
+.changes-lines { width: max-content; min-width: 100%; padding: .2rem 0 .4rem; --gutter: #0e121b; }
+.changes-diff.wrap .changes-lines { width: auto; }
+.changes-row { display: flex; min-height: 1.45em; }
+.changes-gutter {
+  position: sticky; left: 0; z-index: 1; flex: none; display: flex;
+  background: var(--gutter); color: var(--sub); user-select: none; -webkit-user-select: none;
+}
+.changes-num { width: calc(var(--digits, 3) * 1ch + .9ch); padding-right: .45ch; text-align: right; opacity: .75; font-variant-numeric: tabular-nums; }
+.changes-sign { width: 2ch; text-align: center; }
+.changes-code { flex: 1; padding-right: 1.2ch; white-space: pre; color: var(--fg); }
+.changes-diff.wrap .changes-code { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.changes-line.add { background: color-mix(in srgb, var(--green) 13%, var(--bg)); }
+.changes-line.add .changes-gutter { background: color-mix(in srgb, var(--green) 22%, var(--bg)); }
+.changes-line.add .changes-sign { color: var(--green); }
+.changes-line.del { background: color-mix(in srgb, #f3a0a0 13%, var(--bg)); }
+.changes-line.del .changes-gutter { background: color-mix(in srgb, #f3a0a0 22%, var(--bg)); }
+.changes-line.del .changes-sign { color: #f3a0a0; }
+.changes-hunk { background: #161d2e; margin-top: .25rem; }
+.changes-hunk:first-child { margin-top: 0; }
+.changes-hunk .changes-gutter { background: #161d2e; }
+.changes-hunk .changes-code { color: var(--blue); opacity: .85; }
+.changes-eof .changes-code { color: var(--sub); font-style: italic; }
+.changes-long { margin-left: .4ch; padding: 0 .3ch; border-radius: .2rem; color: var(--bg); background: var(--sub); }
+.changes-raw { flex: 1; margin: 0; padding: .5rem .7rem; border-radius: .34rem; background: var(--bg); font: max(12px, .8rem)/1.45 Menlo, monospace; white-space: pre; }
+
+/* Right rail: whole thread or one turn. */
+.changes-actions { gap: .3rem; }
+.changes-scope {
+  flex: none; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .06rem;
+  min-height: max(44px, 2.6rem); padding: .22rem .55rem; text-align: left;
+}
+.changes-scope-label { color: var(--fg); font-size: max(13px, .84rem); }
+.changes-scope small { color: var(--sub); font-weight: 500; font-size: max(11px, .66rem); }
+.changes-wrap { flex: none; min-height: max(44px, 2.25rem); padding: .2rem .5rem; font-size: max(12px, .74rem); }
+.changes-wrap[aria-pressed=true] { color: var(--fg); border-color: var(--blue); }

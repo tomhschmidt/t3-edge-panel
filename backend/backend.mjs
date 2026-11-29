@@ -13,6 +13,7 @@ import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { makeTriage } from "./triage.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
+import { makeChanges } from "./changes.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -45,6 +46,7 @@ const questions = makeQuestionOperations({scoped, connect, projection, authorize
 const plans = makePlanOperations({scoped, connect, projection, authorizedThread});
 const queuedReplies = makeQueuedOperations({scoped, connect, projection, authorizedThread});
 const commandOutput = makeCommandOutput({scoped, connect, output});
+const threadChanges = makeChanges({scoped, connect});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -775,6 +777,8 @@ async function operation(op, a) {
       return commandOutput.start(a);
     case "commandOutput.stop":
       return commandOutput.stop(a);
+    case "changes":
+      return threadChanges.changes(a);
     case "projectIcon": {
       const e = scoped(a);
       if (

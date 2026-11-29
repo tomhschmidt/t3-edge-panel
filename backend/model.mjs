@@ -4,6 +4,7 @@ import { proposedPlan } from "./proposed-plan.mjs";
 import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
 import { currentPlan } from "./plan.mjs";
 import { triageFields } from "./triage.mjs";
+import { threadChanges } from "./changes.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -341,5 +342,6 @@ export function detail(snapshot) {
     activeRunId: activeRun?.id ?? null,
     queued,
     plan: currentPlan(p),
+    changes: threadChanges(p),
   };
 }
