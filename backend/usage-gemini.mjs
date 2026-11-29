@@ -25,15 +25,18 @@ export async function readGeminiLimits() {
   const names = (await readdir(daemonDirectory)).filter(name => /^hub_\d+\.json$/.test(name));
   const files = await Promise.all(names.map(async name => {
     const file = path.join(daemonDirectory, name);
-    return { file, modified: (await stat(file)).mtimeMs };
+    try { return { file, modified: (await stat(file)).mtimeMs }; }
+    catch { return null; }
   }));
-  for (const { file } of files.sort((a, b) => b.modified - a.modified).slice(0, 3)) {
+  let attempts = 0;
+  for (const { file } of files.filter(Boolean).sort((a, b) => b.modified - a.modified)) {
     try {
       const hub = JSON.parse(await readFile(file, "utf8"));
       if (!Number.isInteger(hub.pid) || hub.pid <= 1 ||
           !Number.isInteger(hub.httpPort) || hub.httpPort < 1 || hub.httpPort > 65535 ||
           typeof hub.csrfToken !== "string" || !hub.csrfToken) continue;
       process.kill(hub.pid, 0); // Ignore discovery files left by stopped daemons.
+      if (++attempts > 3) break;
       const res = await fetch(`http://127.0.0.1:${hub.httpPort}${quotaPath}`, {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(1800),
         headers: { "content-type": "application/json", "connect-protocol-version": "1",

@@ -44,16 +44,26 @@ function usageReport() {
   });
 }
 
-export async function readClaudeLimits() {
-  const limits = await usageReport();
+export function claudeQuotaWindows(limits) {
+  const rows = [["5h", limits?.five_hour], ["Weekly", limits?.seven_day]];
+  if (Array.isArray(limits?.model_scoped)) {
+    for (const row of limits.model_scoped) {
+      if (typeof row?.display_name === "string" && row.display_name.trim()) {
+        rows.push(["Weekly · " + row.display_name.trim(), row]);
+      }
+    }
+  }
   const windows = [];
-  for (const [field, label] of [["five_hour", "5h"], ["seven_day", "Weekly"]]) {
-    const window = limits?.[field];
+  for (const [label, window] of rows) {
     const usedPercent = window?.utilization;
     if (!Number.isFinite(usedPercent) || usedPercent < 0 || usedPercent > 100) continue;
     const reset = typeof window.resets_at === "string" ? Date.parse(window.resets_at) : NaN;
     windows.push({ label, usedPercent, resetsAt: Number.isFinite(reset) ? new Date(reset).toISOString() : null });
   }
   if (!windows.length) throw new Error("Claude returned no usage windows.");
-  return { windows, updatedAt: new Date().toISOString() };
+  return windows;
+}
+
+export async function readClaudeLimits() {
+  return { windows: claudeQuotaWindows(await usageReport()), updatedAt: new Date().toISOString() };
 }

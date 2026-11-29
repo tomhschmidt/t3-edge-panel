@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { setImmediate as settle } from "node:timers/promises";
 import { createUsageLimits } from "../usage-limits.mjs";
+import { claudeQuotaWindows } from "../usage-claude.mjs";
 import { geminiQuotaWindows } from "../usage-gemini.mjs";
 
 const start = Date.parse("2030-01-01T00:00:00Z");
@@ -95,4 +96,14 @@ test("Gemini uses only measured Gemini allowances, including both endpoints of t
       { bucketId: "gemini-weekly", remainingFraction: fraction },
     ] }] } }));
   }
+});
+
+
+test("Claude includes measured model-specific quotas in the lowest remaining figure", () => {
+  const windows = claudeQuotaWindows({
+    five_hour: { utilization: 54 }, seven_day: { utilization: 18.4 },
+    model_scoped: [{ display_name: "Fable", utilization: 73 }, { display_name: "Ghost", utilization: null }],
+  });
+  assert.deepEqual(windows.map(w => w.label), ["5h", "Weekly", "Weekly · Fable"]);
+  assert.equal(100 - Math.max(...windows.map(w => w.usedPercent)), 27);
 });
