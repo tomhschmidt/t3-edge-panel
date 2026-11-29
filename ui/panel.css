@@ -732,3 +732,72 @@ p {
 .create-record-end { display:inline-block; width:0; height:1em; vertical-align:text-bottom; }
 .create-record-controls .primary:enabled { color:var(--bg); background:var(--blue); border-color:var(--blue); }
 .create-record-controls .primary:enabled svg { color:inherit; }
+
+.quota-button {
+  flex: none;
+  display: grid;
+  gap: .24rem;
+  min-height: 44px;
+  padding: .32rem .48rem .42rem;
+  text-align: left;
+  background: var(--raised);
+}
+.quota-heading, .quota-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .25rem;
+}
+.quota-heading {
+  color: var(--sub);
+  font-size: max(11px, .58rem);
+  line-height: 1.1;
+}
+.quota-chevron {
+  align-self: center;
+  width: .32rem;
+  height: .32rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.quota-summary, .quota-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+}
+.quota-cell, .quota-window {
+  display: grid;
+  align-content: start;
+  gap: .16rem;
+  min-width: 0;
+}
+.quota-cell {
+  font-size: max(11px, .61rem);
+  color: var(--fg);
+}
+.quota-name strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quota-unknown { color: var(--sub); }
+.quota-meter {
+  display: block;
+  height: max(3px, .13rem);
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--line);
+}
+.quota-meter i { display: block; height: 100%; background: var(--blue); }
+.quota-meter .quota-low { background: var(--amber); }
+.quota-dialog { width: min(46rem, 94vw); }
+.quota-details { align-items: start; }
+.quota-provider {
+  display: grid;
+  gap: .45rem;
+  padding: .55rem;
+  color: var(--fg);
+  background: var(--raised);
+  border-radius: .34rem;
+}
+.quota-provider h3 { font-size: 1rem; margin: 0; }
+.quota-provider small, .quota-unavailable { color: var(--sub); font-size: max(12px, .66rem); }
+.quota-window { font-size: .83rem; padding-top: .35rem; }
+.quota-window .quota-name { align-items: center; overflow-wrap: anywhere; }

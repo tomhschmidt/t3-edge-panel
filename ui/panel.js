@@ -362,7 +362,7 @@ async function refresh() {
   snapshotGeneration = wake;
   const generation = selectionGeneration;
   try {
-    const snapshot = await rpc("snapshot");
+    const snapshot = await rpc("snapshot", {includeUsageLimits: true});
     if (wake !== wakeGeneration || !dashboardAwake()) return;
     if (generation !== selectionGeneration) { pendingSnapshot = true; return; }
     const previous = JSON.stringify([
@@ -371,6 +371,7 @@ async function refresh() {
       state.error,
       state.loading,
     ]);
+    usageLimits.update(snapshot.usageLimits);
     state.envs = snapshot.environments || [];
     state.threads = snapshot.threads || [];
     state.error = snapshot.error || "";
@@ -401,6 +402,7 @@ async function refresh() {
       refreshDetail(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
+    usageLimits.update({});
     const previous = state.error;
     state.error = err(e);
     state.loading = false;
@@ -932,6 +934,7 @@ function live(conversation) {
         act("Environments", "detail", openSetup),
         act("Full workspace", "workspace", () => workspace()),
         act("Back to Vardek", "back", backToVardek),
+        usageLimits.button(),
       ),
     );
     return;
@@ -1011,6 +1014,7 @@ function live(conversation) {
       act("Back to Vardek", "back", backToVardek),
     ),
   );
+  a.append(usageLimits.button());
   if (!conversation) app.append(conv);
   app.append(a);
 }

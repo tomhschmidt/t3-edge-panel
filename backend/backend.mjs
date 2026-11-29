@@ -9,6 +9,15 @@ import { makeCreationOperations } from "./creation.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
+import { createUsageLimits } from "./usage-limits.mjs";
+import { readCodexLimits } from "./usage-codex.mjs";
+import { readClaudeLimits } from "./usage-claude.mjs";
+import { readGeminiLimits } from "./usage-gemini.mjs";
+
+const usageLimits = createUsageLimits({
+  codex: readCodexLimits, claude: readClaudeLimits, gemini: readGeminiLimits,
+}, changed);
+
 const base =
   process.env.T3_EDGE_DATA_DIR ||
   path.join(os.homedir(), "Library/Application Support/T3 Edge Panel");
@@ -578,7 +587,7 @@ async function operation(op, a) {
           clearTimeout(timer);
         }
       }
-      return state();
+      return a.includeUsageLimits === true ? { ...state(), usageLimits: usageLimits() } : state();
     case "pair":
       return pair(a);
     case "thread":
