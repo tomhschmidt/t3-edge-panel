@@ -180,6 +180,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "interrupt","visit","answerQuestion","dismissQuestion","implementPlan",
         "queued.cancel","queued.edit","queued.resume","queued.sendNow",
         "triage.settle","triage.unsettle","triage.snooze","triage.unsnooze",
+        "limitRecovery.set",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
         guard Host.pageOperations.contains(method) else {

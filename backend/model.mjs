@@ -4,6 +4,7 @@ import { proposedPlan } from "./proposed-plan.mjs";
 import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
 import { currentPlan } from "./plan.mjs";
 import { triageFields } from "./triage.mjs";
+import { failureFields, limitNoticeItemIds } from "./limit-recovery.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -163,6 +164,8 @@ export function threadRow(t, env, projects) {
       unseenCompletion(t),
     // Settle and snooze state (triage.mjs).
     ...triageFields(t),
+    // Why the latest run stopped, and its usage-limit recovery (limit-recovery.mjs).
+    ...failureFields(t),
   };
 }
 const optionsDefault = [
@@ -264,8 +267,9 @@ export function detail(snapshot) {
       .filter((i) => i.type === "approval_request")
       .map((i) => [i.requestId, i]),
   );
+  const limitNotices = limitNoticeItemIds(p);
   for (const item of items) {
-    if (Object.hasOwn(activityNames, item.type)) messages.push(activityMessage(item));
+    if (Object.hasOwn(activityNames, item.type) && !limitNotices.has(item.id)) messages.push(activityMessage(item));
   }
   messages.sort((a, b) =>
     String(a.createdAt).localeCompare(String(b.createdAt)),

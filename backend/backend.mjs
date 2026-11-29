@@ -12,6 +12,7 @@ import { makeQueuedOperations } from "./queued.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { makeTriage } from "./triage.mjs";
+import { makeLimitRecovery } from "./limit-recovery.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
@@ -720,13 +721,14 @@ function applyThread(e, threadId, thread) {
   const t = e.shell.get(threadId);
   if (!t || !thread || Date.parse(thread.updatedAt) < Date.parse(t.updatedAt)) return;
   const next = { ...t };
-  for (const field of ["settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt"])
+  for (const field of ["settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt", "limitRecovery"])
     if (thread[field] !== undefined) next[field] = thread[field];
   e.shell.set(threadId, next);
   e.rows.set(threadId, threadRow(next, e, e.projects));
   changed();
 }
 const triage = makeTriage({ scoped, connect, projection, authorizedThread, applyThread });
+const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorizedThread, applyThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -803,6 +805,8 @@ async function operation(op, a) {
     case "triage.snooze":
     case "triage.unsnooze":
       return triage[op.slice("triage.".length)](a);
+    case "limitRecovery.set":
+      return limitRecovery(a);
     case "answerQuestion":
     case "dismissQuestion":
       return questions[op](a);
