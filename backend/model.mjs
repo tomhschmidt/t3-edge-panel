@@ -4,6 +4,7 @@ import { proposedPlan } from "./proposed-plan.mjs";
 import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
 import { currentPlan } from "./plan.mjs";
 import { triageFields } from "./triage.mjs";
+import { subagentNeedsApproval } from "./subagent-controls.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -108,7 +109,9 @@ export function threadRow(t, env, projects) {
   // (client-runtime state/threadInbox.ts:238); active plans outlive replies that left plan mode.
   const own =
     t.pendingRuntimeRequest ||
-    (t.hasActionableProposedPlan && (t.interactionMode ?? "plan") === "plan")
+    (t.hasActionableProposedPlan && (t.interactionMode ?? "plan") === "plan") ||
+    // A subagent's approval raises its parent's hand too (subagent-controls.mjs).
+    subagentNeedsApproval(t, env)
       ? "needs_input"
       : t.blockedOnThreadWait ||
           t.status === "waiting" ||
