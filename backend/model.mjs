@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { pendingQuestions } from "./questions.mjs";
 import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
+import { currentPlan } from "./plan.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -260,5 +261,6 @@ export function detail(snapshot) {
     ),
     activeRunId: activeRun?.id ?? null,
     queued,
+    plan: currentPlan(p),
   };
 }
