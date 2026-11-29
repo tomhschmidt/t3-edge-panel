@@ -10,6 +10,13 @@
   let releaseTimer;
 
   window.panelDragActive = () => Boolean(press || releasePending);
+  // Vardek can hide the WKWebView before the matching pointerup is delivered.
+  window.resetPanelPointer = () => {
+    clearTimeout(releaseTimer);
+    if (press || releasePending) suppressClick = true;
+    press = null;
+    releasePending = false;
+  };
   const capture = { capture: true, passive: false };
   const reserved = [
     "input", "select", "option", "[contenteditable]:not([contenteditable=false])",

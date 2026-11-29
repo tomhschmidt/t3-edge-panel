@@ -1,27 +1,113 @@
-// Keep an anchor per conversation so new messages never pull a reader out of history.
+// The transcript can contain thousands of T3 events. Only the current page needs DOM nodes.
+const transcriptPageSize = 48;
 const readingPositions = new Map();
 function nearLatest(scroller) {
-  return scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 22;
+  return !scroller.hasNewer && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 22;
 }
 function rememberReading(scroller, threadKey) {
   if (!scroller || !threadKey || !scroller.querySelector("article")) return;
+  const latest = nearLatest(scroller);
   const edge = scroller.getBoundingClientRect().top;
   let anchor = null;
-  if (!nearLatest(scroller)) {
+  if (!latest) {
     for (const node of scroller.querySelectorAll("article[data-message-id]")) {
       const rect = node.getBoundingClientRect();
       if (rect.bottom > edge) { anchor = {id:node.dataset.messageId, offset:rect.top-edge}; break; }
     }
   }
   readingPositions.set(threadKey, {
-    latest: nearLatest(scroller), top:scroller.scrollTop, anchor,
-    open: new Set([...scroller.querySelectorAll("details[open]")].map(d => d.closest("article")?.dataset.messageId))
+    latest, top:scroller.scrollTop, anchor,
+    first:scroller.querySelector("article")?.dataset.messageId,
+    pageSize:scroller.hasNewer ? scroller.articles.length : transcriptPageSize,
+    partialTail:scroller.transcriptPage.start > 0 && !scroller.hasNewer && scroller.articles.length < transcriptPageSize,
+    open:new Set([...scroller.querySelectorAll("details[open]")].map(d => d.closest("article")?.dataset.messageId)),
   });
+}
+function messageArticle(t, m) {
+  const article = el("article", "msg");
+  if (m.id != null) article.dataset.messageId = String(m.id);
+  if (m.role === "tool") {
+    article.classList.add("tool-message");
+    article.append(toolActivity(t, m));
+  } else {
+    const labels = {user:"You", assistant:"Agent", agent:"Agent", system:"System"};
+    article.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), labels[m.role] || m.role || "Update"),
+      panelMarkdown.render(m.text || ""));
+  }
+  return article;
+}
+function updateTimeline(scroller, thread, detail) {
+  const messages = detail?.messages;
+  const total = messages?.length || 0;
+  const latestStart = Math.max(0, total - transcriptPageSize);
+  const previous = scroller.transcriptPage;
+  const saved = readingPositions.get(key(thread));
+  const request = scroller.pageRequest;
+  delete scroller.pageRequest;
+  let start = latestStart;
+  let pageSize = transcriptPageSize;
+  if (request) {
+    start = request.start ?? latestStart;
+    pageSize = request.pageSize;
+  }
+  else if (latestStart && saved && (!saved.latest || saved.partialTail) && saved.first != null) {
+    const first = messages.findIndex(m => m.id != null && String(m.id) === saved.first);
+    const anchor = first === -1 && saved.anchor
+      ? messages.findIndex(m => String(m.id) === saved.anchor.id) : first;
+    if (anchor >= 0) {
+      start = saved.latest ? Math.max(anchor,latestStart) : anchor;
+      pageSize = saved.pageSize;
+    }
+  }
+  const warning = detail?.error || (!online(thread) ? "Environment offline · showing the last update" : "");
+  const emptyText = total ? "" : detail ? "No messages yet." : online(thread) ? "Loading conversation…" : "History is unavailable offline.";
+  const page = messages?.slice(start, start + pageSize) || [];
+  const entries = page.map((message, index) => {
+    const id = message.id == null ? "position:" + (start + index) : "id:" + message.id;
+    const old = previous?.rows.get(id);
+    if (old?.message === message) return [id, old];
+    const signature = JSON.stringify(message);
+    const node = old?.signature === signature ? old.node : messageArticle(thread, message);
+    return [id, {signature, message, node}];
+  });
+  scroller.transcriptPage = {start, warning, emptyText, rows:new Map(entries)};
+  const hasNewer = start + page.length < total;
+  if (!request && previous && previous.start === start && previous.warning === warning && previous.emptyText === emptyText &&
+      previous.rows.size === entries.length && scroller.hasNewer === hasNewer &&
+      entries.every(([, value], i) => scroller.articles[i] === value.node)) return;
+  scroller.hasNewer = hasNewer;
+  scroller.articles = entries.map(([, value]) => value.node);
+  function turn(nextStart, align, pageSize = transcriptPageSize) {
+    scroller.pageRequest = {start:nextStart, align, pageSize};
+    render();
+  }
+  const nodes = [];
+  if (warning) nodes.push(el("p","row-error",warning));
+  if (start) nodes.push(btn("Earlier messages", () => turn(Math.max(0, start - transcriptPageSize),"end",Math.min(start,transcriptPageSize)),"pill"));
+  nodes.push(...scroller.articles);
+  if (hasNewer) nodes.push(btn("Newer messages", () => turn(start + page.length,"start"),"pill"));
+  if (!total) nodes.push(empty(emptyText));
+  // Leave unchanged messages connected while a streaming row or its neighbors update.
+  const retained = new Set(nodes);
+  for (const child of Array.from(scroller.children)) if (!retained.has(child)) child.remove();
+  let cursor = scroller.firstChild;
+  for (const node of nodes) {
+    if (node === cursor) cursor = cursor.nextSibling;
+    else scroller.insertBefore(node, cursor);
+  }
+  scroller.restorePosition = request?.align || "saved";
+  scroller.showLatest = () => {
+    if (scroller.hasNewer) turn(undefined,"end");
+    else { scroller.scrollTop = scroller.scrollHeight; scroller.onscroll?.(); }
+  };
 }
 function restoreReading(scroller, threadKey) {
   const saved = readingPositions.get(threadKey);
+  const align = scroller.restorePosition;
+  scroller.restorePosition = "";
   for (const d of scroller.querySelectorAll("details")) d.open = Boolean(saved?.open.has(d.closest("article")?.dataset.messageId));
-  if (!saved || saved.latest) scroller.scrollTop = scroller.scrollHeight;
+  if (align === "start") scroller.scrollTop = 0;
+  else if (align === "end" || !saved || saved.latest) scroller.scrollTop = scroller.scrollHeight;
   else {
     scroller.scrollTop = saved.top;
     if (saved.anchor) {
@@ -31,8 +117,7 @@ function restoreReading(scroller, threadKey) {
   }
   const jump = document.getElementById("jump-latest");
   if (!jump) return;
-  const update = () => { jump.hidden = nearLatest(scroller); };
-  jump.onclick = () => { scroller.scrollTop = scroller.scrollHeight; update(); };
-  scroller.addEventListener("scroll", update, {passive:true});
-  update();
+  jump.onclick = () => scroller.showLatest();
+  scroller.onscroll = () => { jump.hidden = nearLatest(scroller); };
+  scroller.onscroll();
 }

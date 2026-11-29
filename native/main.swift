@@ -19,7 +19,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private var uiEpoch = UUID()
     private var workspaceRequest = UUID()
     private var requestedVisible = true
-    private var edgeID: CGDirectDisplayID?
+    private var dashboardVisible = false
     static var edge: NSScreen? {
         NSScreen.screens.first { screen in
             guard let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value else { return false }
@@ -29,7 +29,11 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        backend.onChange = { [weak self] event in self?.emit(event) }
+        backend.onChange = { [weak self] event in
+            // Showing the dashboard requests a fresh snapshot covering changes while hidden.
+            guard let self, self.dashboardVisible else { return }
+            self.emit(event)
+        }
         backend.onVoicePartial = { [weak self] event in self?.speech.receivePartial(event) }
         speech.emit = { [weak self] event in self?.emit(event) }
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -42,13 +46,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     func applicationWillTerminate(_ notification: Notification) { speech.cancel(); backend.stop() }
     @objc private func screenChanged() {
         guard let edge = Self.edge else {
-            if panel?.isVisible == true {
-                speech.cancel()
-                closeWorkspace()
-                emit(["type":"hidden"])
-                panel?.orderOut(nil)
-            }
-            edgeID = nil
+            hidePanel()
             return
         }
         if requestedVisible && panel?.isVisible != true { show(activate: false); return }
@@ -84,15 +82,21 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         }
         place(screen)
         if activate {
+            if NSApp.isHidden { NSApp.unhide(nil) }
             panel?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
         }
         panel?.orderFrontRegardless()
-        emit(["type":"visible"])
+        setDashboardVisible(workspace == nil)
     }
     private func place(_ edge: NSScreen) {
-        edgeID = (edge.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
-        panel?.setFrame(edge.frame, display: true)
+        guard let panel, panel.frame != edge.frame else { return }
+        panel.setFrame(edge.frame, display: true)
+    }
+    private func setDashboardVisible(_ visible: Bool) {
+        guard dashboardVisible != visible else { return }
+        dashboardVisible = visible
+        emit(["type":visible ? "visible" : "hidden"])
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy)->Void) {
         guard let url = action.request.url, action.targetFrame?.isMainFrame == true, url.isFileURL, url.standardizedFileURL.path == uiFile?.path else {
@@ -108,6 +112,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private func ready() {
         var info = speech.microphones
         info["type"] = "ready"
+        info["visible"] = dashboardVisible
         emit(info)
     }
     func emit(_ event: Fields) {
@@ -115,18 +120,24 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         ui.callAsyncJavaScript("window.dispatchEvent(new CustomEvent('panel-native',{detail:event})); return true",
                                arguments: ["event":event], in: nil, in: .page) { _ in }
     }
-    private func closeWorkspace() {
+    private func closeWorkspace(revealDashboard: Bool = true) {
         workspaceRequest = UUID()
-        workspace?.invalidate(); workspace = nil
+        guard let current = workspace else { return }
+        current.invalidate()
+        workspace = nil
         ui?.isHidden = false
+        if revealDashboard { setDashboardVisible(requestedVisible && panel?.isVisible == true) }
         emit(["type":"workspace","state":"closed"])
+    }
+    private func hidePanel() {
+        setDashboardVisible(false)
+        speech.cancel()
+        closeWorkspace(revealDashboard: false)
+        if let panel, panel.isVisible { panel.orderOut(nil) }
     }
     private func vardek() {
         requestedVisible = false
-        speech.cancel()
-        closeWorkspace()
-        emit(["type":"hidden"])
-        panel?.orderOut(nil)
+        hidePanel()
         if let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.vardek.app").first {
             app.unhide()
             app.activate(options: [])
@@ -148,6 +159,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         root.addSubview(space.root)
         NSLayoutConstraint.activate([space.root.topAnchor.constraint(equalTo:root.topAnchor),space.root.bottomAnchor.constraint(equalTo:root.bottomAnchor),
                                      space.root.leadingAnchor.constraint(equalTo:root.leadingAnchor),space.root.trailingAnchor.constraint(equalTo:root.trailingAnchor)])
+        setDashboardVisible(false)
         ui?.isHidden = true
         space.reload()
     }

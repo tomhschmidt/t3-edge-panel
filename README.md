@@ -35,11 +35,17 @@ Microphone access is requested on the first recording if needed. The panel store
 
 ## Touch and thread navigation
 
-Swipe the list or conversation with one finger to scroll. Swipe wide code blocks and tables sideways. Tap the subagent count beside a parent thread to expand it. Working and search show individual matching agents. While reading older replies, Latest returns to the newest message. Drafts appears when there are unsent replies in open threads. Tap a draft to resume editing.
+Swipe the list or conversation with one finger to scroll. Swipe wide code blocks and tables sideways. Tap the subagent count beside a parent thread to expand it. Working and search show individual matching agents. While reading older replies, Latest returns to the newest message. Drafts appears when there are unsent replies in open threads. Tap a draft to resume editing. Long conversations open at the newest 48 events. Use Earlier messages and Newer messages to page through the full history, or Latest to return to the end.
 
 Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output.
 
 Messages use a local Markdown renderer. Copy on a fenced block copies its code to the Mac clipboard. Tapping a web link opens it in the default browser. Project icons and model labels come from each thread’s paired T3 host, with monograms for projects without artwork.
+
+### EDGE touch after reopening
+
+This setup uses MacXeneonEdgeTouchDriver at commit `52dac0e2227802597ea422a384204a246312bbb6`. Some WebKit controls report a stale accessibility window after Vardek reopens the panel. The [touch driver patch](tools/patches/edge-touch-ax-window.patch) resolves the same control’s live, same-process parent window. The driver still checks window ownership, focus, bounds and contact validity before dispatching input.
+
+If reinstalling this pinned driver, apply the patch to a clean checkout of that commit with `git apply`, then run the driver’s `Scripts/install.sh`. Vardek’s installer resets its driver checkout, so a later reinstall may require reapplying the patch. The driver records permission readiness and HID matching in `~/Library/Logs/MacXeneonEdgeTouchDriver/driver.log`.
 
 ## Development
 
@@ -54,6 +60,8 @@ python3 verification/ux-round2/acceptance.py
 python3 verification/ux-round2/activity.py
 python3 verification/new-thread/check.py
 python3 verification/new-thread/council.py
+python3 verification/reopen/lifecycle.py
+python3 verification/reopen/history.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

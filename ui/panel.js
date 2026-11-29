@@ -6,7 +6,7 @@ const state = {
   threads: [],
   selected: "",
   histories: new Map(),
-  fetching: new Set(),
+  fetching: new Map(),
   page: "live",
   tab: ["all","working","attention","drafts"].includes(savedNavigation.tab) ? savedNavigation.tab : "working",
   tabExplicit: Boolean(savedNavigation.tab),
@@ -330,17 +330,40 @@ function completeNewThread(environmentId, threadId, row) {
   selectThread(confirmed);
   scheduleRefresh();
 }
-let snapshotRunning = false;
+let dashboardVisible = true;
+function dashboardAwake() { return dashboardVisible && !document.hidden; }
+let wakeGeneration = 0;
+let lastAwake = dashboardAwake();
+function syncDashboardVisibility() {
+  const awake = dashboardAwake();
+  if (awake !== lastAwake) {
+    wakeGeneration++;
+    lastAwake = awake;
+  }
+  if (!awake) {
+    clearTimeout(refreshTimer);
+    refreshTimer = 0;
+    pendingSnapshot = false;
+    window.resetPanelPointer?.();
+    return;
+  }
+  if (pendingDragRender || pendingReviewRefresh) window.dispatchEvent(new Event("panel-drag-ended"));
+  scheduleRefresh();
+}
+let snapshotGeneration = null;
 let pendingSnapshot = false;
 async function refresh() {
-  if (snapshotRunning) {
+  if (!dashboardAwake()) return;
+  const wake = wakeGeneration;
+  if (snapshotGeneration === wake) {
     pendingSnapshot = true;
     return;
   }
-  snapshotRunning = true;
+  snapshotGeneration = wake;
   const generation = selectionGeneration;
   try {
     const snapshot = await rpc("snapshot");
+    if (wake !== wakeGeneration || !dashboardAwake()) return;
     if (generation !== selectionGeneration) { pendingSnapshot = true; return; }
     const previous = JSON.stringify([
       state.envs,
@@ -377,22 +400,25 @@ async function refresh() {
     if (t && ["live", "review"].includes(state.page) && !state.busy)
       refreshDetail(t);
   } catch (e) {
+    if (wake !== wakeGeneration || !dashboardAwake()) return;
     const previous = state.error;
     state.error = err(e);
     state.loading = false;
     if (previous !== state.error && state.page === "live") render();
     if (previous !== state.error && state.page === "create") NewThread.sync();
   } finally {
-    snapshotRunning = false;
-    if (pendingSnapshot) {
-      pendingSnapshot = false;
-      scheduleRefresh();
+    if (snapshotGeneration === wake) {
+      snapshotGeneration = null;
+      if (pendingSnapshot) {
+        pendingSnapshot = false;
+        scheduleRefresh();
+      }
     }
   }
 }
 let refreshTimer;
 function scheduleRefresh() {
-  if (refreshTimer) return;
+  if (!dashboardAwake() || refreshTimer) return;
   refreshTimer = setTimeout(() => {
     refreshTimer = 0;
     refresh();
@@ -415,11 +441,14 @@ function refreshReview() {
   replacement.scrollTo(...position);
 }
 async function refreshDetail(t = current()) {
-  if (!t || state.fetching.has(key(t)) || !online(t)) return;
+  const wake = wakeGeneration;
+  if (!dashboardAwake() || !t || !online(t)) return;
   const k = key(t);
-  state.fetching.add(k);
+  if (state.fetching.get(k) === wake) return;
+  state.fetching.set(k,wake);
   try {
     const d = await rpc("thread", target(t));
+    if (wake !== wakeGeneration || !dashboardAwake()) return;
     d.messages = d.messages || [];
     d.approvals = d.approvals || [];
     const old = state.histories.get(k);
@@ -455,6 +484,7 @@ async function refreshDetail(t = current()) {
     )
       refreshReview();
   } catch (e) {
+    if (wake !== wakeGeneration || !dashboardAwake()) return;
     const old = state.histories.get(k) || { messages: [], approvals: [] };
     const msg = err(e);
     if (old.error !== msg) {
@@ -462,7 +492,7 @@ async function refreshDetail(t = current()) {
       if (k === state.selected && state.page === "live") render();
     }
   } finally {
-    state.fetching.delete(k);
+    if (state.fetching.get(k) === wake) state.fetching.delete(k);
   }
 }
 function listRail() {
@@ -882,9 +912,9 @@ function toolActivity(t, m) {
   return details;
 }
 
-function live() {
+function live(conversation) {
   document.getElementById("approval-inspector")?.checkRequest();
-  app.append(listRail());
+  app.insertBefore(listRail(), conversation || null);
   const t = current();
   if (!t) {
     const message =
@@ -908,58 +938,18 @@ function live() {
   }
   const d = state.histories.get(key(t));
   const requests = pendingApprovals(t);
-  const conv = section("cell conversation", titleCard(t));
-  const timeline = el("div", "inset stream scroll");
-  timeline.id = "history";
-  if (!online(t) || d?.error)
-    timeline.append(
-      el(
-        "p",
-        "row-error",
-        d?.error || "Environment offline · showing the last update",
-      ),
-    );
-  if (d?.messages?.length) {
-    for (const m of d.messages) {
-      const what =
-        {
-          user: "You",
-          assistant: "Agent",
-          agent: "Agent",
-          tool: "Tool",
-          system: "System",
-        }[m.role] ||
-        m.role ||
-        "Update";
-      const n = el("article", "msg");
-      if (m.id != null) n.dataset.messageId = String(m.id);
-      if (m.role === "tool") {
-        n.classList.add("tool-message");
-        n.append(toolActivity(t, m));
-      } else {
-        n.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), what));
-        n.append(panelMarkdown.render(m.text || ""));
-      }
-      timeline.append(n);
-    }
-  } else
-    timeline.append(
-      empty(
-        d
-          ? "No messages yet."
-          : online(t)
-            ? "Loading conversation…"
-            : "History is unavailable offline.",
-      ),
-    );
-  conv.append(timeline);
-  if (d?.messages?.length) {
+  const conv = conversation || section("cell conversation", titleCard(t));
+  if (conversation) conv.firstElementChild.replaceWith(titleCard(t));
+  const timeline = conv.querySelector("#history") || el("div", "inset stream scroll");
+  if (!timeline.id) {
+    timeline.id = "history";
     const jump = btn("Latest", null, "jump-latest", "latest");
     jump.id = "jump-latest";
     jump.setAttribute("aria-label", "Jump to latest message");
     jump.hidden = true;
-    conv.append(jump);
+    conv.append(timeline, jump);
   }
+  updateTimeline(timeline, t, d);
   const a = section("cell actions");
   if (requests.length) {
     a.classList.add("approval-rail");
@@ -1021,7 +1011,8 @@ function live() {
       act("Back to Vardek", "back", backToVardek),
     ),
   );
-  app.append(conv, a);
+  if (!conversation) app.append(conv);
+  app.append(a);
 }
 function pageHead(t, caption) {
   return section(
@@ -1919,7 +1910,11 @@ function render() {
   rememberReading(document.getElementById("history"), app.dataset.skey);
   const oldList = document.getElementById("threads");
   if (oldList) state.listPositions.set(oldList.dataset.view, oldList.scrollTop);
-  app.replaceChildren();
+  const conversation = state.page === "live" && app.dataset.skey === state.selected && current()
+    ? document.getElementById("history")?.parentElement : null;
+  if (conversation) {
+    for (const child of Array.from(app.children)) if (child !== conversation) child.remove();
+  } else app.replaceChildren();
   app.dataset.skey = state.selected;
   switch (state.page) {
     case "create":
@@ -1938,7 +1933,7 @@ function render() {
       review();
       break;
     default:
-      live();
+      live(conversation);
   }
   const newList = document.querySelector("#threads");
   if (newList) {
@@ -1955,10 +1950,14 @@ function render() {
     showScrollEdges();
   }
   const newHistory = document.getElementById("history");
-  if (newHistory) restoreReading(newHistory, state.selected);
+  if (newHistory?.restorePosition) restoreReading(newHistory, state.selected);
 }
 window.addEventListener("panel-native", (event) => {
   const d = event.detail || {};
+  if (d.type === "hidden" || d.type === "visible" || (d.type === "ready" && typeof d.visible === "boolean")) {
+    dashboardVisible = d.type === "ready" ? d.visible : d.type === "visible";
+    syncDashboardVisibility();
+  }
   if (d.type === "ready" || d.type === "microphones") {
     if (Array.isArray(d.devices)) state.devices = d.devices;
     if (d.selectedId !== undefined) state.selectedMic = d.selectedId;
@@ -1976,17 +1975,15 @@ window.addEventListener("panel-native", (event) => {
     notification(d.error || "Could not open workspace.", 6000);
   if (d.type === "workspace" && d.state === "closed") scheduleRefresh();
   if (d.type === "error" && d.error) notification(String(d.error), 6000);
-  if (d.type === "changed" || d.type === "refresh" || d.type === "visible")
+  if (d.type === "changed" || d.type === "refresh")
     scheduleRefresh();
 });
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) scheduleRefresh();
-});
+document.addEventListener("visibilitychange", syncDashboardVisibility);
 window.addEventListener("online", scheduleRefresh);
 render();
 native("ready");
 refresh();
 setInterval(tickMeter, 300);
 setInterval(() => {
-  if (!document.hidden) refresh();
+  if (dashboardAwake()) refresh();
 }, 8000);
