@@ -55,3 +55,15 @@ test("background work summaries follow T3's wording and hold rules", () => {
   assert.equal(backgroundWork([{ taskId: "a", kind: "command" }, { taskId: "b", kind: "monitor" }]).title,
     "Running 1 command and 1 monitor");
 });
+
+test("thoughts with text appear in order, and a superseded one stops streaming, as in T3", () => {
+  const {messages} = detail({projection:{turnItems:[
+    {id:"empty",type:"reasoning",text:"  ",streaming:false,startedAt:"2026-11-28T12:00:00Z"},
+    {id:"first",type:"reasoning",text:"Check the **tests**",streaming:true,startedAt:"2026-11-28T12:00:01Z"},
+    {id:"cmd",type:"command_execution",input:"npm test",status:"completed",startedAt:"2026-11-28T12:00:02Z"},
+    {id:"last",type:"reasoning",text:"Now the fix",streaming:true,startedAt:"2026-11-28T12:00:03Z"},
+  ]}});
+  assert.deepEqual(messages.map(m => [m.id, m.role, m.streaming]),
+    [["first","reasoning",false],["cmd","tool",undefined],["last","reasoning",true]]);
+  assert.equal(messages[0].text, "Check the **tests**");
+});

@@ -58,3 +58,19 @@
 .tool-load-status { color:var(--sub); font-size:.86rem; }
 .approval-step { min-width:44px; min-height:44px; }
 .approval-offline { color:var(--amber); font-size:.88rem; font-weight:600; }
+
+/* T3 sets tool and thought rows below the conversation: one smaller, muted line that truncates,
+   grouped without separators, with a faded chevron (WorkLog.tsx:63-83, text-sm
+   text-secondary-label truncate; TimelineWorkEntryRow.tsx:593-600,690-697). */
+.msg.tool-message + .msg.tool-message { border-top: 0; padding-top: 0; margin-top: .1rem; }
+.tool-summary { padding: .3rem 0 .3rem .85rem; }
+.tool-summary::before { color: var(--sub); opacity: .7; top: .62rem; }
+.tool-head { align-items: center; }
+.tool-message .tool-title { flex: 1 1 auto; color: var(--sub); font-size: .86rem; font-weight: 400; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.tool-meta { font-size: .7rem; opacity: .85; }
+.tool-excerpt { font-size: .72rem; opacity: .75; }
+.tool-raw { color: var(--sub); font-size: .78rem; max-height: 20rem; overflow: auto; overscroll-behavior: contain; }
+/* An open thought shows its full trace at reading size, in a bounded scroller (WorkLog.tsx:178-187). */
+.reasoning-activity .reasoning-trace { margin: .15rem 0 .35rem .85rem; max-height: 24rem; overflow: auto; overscroll-behavior: contain;
+  font-size: .94rem; }

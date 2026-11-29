@@ -220,7 +220,8 @@ function agentActivity(t, detail) {
   const messages = detail?.messages || [];
   const last = messages.at(-1);
   // Streaming text carries its own caret.
-  if (last?.streaming && last.role !== "user" && last.role !== "tool") return null;
+  // A thought shows Thinking on its own row, so the indicator stays below it, as for a tool.
+  if (last?.streaming && last.role !== "user" && last.role !== "tool" && last.role !== "reasoning") return null;
   if (isBusy(t) || t.state === "running") return t.state === "waiting" ? "waiting" : "working";
   const sent = state.awaitingReply.get(key(t));
   if (!sent) return null;
@@ -1041,6 +1042,35 @@ function toolActivity(t, m) {
     });
   } else if (m.loadDetail) details.addEventListener("toggle", load);
   details.append(summary, raw, copy, loadingControls);
+  return details;
+}
+
+// T3's thought row: one muted line previewing the trace (at most 2,048 source characters,
+// flattened to text), which expands to "Thought" or "Thinking" over the full markdown
+// (TimelineWorkEntryRow.tsx:440-447,605-617; TimelineWorkEntryRow.logic.ts:210).
+function reasoningActivity(t, m) {
+  const details = el("details", "tool-activity reasoning-activity");
+  const summary = el("summary", "tool-summary");
+  const label = m.streaming ? "Thinking" : "Thought";
+  const preview = panelMarkdown.render(String(m.text || "").slice(0, 2048)).textContent.replace(/\s+/g, " ").trim() || label;
+  const title = el("span", "tool-title reasoning-preview", preview);
+  const head = line("tool-head", title);
+  if (m.createdAt && Number.isFinite(Date.parse(m.createdAt))) {
+    const date = new Date(m.createdAt);
+    const stamp = el("time", "tool-time", date.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}));
+    stamp.dateTime = date.toISOString();
+    stamp.title = date.toLocaleString();
+    head.append(line("tool-meta", stamp));
+  }
+  summary.append(head);
+  summary.setAttribute("aria-label", label + ": " + preview);
+  const trace = panelMarkdown.render(m.text || "");
+  trace.classList.add("reasoning-trace");
+  details.addEventListener("toggle", () => {
+    title.textContent = details.open ? label : preview;
+    if (details.open && m.streaming) trace.scrollTop = trace.scrollHeight;
+  });
+  details.append(summary, trace);
   return details;
 }
 

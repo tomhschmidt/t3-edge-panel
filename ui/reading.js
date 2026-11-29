@@ -29,6 +29,9 @@ function messageArticle(t, m) {
   if (m.role === "tool") {
     article.classList.add("tool-message");
     article.append(toolActivity(t, m));
+  } else if (m.role === "reasoning") {
+    article.classList.add("tool-message", "reasoning-message");
+    article.append(reasoningActivity(t, m));
   } else {
     const labels = {user:"You", assistant:"Agent", agent:"Agent", system:"System"};
     if (m.queued) article.classList.add("queued-message");
@@ -86,6 +89,9 @@ function updateTimeline(scroller, thread, detail) {
     if (old?.message === message) return [id, old];
     const signature = JSON.stringify(message);
     const node = old?.signature === signature ? old.node : messageArticle(thread, message);
+    // A streaming thought re-renders with each delta; keep it open if the reader opened it.
+    if (message.role === "reasoning" && node !== old?.node && old?.node.querySelector("details")?.open)
+      node.querySelector("details").open = true;
     return [id, {signature, message, node}];
   });
   const hasNewer = start + page.length < total;

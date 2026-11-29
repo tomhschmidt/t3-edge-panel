@@ -239,6 +239,15 @@ function activityMessage(item) {
     status: failed ? "failed" : item.status,
   };
 }
+// T3 shows a thought with text as one muted line that expands to the full trace; an empty
+// one is hidden (workEntryIsVisibleInGroup, MessagesTimeline.logic.ts:307).
+function reasoningMessage(item) {
+  return {
+    id: item.id, role: "reasoning", text: item.text,
+    streaming: item.streaming === true,
+    createdAt: item.startedAt ?? item.updatedAt,
+  };
+}
 // projectTurnItemForDetail bounds the command and dynamic-tool fields on T3's side.
 // Keep its original strings (including trailing whitespace and truncation markers).
 export function rawToolDetail(item, threadId, itemId) {
@@ -277,10 +286,16 @@ export function detail(snapshot, context = {}) {
   const limitNotices = limitNoticeItemIds(p);
   for (const item of items) {
     if (Object.hasOwn(activityNames, item.type) && !limitNotices.has(item.id)) messages.push(activityMessage(item));
+    else if (item.type === "reasoning" && typeof item.text === "string" && item.text.trim())
+      messages.push(reasoningMessage(item));
   }
   messages.sort((a, b) =>
     String(a.createdAt).localeCompare(String(b.createdAt)),
   );
+  // A thought that anything came after is done, even if T3 has not closed it yet
+  // (settleSupersededReasoning, MessagesTimeline.logic.ts:1431).
+  for (const [index, m] of messages.entries())
+    if (m.role === "reasoning" && m.streaming && index < messages.length - 1) m.streaming = false;
   // Agent questions are answered separately; see questions.mjs.
   const approvals = (p.runtimeRequests ?? [])
     .filter((r) => r.status === "pending" && r.kind !== "user_input")
