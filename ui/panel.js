@@ -763,7 +763,7 @@ function titleCard(t) {
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
   const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t)].filter(Boolean));
-  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelTriage.control(t)].filter(Boolean)), line("title-meta", model, status)), t);
+  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelTriage.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();
@@ -822,7 +822,7 @@ async function answer(t, request, choice) {
   let delivered = false;
   try {
     await rpc("approval", {
-      ...target(t), requestId: latest.id, decision: choice.id,
+      ...SubagentControls.approvalTarget(t, latest), requestId: latest.id, decision: choice.id,
       ...(latest.revision ? {expectedRevision: latest.revision} : {}),
     });
     delivered = true;
@@ -894,7 +894,7 @@ function inspectApproval(t, request, index, count) {
   const offline = el("p","approval-offline", (env(t)?.name || t.environmentId) + " is offline. Reconnect to decide.");
   offline.setAttribute("role","status");
   offline.hidden = online(t);
-  dialog.append(scope, head, body, offline, controls);
+  dialog.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head, body, offline, controls);
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
   // A refresh that replaces or changes this request must invalidate the open decision.
   dialog.checkRequest = () => {
@@ -1099,6 +1099,7 @@ function live(conversation) {
       const title = request.title || "Approval request";
       const button = btn(title, () => inspectApproval(t, request, index, requests.length), "approval-entry", null, state.busy);
       button.dataset.requestId = request.id;
+      button.prepend(...[SubagentControls.approvalSource(request)].filter(Boolean));
       const preview = typeof request.detail === "string" ? request.detail.split("\n")[0] : "";
       if (preview && preview !== title) button.append(el("small", "approval-preview", preview));
       queue.append(button);

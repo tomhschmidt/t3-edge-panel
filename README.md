@@ -1,6 +1,6 @@
 # T3 Edge Panel
 
-Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. To end the current run, tap **Stop agent** beside Type reply, then **Stop agent** again in the confirmation. The panel stops only the run you confirmed. Queued replies stay paused until you tap **Resume queue**. Subagents are read-only here; stop them in Full workspace. Full workspace opens that environment’s T3 web client inside the EDGE panel.
+Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. To end the current run, tap **Stop agent** beside Type reply, then **Stop agent** again in the confirmation. The panel stops only the run you confirmed. Queued replies stay paused until you tap **Resume queue**. Subagents are read-only here, except that you can answer their approvals and stop one that is running. Full workspace opens that environment’s T3 web client inside the EDGE panel.
 
 ## Queued replies
 
@@ -26,6 +26,12 @@ When you're done with a thread, tap **Settle** beside its title, then **Settle t
 
 A snoozed thread returns at its wake time. It returns sooner if it asks for approval, asks a new question, or fails. Sending a message brings back a settled or snoozed thread, as in T3. To bring one back yourself, tap its **Settled** or **Snoozed** chip, then **Un-settle thread** or **Wake thread**. T3 won't settle a thread that is still running or waiting on an approval. It won't snooze one with a pending approval. The panel shows T3's reason. Subagents can't be settled or snoozed here.
 
+## Subagents
+
+When a subagent asks for approval, its parent thread shows **Needs input**, and the request appears under **Pending approvals** in the parent, marked **Approval from** and the subagent’s name. Allow or deny it there, or in the subagent’s own view. Either way the decision goes to the subagent, as in T3. Subagents that run inside the provider, such as Claude’s Task agents, ask on their parent’s own thread. A subagent’s view stays read-only otherwise.
+
+A running subagent shows **Stop agent** beside its title. Tap it, then **Stop** in the confirmation. Only that agent stops; its parent keeps working. A workflow shows **Stop workflow**, which stops every running agent in it. Stop appears only for agents T3 can stop on their own.
+
 ## Start a thread
 
 Tap **New thread** in the thread rail. Choose an environment and project, then review the model, its options, permissions, and workspace. For Git projects, **New worktree** lets you choose a base ref. **Dictate** records with T3 voice and returns the transcript to the first message. **Keyboard** opens the touch keyboard.
@@ -42,7 +48,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagents,triage,unread,usage-limits}.mjs
+node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagent-controls,subagents,triage,unread,usage-limits}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -81,7 +87,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagents,triage,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagent-controls,subagents,triage,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -104,6 +110,7 @@ python3 verification/liveness/check.py
 python3 verification/settle/check.py
 python3 verification/command-output/check.py
 python3 verification/subagents/check.py
+python3 verification/subagent-controls/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

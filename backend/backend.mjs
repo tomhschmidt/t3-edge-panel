@@ -13,6 +13,7 @@ import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { makeTriage } from "./triage.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
+import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -45,6 +46,7 @@ const questions = makeQuestionOperations({scoped, connect, projection, authorize
 const plans = makePlanOperations({scoped, connect, projection, authorizedThread});
 const queuedReplies = makeQueuedOperations({scoped, connect, projection, authorizedThread});
 const commandOutput = makeCommandOutput({scoped, connect, output});
+const subagents = makeSubagentControls({scoped, connect, projection, authorizedThread, detail});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -194,6 +196,11 @@ function refreshChildren(e, parentId) {
     if (t.lineage?.parentThreadId === parentId && t.lineage.relationshipToParent === "subagent")
       e.rows.set(id, threadRow(t, e, e.projects));
 }
+// A subagent's approval raises the hands of the threads above it (subagent-controls.mjs).
+function refreshAncestors(e, parentId) {
+  for (const id of subagentLineage(e.shell, parentId))
+    if (e.shell.has(id)) e.rows.set(id, threadRow(e.shell.get(id), e, e.projects));
+}
 function onShell(e, ev) {
   if (ev.kind === "synchronized") return;
   if (ev.kind === "snapshot-required") {
@@ -218,16 +225,20 @@ function onShell(e, ev) {
       e.shell.set(t.id, t);
       e.rows.set(t.id, threadRow(t, e, e.projects));
       refreshChildren(e, t.id);
+      refreshAncestors(e, t.lineage?.parentThreadId);
       if (viewing?.env === e && viewing.threadId === t.id) evaluateVisit(viewing);
     } else {
       e.shell.delete(t.id);
       e.rows.delete(t.id);
       refreshChildren(e, t.id);
+      refreshAncestors(e, t.lineage?.parentThreadId);
     }
   } else if (ev.kind === "thread.removed" && ev.location === "active") {
+    const parentId = e.shell.get(ev.threadId)?.lineage?.parentThreadId;
     e.shell.delete(ev.threadId);
     e.rows.delete(ev.threadId);
     refreshChildren(e, ev.threadId);
+    refreshAncestors(e, parentId);
   } else if (ev.kind === "project.updated") {
     e.favicons.delete(ev.project.id);
     e.projects.set(ev.project.id, ev.project);
@@ -479,7 +490,7 @@ async function getThread(a) {
       },
     );
   }
-  const info = detail(snap);
+  const info = await subagents.withSubagents(e, a.threadId, detail(snap));
   const row = e.rows.get(a.threadId);
   if (row) row.canSteer = info.canSteer;
   return { ...info, thread: row };
@@ -595,7 +606,7 @@ async function approve(a) {
   const e = scoped(a),
     sock = await connect(e);
   const snap = await projection(e, a.threadId);
-  authorizedThread(e, a.threadId);
+  subagents.authorizeApproval(e, a, snap);
   const entry = detail(snap).approvals.find((v) => v.id === a.requestId);
   if (!entry)
     throw new Error(
@@ -798,6 +809,8 @@ async function operation(op, a) {
       return visit(a);
     case "interrupt":
       return interrupt(a);
+    case "stopSubagent":
+      return subagents.stop(a);
     case "triage.settle":
     case "triage.unsettle":
     case "triage.snooze":

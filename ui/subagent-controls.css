@@ -1,0 +1,17 @@
+/* Subagent approvals and Stop (subagent-controls.js). */
+.approval-from {
+  display: block; margin-bottom: .2rem; color: var(--amber);
+  font-size: .72rem; font-weight: 650; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.approval-dialog .approval-from { margin: 0; font-size: .82rem; }
+.subagent-stop {
+  flex: none; display: inline-flex; align-items: center; gap: .3rem;
+  min-height: max(44px, 2rem); padding: .2rem .55rem;
+  font-size: max(12px, .74rem); font-weight: 600; color: var(--fg); white-space: nowrap;
+}
+.subagent-stop svg { width: .95rem; height: .95rem; flex: none; }
+.subagent-stop-dialog .modal-foot button { min-height: max(44px, 3rem); display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+.subagent-stop-dialog .modal-foot svg { width: 1rem; height: 1rem; }
+/* The second tap of a double tap on Stop lands on the sheet: never select its text. */
+.subagent-stop-dialog :is(h2, p) { user-select: none; -webkit-user-select: none; }
