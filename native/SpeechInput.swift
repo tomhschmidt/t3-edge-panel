@@ -111,6 +111,9 @@ final class SpeechInput {
         guard let device = preferredDevice(in: Microphone.list()) else {
             fail(take, "Choose an available microphone and retry."); return
         }
+        // macOS shows its microphone prompt on the main display, out of sight of the EDGE panel.
+        // It asks again whenever the app's signature no longer matches the one access was given to.
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { state(take, "permission") }
         AVCaptureDevice.requestAccess(for: .audio) { [weak self] allowed in
             DispatchQueue.main.async {
                 guard let self, self.recording === take else { return }

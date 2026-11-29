@@ -312,7 +312,10 @@ def edit_and_resume(panel):
     p.wait_for_timeout(75)
     request = panel.host.voice[-1]
     assert request["op"] == "dictation.start"
+    panel.voice_event(request, "permission")
+    expect(p.get_by_text("Allow microphone access in the macOS prompt on your main display")).to_be_visible()
     panel.voice_event(request, "recording")
+    expect(p.get_by_text("Allow microphone access in the macOS prompt on your main display")).to_have_count(0)
     panel.button("Stop & review").tap()
     assert panel.host.voice[-1]["op"] == "dictation.stop"
     panel.voice_event(request, "final", "the benchmark")

@@ -1374,7 +1374,9 @@ function recording() {
   const caption = ready
     ? "Listening"
     : v.state === "requesting"
-      ? "Preparing T3 dictation…"
+      ? v.permission
+        ? "Allow microphone access in the macOS prompt on your main display"
+        : "Preparing T3 dictation…"
       : "Transcribing…";
   const text = el("p", "recording-text", v.partial);
   text.id = "partial";
@@ -1458,7 +1460,13 @@ function applyVoice(detail) {
     } else if (text) text.textContent = v.partial;
     return;
   }
+  if (detail.state === "permission") {
+    v.permission = true;
+    render();
+    return;
+  }
   if (detail.state === "recording") {
+    v.permission = false;
     v.microphone = detail.microphone;
     v.state = "recording";
     if (!v.start) v.start = Date.now();
