@@ -162,7 +162,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(450)
         labels = pg.evaluate("[...document.querySelectorAll('.snooze-preset')].map(b=>b.querySelector('span').textContent)")
         assert labels[:2] == ["In 1 hour", "In 3 hours"] and labels[-1] == "Indefinitely", labels
-        assert {"Tomorrow", "Next week"} <= set(labels), labels
+        # On a Sunday, Monday 09:00 is tomorrow's 09:00 and the duplicate is dropped (resolveSnoozePresets).
+        sunday = pg.evaluate("new Date().getDay()") == 0
+        assert ({"Tomorrow"} if sunday else {"Tomorrow", "Next week"}) <= set(labels), labels
         assert fits(pg, "#triage-sheet") == [], fits(pg, "#triage-sheet")
         if shots:
             pg.screenshot(path=f"{shots}/settle-sheet-{width}.png")
