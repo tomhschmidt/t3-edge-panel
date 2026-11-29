@@ -45,7 +45,7 @@ For an SSH-connected host, the optional ssh-routes.json file under ~/Library/App
 
 Dictation uses the MacBook’s paired T3 Code server at 127.0.0.1:3773 for replies to either host. On this installation it runs Parakeet Unified English 0.6B. The panel uses the same authenticated streaming and batch transcription endpoints as the T3 composer. It captures your selected input at its hardware rate and converts to 16 kHz mono Float32. A tap on Stop & review places the transcript in the selected thread’s draft. Tap Send reply when ready.
 
-Microphone access is requested on the first recording if needed. The panel stores audio in memory during dictation. On a new Mac, pair the local T3 environment and install its chosen model in T3 Settings → Voice. Back to Vardek hides the panel. Rebuilding can prompt for Keychain or microphone access.
+Microphone access is requested on the first recording if needed. The panel stores audio in memory during dictation. On a new Mac, pair the local T3 environment and install its chosen model in T3 Settings → Voice. Back to Vardek hides the panel. Run `tools/create-signing-identity.sh` once before building. It adds a self-signed code-signing certificate to your login keychain, and the build script signs every build with it, so macOS keeps the panel's microphone and Keychain access across rebuilds. Without it, builds are signed ad hoc and each rebuild asks again.
 
 ## Touch and thread navigation
 

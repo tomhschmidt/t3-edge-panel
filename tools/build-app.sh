@@ -31,5 +31,17 @@ cp "$source_dir"/backend/{backend,model,rpc,panel-host,speech,identity,creation,
 ditto "$source_dir/ui" "$resources/ui"
 cp "$source_dir/licenses/T3.txt" "$resources/licenses/T3.txt"
 cp "$node_license" "$resources/licenses/Node.txt"
-codesign --force --sign - --identifier local.t3panel.app --entitlements "$source_dir/native/entitlements.plist" "$bundle"
+# A stable certificate keeps the designated requirement the same across rebuilds, so macOS
+# keeps the panel's microphone permission and Keychain access. Ad hoc signatures change each build.
+identity="${PANEL_SIGN_IDENTITY:-T3 Edge Panel Local Signing}"
+leaf="$(security find-certificate -c "$identity" -Z 2>/dev/null | awk '/SHA-1 hash:/ { print $3; exit }' || true)"
+if [[ -n "$leaf" ]]; then
+  codesign --force --sign "$identity" --identifier local.t3panel.app \
+    --entitlements "$source_dir/native/entitlements.plist" \
+    -r="designated => identifier \"local.t3panel.app\" and certificate leaf = H\"$leaf\"" "$bundle"
+else
+  echo "Signing ad hoc: macOS will ask for microphone and Keychain access again after each rebuild." >&2
+  echo "Run tools/create-signing-identity.sh once to keep those permissions." >&2
+  codesign --force --sign - --identifier local.t3panel.app --entitlements "$source_dir/native/entitlements.plist" "$bundle"
+fi
 codesign --verify --deep --strict "$bundle"
