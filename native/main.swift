@@ -73,12 +73,18 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             panel.isMovable = false
             panel.hasShadow = false
             panel.backgroundColor = .black
-            let root = NSView()
-            panel.contentView = root; root.addSubview(web)
-            NSLayoutConstraint.activate([web.leadingAnchor.constraint(equalTo: root.leadingAnchor),web.trailingAnchor.constraint(equalTo:root.trailingAnchor),
-                                         web.topAnchor.constraint(equalTo:root.topAnchor),web.bottomAnchor.constraint(equalTo:root.bottomAnchor)])
+            panel.contentView = NSView()
             self.panel = panel
             web.loadFileURL(file, allowingReadAccessTo: directory)
+        }
+        if let web = ui, let root = panel?.contentView, web.superview == nil {
+            root.addSubview(web)
+            NSLayoutConstraint.activate([
+                web.leadingAnchor.constraint(equalTo:root.leadingAnchor),
+                web.trailingAnchor.constraint(equalTo:root.trailingAnchor),
+                web.topAnchor.constraint(equalTo:root.topAnchor),
+                web.bottomAnchor.constraint(equalTo:root.bottomAnchor)
+            ])
         }
         place(screen)
         if activate {
@@ -133,6 +139,9 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         setDashboardVisible(false)
         speech.cancel()
         closeWorkspace(revealDashboard: false)
+        // WebKit otherwise keeps a stale AXWindow for its controls after orderOut.
+        // Reattaching the same web view refreshes that link and preserves the page.
+        ui?.removeFromSuperview()
         if let panel, panel.isVisible { panel.orderOut(nil) }
     }
     private func vardek() {

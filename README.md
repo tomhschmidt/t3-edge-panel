@@ -43,9 +43,7 @@ Messages use a local Markdown renderer. Copy on a fenced block copies its code t
 
 ### EDGE touch after reopening
 
-This setup uses MacXeneonEdgeTouchDriver at commit `52dac0e2227802597ea422a384204a246312bbb6`. Some WebKit controls report a stale accessibility window after Vardek reopens the panel. The [touch driver patch](tools/patches/edge-touch-ax-window.patch) resolves the same control’s live, same-process parent window. The driver still checks window ownership, focus, bounds and contact validity before dispatching input.
-
-If reinstalling this pinned driver, apply the patch to a clean checkout of that commit with `git apply`, then run the driver’s `Scripts/install.sh`. Vardek’s installer resets its driver checkout, so a later reinstall may require reapplying the patch. The driver records permission readiness and HID matching in `~/Library/Logs/MacXeneonEdgeTouchDriver/driver.log`.
+Back to Vardek detaches the existing WebKit view before hiding the panel. Reopening attaches the same view, preserving the page and refreshing the accessibility window the EDGE touch driver uses to route taps. This works with Vardek’s original driver and its existing macOS permissions. To check it on the touchscreen, keep a draft, tap Back to Vardek, open T3 Panel again, and tap Resume draft. The first tap should open the saved message.
 
 ## Development
 
