@@ -90,7 +90,7 @@ Messages use a local Markdown renderer. Copy on a fenced block copies its code t
 
 ### EDGE touch after reopening
 
-Back to Vardek detaches the existing WebKit view before hiding the panel. Reopening attaches the same view, preserving the page and refreshing the accessibility window the EDGE touch driver uses to route taps. This works with Vardek’s original driver and its existing macOS permissions. To check it on the touchscreen, keep a draft, tap Back to Vardek, open T3 Panel again, and tap Resume draft. The first tap should open the saved message.
+Back to Vardek detaches the existing WebKit view before hiding the panel. Reopening attaches the same view, preserving the page and refreshing the accessibility window the EDGE touch driver uses to route taps. This works with Vardek’s original driver and its existing macOS permissions. Display sleep, the lock screen or an EDGE reconnect can leave the same stale window while the panel stays open, so the driver rejects every tap ("Touch target activation could not be confirmed" in `~/Library/Logs/MacXeneonEdgeTouchDriver/driver.log`). The panel reattaches its view after the displays wake, the session unlocks, the screens change or the panel comes back into view. To check it on the touchscreen, keep a draft, tap Back to Vardek, open T3 Panel again, and tap Resume draft. The first tap should open the saved message.
 
 ## Development
 

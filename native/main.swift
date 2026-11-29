@@ -1,6 +1,9 @@
 import AppKit
 import AVFoundation
+import os
 import WebKit
+
+private let touchLog = Logger(subsystem: "local.t3panel.app", category: "touch")
 
 final class PanelWindow: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -20,6 +23,8 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private var workspaceRequest = UUID()
     private var requestedVisible = true
     private var dashboardVisible = false
+    private var panelOnScreen = false
+    private var touchRefresh: DispatchWorkItem?
     static var edge: NSScreen? {
         NSScreen.screens.first { screen in
             guard let id = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value else { return false }
@@ -37,6 +42,10 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         backend.onVoicePartial = { [weak self] event in self?.speech.receivePartial(event) }
         speech.emit = { [weak self] event in self?.emit(event) }
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        let system = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.screensDidWakeNotification, NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
+            system.addObserver(self, selector: #selector(touchTargetsMayBeStale), name: name, object: nil)
+        }
         show()
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -50,7 +59,31 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             return
         }
         if requestedVisible && panel?.isVisible != true { show(activate: false); return }
-        if panel?.isVisible == true { place(edge) }
+        if panel?.isVisible == true { place(edge); touchTargetsMayBeStale() }
+    }
+    @objc private func occlusionChanged() {
+        let onScreen = panel?.occlusionState.contains(.visible) == true
+        if onScreen && !panelOnScreen { touchTargetsMayBeStale() }
+        panelOnScreen = onScreen
+    }
+    // WebKit answers accessibility clients with the window it saw when its view last moved into one.
+    // Display sleep, an EDGE reconnect or the lock screen can replace the panel's window in the window
+    // server without AppKit ordering it out, and the EDGE touch driver then rejects every tap.
+    // Moving the content out of the window and back gives WebKit the current window and keeps the page.
+    @objc private func touchTargetsMayBeStale() {
+        touchRefresh?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.refreshTouchTargets() }
+        touchRefresh = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(600), execute: work)
+    }
+    private func refreshTouchTargets() {
+        touchRefresh = nil
+        guard let panel, panel.isVisible, let root = panel.contentView else { return }
+        let responder = panel.firstResponder as? NSView
+        panel.contentView = NSView()
+        panel.contentView = root
+        if let responder, responder.isDescendant(of: root) { panel.makeFirstResponder(responder) }
+        touchLog.notice("Reattached the panel content to refresh EDGE touch targets.")
     }
     private func show(activate: Bool = true) {
         guard let screen = Self.edge else { return }
@@ -75,6 +108,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             panel.backgroundColor = .black
             panel.contentView = NSView()
             self.panel = panel
+            NotificationCenter.default.addObserver(self, selector: #selector(occlusionChanged), name: NSWindow.didChangeOcclusionStateNotification, object: panel)
             web.loadFileURL(file, allowingReadAccessTo: directory)
         }
         if let web = ui, let root = panel?.contentView, web.superview == nil {
