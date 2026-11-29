@@ -29,6 +29,42 @@ export function unseenCompletion(t) {
   const visited = Date.parse(t.lastVisitedAt);
   return Number.isNaN(visited) || completed > visited;
 }
+// Display-only summary of the shell's pending background work, worded like T3 0.1.13
+// presentPendingBackgroundWork (packages/client-runtime/src/state/threadExecution.ts:810).
+const backgroundKinds = {
+  subagent: ["subagent", "subagents"],
+  command: ["command", "commands"],
+  monitor: ["monitor", "monitors"],
+  background_task: ["background task", "background tasks"],
+};
+export function backgroundWork(tasks) {
+  const list = Array.isArray(tasks) ? tasks.filter((task) => task && typeof task === "object") : [];
+  if (!list.length) return null;
+  const kindOf = (task) => (Object.hasOwn(backgroundKinds, task.kind) ? task.kind : "background_task");
+  // Subagents and background tasks hold completion; commands and monitors only when awaited.
+  const waiting = list.some(
+    (task) => task.awaited === true || ["subagent", "background_task"].includes(kindOf(task)),
+  );
+  const order = Object.keys(backgroundKinds);
+  const counts = new Map();
+  for (const task of list) counts.set(kindOf(task), (counts.get(kindOf(task)) ?? 0) + 1);
+  let title;
+  if (list.length === 1) {
+    const kind = kindOf(list[0]);
+    const description = typeof list[0].description === "string"
+      ? list[0].description.trim().split(/\r?\n/)[0].slice(0, 160) : "";
+    title = description
+      ? (waiting ? "Waiting · " : "Running · ") + description
+      : (waiting ? "Waiting on a " : "Running a ") + backgroundKinds[kind][0];
+  } else {
+    const groups = [...counts]
+      .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
+      .map(([kind, count]) => count + " " + backgroundKinds[kind][count === 1 ? 0 : 1]);
+    const joined = groups.length > 1 ? groups.slice(0, -1).join(", ") + " and " + groups.at(-1) : groups[0];
+    title = (waiting ? "Waiting on " : "Running ") + joined;
+  }
+  return { count: list.length, waiting, title };
+}
 export function threadRow(t, env, projects) {
   const project = projects.get(t.projectId);
   const selected = t.modelSelection ?? {};
@@ -83,6 +119,7 @@ export function threadRow(t, env, projects) {
       model ??
       null,
     activeRunId: t.activeRunId,
+    background: backgroundWork(t.pendingBackgroundTasks),
     // T3 shows Done only on a ready row: requests, work in progress and failures take precedence
     // (SidebarThreadRow.tsx:793-871; mobile thread-list-v2-items.tsx:881).
     unread:

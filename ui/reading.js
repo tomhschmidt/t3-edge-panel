@@ -32,10 +32,27 @@ function messageArticle(t, m) {
   } else {
     const labels = {user:"You", assistant:"Agent", agent:"Agent", system:"System"};
     if (m.queued) article.classList.add("queued-message");
+    if (m.streaming && m.role !== "user") liveSync(article).classList.add("streaming");
     article.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), (labels[m.role] || m.role || "Update") + (m.queued ? " · Queued, not sent" : "")),
       panelMarkdown.render(m.text || ""));
   }
   return article;
+}
+// One indicator node per transcript, reused across renders so its dots keep their phase.
+function typingIndicator(scroller, activity) {
+  let node = scroller.typingNode;
+  if (!node) {
+    node = liveSync(el("div", "agent-typing"));
+    node.setAttribute("role", "status");
+    const dots = el("span", "typing-dots");
+    dots.setAttribute("aria-hidden", "true");
+    dots.append(el("i"), el("i"), el("i"));
+    node.append(dots, el("span", "typing-label"));
+    scroller.typingNode = node;
+  }
+  node.dataset.activity = activity;
+  node.lastChild.textContent = activity === "waiting" ? "Agent waiting" : "Agent working";
+  return node;
 }
 function updateTimeline(scroller, thread, detail) {
   const messages = detail?.messages;
@@ -71,9 +88,11 @@ function updateTimeline(scroller, thread, detail) {
     const node = old?.signature === signature ? old.node : messageArticle(thread, message);
     return [id, {signature, message, node}];
   });
-  scroller.transcriptPage = {start, warning, emptyText, rows:new Map(entries)};
   const hasNewer = start + page.length < total;
+  const activity = hasNewer || !detail ? null : agentActivity(thread, detail);
+  scroller.transcriptPage = {start, warning, emptyText, activity, rows:new Map(entries)};
   if (!request && previous && previous.start === start && previous.warning === warning && previous.emptyText === emptyText &&
+      previous.activity === activity &&
       previous.rows.size === entries.length && scroller.hasNewer === hasNewer &&
       entries.every(([, value], i) => scroller.articles[i] === value.node)) return;
   scroller.hasNewer = hasNewer;
@@ -88,6 +107,7 @@ function updateTimeline(scroller, thread, detail) {
   nodes.push(...scroller.articles);
   if (hasNewer) nodes.push(btn("Newer messages", () => turn(start + page.length,"start"),"pill"));
   if (!total) nodes.push(empty(emptyText));
+  if (activity) nodes.push(typingIndicator(scroller, activity));
   // Leave unchanged messages connected while a streaming row or its neighbors update.
   const retained = new Set(nodes);
   for (const child of Array.from(scroller.children)) if (!retained.has(child)) child.remove();
