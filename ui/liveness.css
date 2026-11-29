@@ -1,0 +1,174 @@
+/* Liveness cues. Only transform and opacity animate, nothing changes size, and every
+   period divides the 2.4 s clock that liveSync() aligns re-rendered nodes to. */
+@keyframes live-ripple {
+  0% { transform: scale(1); opacity: .6; }
+  70%, 100% { transform: scale(2.7); opacity: 0; }
+}
+@keyframes live-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+@keyframes live-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes live-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: .35; }
+  30% { transform: translateY(-.22em); opacity: 1; }
+}
+@keyframes live-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .15; }
+}
+
+/* Running: a soft ripple from the status dot. Waiting: the hollow dot breathes. */
+.state.live .dot { position: relative; }
+.state.working.live .dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-ripple 1.2s ease-out infinite;
+  animation-delay: var(--live-sync, 0ms);
+  pointer-events: none;
+}
+.state.waiting.live .dot {
+  animation: live-breathe 2.4s ease-in-out infinite;
+  animation-delay: var(--live-sync, 0ms);
+}
+
+/* Conversation header: background work and the thread state at the model line's end. */
+.title-meta { display: flex; align-items: center; min-width: 0; }
+.title-meta > .title-model { flex: 0 1 auto; }
+.title-status {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin-left: auto;
+  padding-left: .6rem;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.title-status .state { flex: none; font-size: .72rem; }
+.title-status .state.waiting { color: var(--blue); }
+.title-status .state.waiting .dot { border: 2px solid currentColor; background: transparent; }
+
+/* Pending background work: a turning dashed ring and a short label. */
+.background-work {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  min-width: 0;
+  color: var(--sub);
+  font-size: .68rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.background-work > span { overflow: hidden; text-overflow: ellipsis; }
+.background-work.holds { color: var(--blue); }
+.background-spinner {
+  flex: none;
+  width: .62rem;
+  height: .62rem;
+  border-radius: 50%;
+  border: 1.5px dashed currentColor;
+  animation: live-spin 2.4s linear infinite;
+  animation-delay: var(--live-sync, 0ms);
+}
+.row-status { display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 0 1 auto; }
+.row-status .state { flex: none; }
+.title-status .background-work { font-size: .72rem; }
+
+/* A parent whose subagents work: an arc orbits its agent count. */
+.agent-toggle { position: relative; }
+.agent-toggle.agents-live { color: var(--violet); }
+.agent-toggle.agents-live::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.95rem;
+  height: 1.95rem;
+  margin: -.975rem 0 0 -.975rem;
+  border-radius: 50%;
+  border: 1.5px solid transparent;
+  border-top-color: var(--violet);
+  border-right-color: color-mix(in srgb, var(--violet) 35%, transparent);
+  animation: live-spin 1.2s linear infinite;
+  animation-delay: var(--live-sync, 0ms);
+  pointer-events: none;
+}
+
+/* A running subagent row: a thin accent along its leading edge breathes. */
+.thread-row.live-agent { position: relative; }
+.thread-row.live-agent::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: .45rem;
+  bottom: .45rem;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--violet);
+  animation: live-breathe 2.4s ease-in-out infinite;
+  animation-delay: var(--live-sync, 0ms);
+  pointer-events: none;
+}
+
+/* The agent has an active run but is not streaming text: three dots after the transcript. */
+.agent-typing {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  height: 1.6rem;
+  margin-top: .3rem;
+  color: var(--violet);
+  font-size: .72rem;
+  font-weight: 600;
+}
+.agent-typing[data-activity=waiting] { color: var(--blue); }
+.typing-dots { display: inline-flex; gap: .2rem; }
+.typing-dots i {
+  width: .36rem;
+  height: .36rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-bounce 1.2s ease-in-out infinite;
+  animation-delay: var(--live-sync, 0ms);
+}
+.typing-dots i:nth-child(2) { animation-delay: calc(var(--live-sync, 0ms) + 150ms); }
+.typing-dots i:nth-child(3) { animation-delay: calc(var(--live-sync, 0ms) + 300ms); }
+.typing-label { color: var(--sub); font-weight: 500; }
+
+/* Streaming assistant text ends in a soft caret. */
+.msg.streaming .markdown-body:empty::after,
+.msg.streaming .markdown-body > :is(p, h1, h2, h3, h4, h5, h6, blockquote):last-child::after,
+.msg.streaming .markdown-body > :is(ul, ol):last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: .45em;
+  height: 1.05em;
+  margin-left: .14em;
+  vertical-align: -.16em;
+  border-radius: 1px;
+  background: var(--violet);
+  animation: live-caret 1.2s ease-in-out infinite;
+  animation-delay: var(--live-sync, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state.live .dot,
+  .state.live .dot::after,
+  .background-spinner,
+  .agent-toggle.agents-live::after,
+  .thread-row.live-agent::before,
+  .typing-dots i,
+  .msg.streaming .markdown-body::after,
+  .msg.streaming .markdown-body *::after {
+    animation: none !important;
+  }
+  /* Static cues: a ring for running, solid edge, stepped dots, a steady caret. */
+  .state.working.live .dot::after { transform: scale(1.9); opacity: .25; }
+  .typing-dots i:nth-child(2) { opacity: .65; }
+  .typing-dots i:nth-child(3) { opacity: .35; }
+}

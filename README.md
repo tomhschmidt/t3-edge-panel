@@ -55,6 +55,8 @@ Microphone access is requested on the first recording if needed. The panel store
 
 Swipe the list or conversation with one finger to scroll. Swipe wide code blocks and tables sideways. Tap the subagent count beside a parent thread to expand it. Working and search show individual matching agents. While reading older replies, Latest returns to the newest message. Drafts appears when there are unsent replies in open threads. Tap a draft to resume editing. Long conversations open at the newest 48 events. Use Earlier messages and Newer messages to page through the full history, or Latest to return to the end.
 
+Small animations show live work: a pulsing dot on **Running**, an orbiting ring on a parent’s subagent count while its subagents work, a turning ring with T3’s background-work summary (for example, “Running a command”), three dots after the conversation while the agent works without streaming text, and a caret on streaming replies. With Reduce Motion on, these cues stay visible but don’t move.
+
 A green dot and **Done** mark a thread whose latest run finished after you last viewed it, in any T3 client. Opening a thread marks it read in T3, and new activity on the open thread is marked read as it arrives. Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output.
 
 When an agent asks you questions, they appear under **Agent questions** beside the conversation. Tap one to answer. Choose one option, or several where the question allows it. **Keyboard** types your own answer when the agent accepts one. A single choice moves to the next question. Check **Review**, then tap **Send answers**. Questions the agent can answer later also offer **Dismiss question**. Questions with content the panel can’t show faithfully, such as hidden control characters, open in Full workspace instead.
@@ -92,6 +94,7 @@ python3 verification/queued/check.py
 python3 verification/plan/check.py
 python3 verification/queue-controls/check.py
 python3 verification/usage-limits/strip.py
+python3 verification/liveness/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

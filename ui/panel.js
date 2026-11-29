@@ -34,6 +34,8 @@ const state = {
   listPositions: new Map(),
   expandedFamilies: new Set(),
   queuedEdit: null,
+  // Thread key -> {at, seen}: a sent reply the agent has not answered yet.
+  awaitingReply: new Map(),
 };
 const svgNS = "http://www.w3.org/2000/svg";
 const paths = {
@@ -171,18 +173,56 @@ function isBusy(t) {
 function dot() {
   return el("i", "dot");
 }
+// Liveness animations share one 2.4 s clock (every period divides it). The list and header are
+// rebuilt on each render, so a new node starts mid-cycle instead of restarting visibly.
+const livePeriod = 2400;
+function liveSync(node) {
+  node.style.setProperty("--live-sync", -(performance.now() % livePeriod).toFixed(0) + "ms");
+  return node;
+}
 function statusChip(t) {
   const s = online(t) ? t.state : "offline";
-  return line(
+  const chip = line(
     "state " +
-      (s === "waiting" ? "waiting" : s === "needs_input" || s === "offline"
+      (s === "waiting" ? "waiting live" : s === "needs_input" || s === "offline"
         ? "needs"
-        : isWorking(t)
-          ? "working"
-          : ""),
+        : s === "running"
+          ? "working live"
+          : isWorking(t)
+            ? "working"
+            : ""),
     dot(),
     el("span", "", stateLabel(s)),
   );
+  return chip.classList.contains("live") ? liveSync(chip) : chip;
+}
+// T3's pending background work (commands, monitors, background subagents), display only.
+function backgroundBadge(t, full = false) {
+  const work = t?.background;
+  if (!work?.count || !online(t)) return null;
+  const badge = line("background-work" + (work.waiting ? " holds" : ""), el("i", "background-spinner"),
+    el("span", "", full ? work.title : work.count + " in background"));
+  badge.title = work.title;
+  if (!full) badge.setAttribute("aria-label", work.title);
+  return liveSync(badge);
+}
+// What the agent is doing past the newest transcript item: null, "working" or "waiting".
+function agentActivity(t, detail) {
+  if (!t || !online(t)) return null;
+  if (t.state === "needs_input" || detail?.approvals?.length || detail?.questions?.length) return null;
+  const messages = detail?.messages || [];
+  const last = messages.at(-1);
+  // Streaming text carries its own caret.
+  if (last?.streaming && last.role !== "user" && last.role !== "tool") return null;
+  if (isBusy(t) || t.state === "running") return t.state === "waiting" ? "waiting" : "working";
+  const sent = state.awaitingReply.get(key(t));
+  if (!sent) return null;
+  const answered = messages.filter(m => m.role !== "user").length;
+  if (answered > sent.seen || Date.now() - sent.at > 90000) {
+    state.awaitingReply.delete(key(t));
+    return null;
+  }
+  return "working";
 }
 function err(e) {
   return String(e?.message || e || "Request failed.");
@@ -628,7 +668,9 @@ function listRail() {
         render();
       }, "agent-toggle", "agents");
       toggle.setAttribute("aria-expanded", String(row.expanded));
-      toggle.setAttribute("aria-label", (row.expanded ? "Hide " : "Show ") + row.children + " subagents for " + row.thread.title);
+      if (row.working) liveSync(toggle).classList.add("agents-live");
+      toggle.setAttribute("aria-label", (row.expanded ? "Hide " : "Show ") + row.children + " subagents for " + row.thread.title +
+        (row.working ? " (" + row.working + " working)" : ""));
       toggle.title = toggle.getAttribute("aria-label");
       item.append(toggle);
     }
@@ -675,7 +717,8 @@ function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
-  return AgentPlan.decorate(section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), model), t);
+  const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t)].filter(Boolean));
+  return AgentPlan.decorate(section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();
@@ -1024,13 +1067,18 @@ function live(conversation) {
     );
     a.append(stopRun.available(t) ? buttonRow(reply, stopRun.button(t)) : reply);
   }
-  a.append(
-    buttonRow(
-      ...(waiting && stopRun.available(t) ? [stopRun.button(t)] : []),
-      act("Full workspace", "workspace", () => workspace(t), "", !online(t)),
-      act("Back to Vardek", "back", backToVardek),
-    ),
+  // The narrow rail fits two actions per row, so Stop gets its own row beside a request queue.
+  if (waiting && stopRun.available(t)) {
+    const stopRow = buttonRow(stopRun.button(t));
+    stopRow.classList.add("rail-footer");
+    a.append(stopRow);
+  }
+  const footer = buttonRow(
+    act("Full workspace", "workspace", () => workspace(t), "", !online(t)),
+    act("Back to Vardek", "back", backToVardek),
   );
+  footer.classList.add("rail-footer");
+  a.append(footer);
   a.append(usageLimits.button());
   if (!conversation) app.append(conv);
   app.append(a);
@@ -1773,6 +1821,8 @@ async function sendDraft(t, expectedRunId = null) {
         : reply.error || "The run changed. Review your reply again.");
       await refreshDetail(t);
     } else if (["sent", "queued", "accepted"].includes(reply?.status)) {
+      const before = state.histories.get(k)?.messages || [];
+      state.awaitingReply.set(k, {at: Date.now(), seen: before.filter(m => m.role !== "user").length});
       d.text = "";
       d.uncertain = false;
       d.clientId = null;

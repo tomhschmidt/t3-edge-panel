@@ -83,7 +83,8 @@ p {
   gap: 0.25rem;
   padding: 0.25rem;
   overflow: hidden;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 4.12fr) minmax(0, 2fr);
+  /* Thread list, conversation, action rail (the rail is two thirds of its old 2fr). */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 4.79fr) minmax(0, 1.33fr);
 }
 .cell,
 .inset {
@@ -803,3 +804,23 @@ p {
 .quota-provider small, .quota-unavailable { color: var(--sub); font-size: max(12px, .66rem); }
 .quota-window { font-size: .83rem; padding-top: .35rem; }
 .quota-window .quota-name { align-items: center; overflow-wrap: anywhere; }
+
+/* The narrow rail's way out (Full workspace, Back to Vardek) matches the question page footer:
+   a compact icon-beside-label row, so the reply actions keep the height. */
+.cell.actions > .action-pair.rail-footer { flex: 0 0 auto; min-height: 0; }
+.cell.actions > .rail-footer > .action {
+  flex: 1;
+  flex-direction: row;
+  gap: .25rem;
+  min-height: max(44px, 2.25rem);
+  padding: .24rem;
+  font-size: max(13px, .76rem);
+  line-height: 1.15;
+}
+.cell.actions > .rail-footer > .action svg { width: 1em; height: 1em; }
+/* Below the 2x EDGE scale the 11px floor makes "Gemini 70%" wider than a third of the rail:
+   the figure sits under the provider name instead of colliding with the next cell. */
+@media (max-width: 1800px) {
+  .quota-summary { gap: .4rem; }
+  .quota-summary .quota-name { flex-direction: column; align-items: flex-start; gap: 0; }
+}

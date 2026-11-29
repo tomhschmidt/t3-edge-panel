@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { detail } from "../model.mjs";
+import { backgroundWork, detail } from "../model.mjs";
 
 test("tool cards preserve raw values, failure evidence and actual T3 timestamps", () => {
   const startedAt = "2026-11-28T12:35:20Z";
@@ -38,4 +38,20 @@ test("approval revision changes when the displayed command or options change", (
   assert.equal(get("test"), get("test"));
   assert.notEqual(get("test"), get("different command"));
   assert.notEqual(get("test"), get("test", "Proceed"));
+});
+
+test("background work summaries follow T3's wording and hold rules", () => {
+  assert.equal(backgroundWork(undefined), null);
+  assert.equal(backgroundWork([]), null);
+  assert.deepEqual(backgroundWork([{ taskId: "a", kind: "command" }]),
+    { count: 1, waiting: false, title: "Running a command" });
+  assert.deepEqual(backgroundWork([{ taskId: "a", kind: "monitor", awaited: true, description: "Watching pull request #4" }]),
+    { count: 1, waiting: true, title: "Waiting · Watching pull request #4" });
+  assert.deepEqual(backgroundWork([{ taskId: "a", kind: "background_task" }]),
+    { count: 1, waiting: true, title: "Waiting on a background task" });
+  assert.deepEqual(backgroundWork([
+    { taskId: "a", kind: "command" }, { taskId: "b", kind: "subagent" }, { taskId: "c", kind: "command" },
+  ]), { count: 3, waiting: true, title: "Waiting on 1 subagent and 2 commands" });
+  assert.equal(backgroundWork([{ taskId: "a", kind: "command" }, { taskId: "b", kind: "monitor" }]).title,
+    "Running 1 command and 1 monitor");
 });
