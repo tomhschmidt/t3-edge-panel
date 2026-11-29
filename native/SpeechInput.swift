@@ -2,6 +2,9 @@ import AVFoundation
 import AudioToolbox
 import AppKit
 import CoreAudio
+import os
+
+private let dictationLog = Logger(subsystem: "local.t3panel.app", category: "dictation")
 
 typealias Fields = [String: Any]
 
@@ -94,6 +97,9 @@ final class SpeechInput {
     }
 
     private func state(_ take: Recording, _ value: String, _ fields: Fields = [:]) {
+        if value != "partial" {
+            dictationLog.notice("Dictation \(take.id, privacy: .public) is \(value, privacy: .public)\((fields["error"] as? String).map { ": " + $0 } ?? "", privacy: .public)")
+        }
         var event = take.context
         event["type"] = "dictation"
         event["state"] = value
@@ -103,7 +109,10 @@ final class SpeechInput {
     }
 
     func start(_ arguments: Fields) {
-        guard !active, let id = arguments["requestId"] as? String, !id.isEmpty else { return }
+        guard !active, let id = arguments["requestId"] as? String, !id.isEmpty else {
+            dictationLog.error("Ignored a dictation start: \(self.active ? "a recording is active" : "no request id", privacy: .public)")
+            return
+        }
         let context = arguments.filter { ["requestId", "threadId", "environmentId"].contains($0.key) }
         let take = Recording(context: context, id: id)
         recording = take
@@ -112,10 +121,14 @@ final class SpeechInput {
             fail(take, "Choose an available microphone and retry."); return
         }
         // macOS shows its microphone prompt on the main display, out of sight of the EDGE panel.
-        // It asks again whenever the app's signature no longer matches the one access was given to.
-        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined { state(take, "permission") }
+        // It asks again whenever the build no longer matches the one access was given to: after every
+        // rebuild, unless the signing certificate is trusted (tools/create-signing-identity.sh).
+        let access = AVCaptureDevice.authorizationStatus(for: .audio)
+        dictationLog.notice("Microphone \(device.name, privacy: .public), access \(access.rawValue, privacy: .public)")
+        if access == .notDetermined { state(take, "permission") }
         AVCaptureDevice.requestAccess(for: .audio) { [weak self] allowed in
             DispatchQueue.main.async {
+                dictationLog.notice("Microphone access \(allowed ? "allowed" : "denied", privacy: .public)")
                 guard let self, self.recording === take else { return }
                 guard allowed else {
                     self.fail(take, "Enable T3 Panel in Privacy & Security → Microphone, then retry."); return

@@ -257,7 +257,9 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 try speech.select(body["id"] as? String ?? "")
                 var data = speech.microphones; data["type"] = "microphones"; emit(data)
             } catch { emit(["type":"error","error":error.localizedDescription]) }
-        case "dictation.start": if panel?.isVisible == true && workspace == nil { speech.start(body) }
+        case "dictation.start":
+            if panel?.isVisible == true && workspace == nil { speech.start(body) }
+            else { Logger(subsystem: "local.t3panel.app", category: "dictation").error("Ignored a dictation start: panel visible \(self.panel?.isVisible == true, privacy: .public), workspace open \(self.workspace != nil, privacy: .public)") }
         case "dictation.stop": speech.stop()
         case "dictation.cancel": speech.cancel()
         case "vardek.open": vardek()

@@ -31,7 +31,7 @@ cp "$source_dir"/backend/{backend,model,rpc,panel-host,speech,identity,creation,
 ditto "$source_dir/ui" "$resources/ui"
 cp "$source_dir/licenses/T3.txt" "$resources/licenses/T3.txt"
 cp "$node_license" "$resources/licenses/Node.txt"
-# The panel keeps its microphone permission across rebuilds when it is signed with the same certificate:
+# The panel keeps its microphone permission across rebuilds when it is signed with the same trusted certificate:
 # an Apple Development certificate (free with an Apple ID in Xcode → Settings → Accounts) or the local one
 # from tools/create-signing-identity.sh. Saved sessions are read by Contents/Helpers/T3PanelSessions, whose
 # code native/build.sh reuses, so its Keychain access lasts with either certificate. An Apple team keeps it
@@ -45,6 +45,11 @@ if [[ -z "$identity" ]]; then
 fi
 identity="${identity:-T3 Edge Panel Local Signing}"
 [[ -n "$leaf" ]] || leaf="$(security find-certificate -c "$identity" -Z 2>/dev/null | awk '/SHA-1 hash:/ { print $3; exit }' || true)"
+if [[ -n "$leaf" ]] && ! security find-identity -v -p codesigning 2>/dev/null | grep -qi "$leaf"; then
+  # An untrusted certificate keeps Keychain access, but macOS then ties microphone access to each build.
+  echo "\"$identity\" is not trusted for code signing: macOS will ask for microphone access after each rebuild." >&2
+  echo "Run tools/create-signing-identity.sh once to trust it." >&2
+fi
 helper="$bundle/Contents/Helpers/T3PanelSessions"
 sign() { # identifier, code, then further codesign options
   codesign --force --sign "${leaf:--}" --identifier "$1" --timestamp=none "${@:3}" "$2"
