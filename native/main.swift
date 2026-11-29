@@ -182,6 +182,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "triage.settle","triage.unsettle","triage.snooze","triage.unsnooze",
         "stopSubagent",
         "limitRecovery.set",
+        "changes",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
         guard Host.pageOperations.contains(method) else {

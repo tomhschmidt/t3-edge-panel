@@ -452,7 +452,7 @@ async function refresh() {
     )
       render();
     const t = current();
-    if (t && ["live", "review", "question", "plan"].includes(state.page) && !state.busy)
+    if (t && ["live", "review", "question", "plan", "changes"].includes(state.page) && !state.busy)
       refreshDetail(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
@@ -543,6 +543,7 @@ async function refreshDetail(t = current()) {
     )
       refreshReview();
     if (k === state.selected) QueuedReplies.sync(t);
+    if (k === state.selected) PanelChanges.sync(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
     const old = state.histories.get(k) || { messages: [], approvals: [] };
@@ -763,7 +764,7 @@ function titleCard(t) {
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
   const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t)].filter(Boolean));
-  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelTriage.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
+  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelChanges.entry(t), PanelTriage.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();
@@ -2086,6 +2087,9 @@ function render() {
       break;
     case "plan":
       ProposedPlan.render();
+      break;
+    case "changes":
+      PanelChanges.render();
       break;
     case "setup":
       setup();

@@ -15,6 +15,7 @@ import { makeTriage } from "./triage.mjs";
 import { makeLimitRecovery } from "./limit-recovery.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
+import { makeChanges } from "./changes.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -48,6 +49,7 @@ const plans = makePlanOperations({scoped, connect, projection, authorizedThread}
 const queuedReplies = makeQueuedOperations({scoped, connect, projection, authorizedThread});
 const commandOutput = makeCommandOutput({scoped, connect, output});
 const subagents = makeSubagentControls({scoped, connect, projection, authorizedThread, detail});
+const threadChanges = makeChanges({scoped, connect});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -788,6 +790,8 @@ async function operation(op, a) {
       return commandOutput.start(a);
     case "commandOutput.stop":
       return commandOutput.stop(a);
+    case "changes":
+      return threadChanges.changes(a);
     case "projectIcon": {
       const e = scoped(a);
       if (
