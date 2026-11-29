@@ -27,7 +27,7 @@ fi
 resources="$bundle/Contents/Resources"
 mkdir -p "$resources/backend" "$resources/ui" "$resources/licenses"
 cp -L "$node_runtime" "$resources/node"
-cp "$source_dir"/backend/{backend,model,rpc,panel-host,speech,identity,creation,interrupt,questions,usage-limits,usage-codex,usage-claude,usage-gemini}.mjs "$resources/backend/"
+cp "$source_dir"/backend/{backend,model,rpc,panel-host,speech,identity,creation,interrupt,questions,queued,usage-limits,usage-codex,usage-claude,usage-gemini}.mjs "$resources/backend/"
 ditto "$source_dir/ui" "$resources/ui"
 cp "$source_dir/licenses/T3.txt" "$resources/licenses/T3.txt"
 cp "$node_license" "$resources/licenses/Node.txt"

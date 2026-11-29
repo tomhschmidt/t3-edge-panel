@@ -31,7 +31,8 @@ function messageArticle(t, m) {
     article.append(toolActivity(t, m));
   } else {
     const labels = {user:"You", assistant:"Agent", agent:"Agent", system:"System"};
-    article.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), labels[m.role] || m.role || "Update"),
+    if (m.queued) article.classList.add("queued-message");
+    article.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), (labels[m.role] || m.role || "Update") + (m.queued ? " · Queued, not sent" : "")),
       panelMarkdown.render(m.text || ""));
   }
   return article;

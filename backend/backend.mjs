@@ -7,6 +7,7 @@ import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
 import { detail, rawToolDetail, threadRow, unseenCompletion } from "./model.mjs";
 import { makeCreationOperations } from "./creation.mjs";
 import { makeQuestionOperations } from "./questions.mjs";
+import { makeQueuedOperations } from "./queued.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
@@ -38,6 +39,7 @@ const now = () => new Date().toISOString();
 const output = (value) => process.stdout.write(JSON.stringify(value) + "\n");
 const creation = makeCreationOperations({base, scoped, connect, projection, changed});
 const questions = makeQuestionOperations({scoped, connect, projection, authorizedThread});
+const queuedReplies = makeQueuedOperations({scoped, connect, projection, authorizedThread});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -567,6 +569,8 @@ async function send(a) {
 function statusForMessage(p, m) {
   const run = p.runs?.find((r) => r.id === m.runId || r.userMessageId === m.id);
   if (!run?.status) return "accepted";
+  // Removed from the queue before it started (queued-run.cancel); it was never delivered.
+  if (run.status === "cancelled" && !run.startedAt && m.runId === run.id) return "withdrawn";
   return run.status === "queued" ? "queued" : "sent";
 }
 async function approve(a) {
@@ -749,6 +753,9 @@ async function operation(op, a) {
     }
     case "send":
       return send(a);
+    case "queued.cancel":
+    case "queued.edit":
+      return queuedReplies[op](a);
     case "approval":
       return approve(a);
     case "visit":

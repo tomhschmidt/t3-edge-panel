@@ -1,0 +1,10 @@
+/* Queued replies: a dashed edge marks a message T3 has not started, as in T3's own queue. */
+.queued-message { border-left:2px dashed var(--line); padding-left:.6rem; }
+.queued-message > .label { color:var(--sub); }
+.queued-entry { flex:none; min-height:2.75rem; border-style:dashed; }
+.queued-entry > span { display:flex !important; align-items:center; justify-content:space-between; gap:.4rem; }
+.queued-count { display:grid; place-items:center; min-width:1.4rem; height:1.4rem; border-radius:.35rem; background:color-mix(in srgb,var(--blue) 14%,transparent); color:var(--blue); font:600 .83rem/1 Menlo,monospace; }
+.queued-kicker { color:var(--blue); }
+.queued-from { color:var(--sub); font-size:.85rem; }
+.queued-body { flex:0 1 auto; }
+.queued-dialog .approval-controls > button { min-height:44px; }

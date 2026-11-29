@@ -33,6 +33,7 @@ const state = {
   pairing: false,
   listPositions: new Map(),
   expandedFamilies: new Set(),
+  queuedEdit: null,
 };
 const svgNS = "http://www.w3.org/2000/svg";
 const paths = {
@@ -214,7 +215,7 @@ function persist(k) {
   }
 }
 function draft() {
-  return loadDraft(state.selected);
+  return QueuedReplies.draftFor(state.selected);
 }
 function editDraft(text, remember = true) {
   const d = draft();
@@ -226,7 +227,7 @@ function editDraft(text, remember = true) {
   d.text = text;
   d.clientId = null;
   d.messageId = null;
-  persist(state.selected);
+  if (!QueuedReplies.editing()) persist(state.selected);
 }
 function undoEdit() {
   if (draft().uncertain || state.busy || !state.undo.length) return;
@@ -306,6 +307,7 @@ function setTarget(t) {
   }
   state.undo = [];
   state.caret = null;
+  QueuedReplies.stopEditing();
 }
 function selectThread(t) {
   selectionMessage = "";
@@ -476,8 +478,8 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.questions, d.error, d.activeRunId]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.error, old?.activeRunId])
+      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.error, d.activeRunId]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.error, old?.activeRunId])
     )
       render();
     if (k === state.selected && state.page === "question") Questions.sync();
@@ -489,6 +491,7 @@ async function refreshDetail(t = current()) {
         wasUncertain !== saved.uncertain)
     )
       refreshReview();
+    if (k === state.selected) QueuedReplies.sync(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
     const old = state.histories.get(k) || { messages: [], approvals: [] };
@@ -943,6 +946,7 @@ function live(conversation) {
     );
     return;
   }
+  if (!state.busy) QueuedReplies.stopEditing();
   const d = state.histories.get(key(t));
   const requests = pendingApprovals(t);
   const questions = Questions.pending(t);
@@ -993,6 +997,8 @@ function live(conversation) {
       ),
     );
   } else if (!waiting) {
+    const queued = QueuedReplies.rail(t);
+    if (queued) a.append(queued);
     a.append(
       act(
         "Dictate reply",
@@ -1272,7 +1278,7 @@ function applyVoice(detail) {
     (detail.environmentId && detail.environmentId !== v.environmentId)
   )
     return;
-  if (state.busy || (!v.creation && (v.key !== state.selected || loadDraft(v.key).uncertain))) {
+  if (state.busy || (!v.creation && (v.key !== state.selected || QueuedReplies.draftFor(v.key).uncertain))) {
     cancelVoice();
     return;
   }
@@ -1310,7 +1316,7 @@ function applyVoice(detail) {
     const text = String(detail.text || "").trim();
     const error = detail.error ? String(detail.error) : "";
     if (text) {
-      const original = v.creation ? v.text : loadDraft(v.key).text;
+      const original = v.creation ? v.text : QueuedReplies.draftFor(v.key).text;
       const [a, b] = v.range || [original.length, original.length];
       const left = original.slice(0, a), right = original.slice(b);
       const pre = left && !/\s$/.test(left) ? " " : "";
@@ -1581,9 +1587,17 @@ function review() {
       state.busy || d.uncertain || !state.undo.length,
     ),
   );
-  const compose = section("inset editor", label("Draft"), input, tools);
-  app.append(section("cell wide", pageHead(t, "Review reply"), compose));
+  const queuedEdit = QueuedReplies.editing();
+  const compose = section("inset editor", label(queuedEdit ? "Queued reply" : "Draft"), input, tools);
+  app.append(section("cell wide", pageHead(t, queuedEdit ? "Edit queued reply" : "Review reply"), compose));
   const side = section("cell actions review-side", label("Delivery"));
+  if (queuedEdit) {
+    if (state.voiceError?.key === state.selected) side.append(el("p", "error", state.voiceError.text));
+    side.append(t ? statusChip(t) : el("p", "error", "Thread unavailable"));
+    QueuedReplies.reviewSide(side, t, ready);
+    app.append(side);
+    return;
+  }
   if (state.voiceError?.key === state.selected) side.append(el("p", "error", state.voiceError.text));
   side.append(
     t ? statusChip(t) : el("p", "error", "Thread unavailable"),
@@ -1745,12 +1759,14 @@ async function sendDraft(t, expectedRunId = null) {
           ? { mode: "queue" }
           : {}),
     });
-    if (reply?.status === "rejected") {
+    if (reply?.status === "rejected" || reply?.status === "withdrawn") {
       d.uncertain = false;
       d.clientId = null;
       d.messageId = null;
       persist(k);
-      notification(reply.error || "The run changed. Review your reply again.");
+      notification(reply.status === "withdrawn"
+        ? "This reply was removed from the queue. Review it before sending again."
+        : reply.error || "The run changed. Review your reply again.");
       await refreshDetail(t);
     } else if (["sent", "queued", "accepted"].includes(reply?.status)) {
       d.text = "";
