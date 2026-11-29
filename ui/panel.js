@@ -33,6 +33,8 @@ const state = {
   pairing: false,
   listPositions: new Map(),
   expandedFamilies: new Set(),
+  // Expanded Snoozed and Settled shelves under All threads.
+  shelves: new Set((Array.isArray(savedNavigation.shelves) ? savedNavigation.shelves : []).filter(s => s === "snoozed" || s === "settled")),
   queuedEdit: null,
   // Thread key -> {at, seen}: a sent reply the agent has not answered yet.
   awaitingReply: new Map(),
@@ -60,6 +62,8 @@ const paths = {
   draft: "M5 2h14v20H5zm3 6h8m-8 4h8m-8 4h5",
   search: "M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z",
   detail: "M3 5h18M3 12h18M3 19h13",
+  settle: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12l3 3 5-6",
+  snooze: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2",
 };
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -566,7 +570,7 @@ function listRail() {
   const filters = line(
     "filters",
     btn(
-      "Working  " + scoped.filter(t => online(t) && isWorking(t)).length,
+      "Working  " + scoped.filter(t => online(t) && isWorking(t) && !parked(t)).length,
       () => updateView({tab:"working"}),
       "tab " + (state.tab === "working" ? "primary" : ""),
     ),
@@ -609,8 +613,8 @@ function listRail() {
   const picker = btn(projectLabel, openProjects, "project-picker" + (state.project ? " primary" : ""), "projects");
   picker.setAttribute("aria-label", "Choose project: " + projectLabel);
   const partial = state.envs.some(e => !e.online);
-  const localCount = scoped.filter(needsInput).length;
-  const totalCount = state.threads.filter(needsInput).length;
+  const localCount = scoped.filter(t => needsInput(t) && !parked(t)).length;
+  const totalCount = state.threads.filter(t => needsInput(t) && !parked(t)).length;
   const restricted = Boolean(state.project || state.host || state.filter.trim());
   const countLabel = restricted
     ? localCount + " · " + totalCount + (partial ? " online" : " total")
@@ -660,13 +664,13 @@ function listRail() {
   list.id = "threads";
   list.dataset.view = JSON.stringify([state.tab, state.filter, state.host, state.project]);
   const visible = visibleThreads();
-  const grouped = state.tab === "all" && !state.filter.trim();
-  const rows = grouped ? threadFamilies(visible, state.expandedFamilies, state.selected) : visible.map(thread => ({thread, depth:0}));
+  const grouped = shelved();
+  const rows = grouped ? threadFamilies(visible.filter(t => !parked(t)), state.expandedFamilies, state.selected) : visible.map(thread => ({thread, depth:0}));
   const flip = id => () => {
     if (!state.expandedFamilies.delete(id)) state.expandedFamilies.add(id);
     render();
   };
-  for (const row of rows) {
+  const appendRows = rows => { for (const row of rows) {
     if (row.previousOf) {
       // Finished subagents stay one tap away, collapsed like T3's "Previous agents".
       const previous = btn(row.count + " finished", flip(row.key), "previous-agents", row.expanded ? "chevronDown" : "chevronRight");
@@ -678,7 +682,7 @@ function listRail() {
       list.append(item);
       continue;
     }
-    const item = line("thread-item", threadButton(row.thread, row.depth));
+    const item = line("thread-item", PanelTriage.decorate(threadButton(row.thread, row.depth), row.thread));
     if (row.depth) item.style.setProperty("--depth", Math.min(row.depth, 2));
     if (row.children || row.previous) {
       // The count covers active subagents; a family with only finished ones shows the bare glyph.
@@ -693,6 +697,27 @@ function listRail() {
       item.append(toggle);
     }
     list.append(item);
+  } };
+  appendRows(rows);
+  // T3's Snoozed and Settled shelves: collapsed by default, but the open thread stays listed
+  // (Sidebar.tsx:542-547). Snoozed wakes soonest first; Settled is newest first (Sidebar.tsx:746-753).
+  if (grouped) for (const kind of ["snoozed", "settled"]) {
+    const time = t => Date.parse(kind === "snoozed" ? t.snoozedUntil : t.settledAt || t.updatedAt) || 0;
+    const shelf = visible.filter(t => PanelTriage.section(t) === kind)
+      .sort((a, b) => kind === "snoozed" ? time(a) - time(b) : time(b) - time(a));
+    if (!shelf.length) continue;
+    const open = state.shelves.has(kind);
+    const name = kind === "snoozed" ? "Snoozed" : "Settled";
+    const toggle = btn(name + " · " + shelf.filter(t => !t.readOnly).length, () => {
+      if (!state.shelves.delete(kind)) state.shelves.add(kind);
+      persistNavigation();
+      render();
+    }, "shelf-toggle " + kind);
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.dataset.shelf = kind;
+    list.append(toggle);
+    appendRows(open ? threadFamilies(shelf, state.expandedFamilies, state.selected)
+      : shelf.filter(t => key(t) === state.selected).map(thread => ({thread, depth:0})));
   }
   const recoveredHere = state.tab === "drafts" ? scopedRecovery : [];
   for (const d of recoveredHere) {
@@ -736,7 +761,7 @@ function titleCard(t) {
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
   const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t)].filter(Boolean));
-  return AgentPlan.decorate(section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), line("title-meta", model, status)), t);
+  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelTriage.control(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();

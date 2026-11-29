@@ -19,7 +19,8 @@ function persistNavigation() {
   try {
     localStorage.setItem(navigationStorage, JSON.stringify({
       thread: rememberedThread, title: lastTitle, selectionMessage, tab: state.tab, host: state.host, filter: state.filter,
-      filterOpen: state.filterOpen, project: state.project, projectName: state.projectName
+      filterOpen: state.filterOpen, project: state.project, projectName: state.projectName,
+      shelves: [...state.shelves]
     }));
   } catch {}
 }
@@ -34,10 +35,14 @@ function scopedThreads() {
   );
 }
 function needsInput(t) { return online(t) && t.state === "needs_input"; }
+// Settled and snoozed threads leave Working and Needs input, as they leave T3's inbox
+// (client-runtime state/threadInbox.ts:240-246). All threads lists them in their own shelves.
+function parked(t) { return Boolean(PanelTriage.section(t)); }
+function shelved() { return state.tab === "all" && !state.filter.trim(); }
 function matchesTab(t) {
   switch (state.tab) {
-    case "working": return online(t) && isWorking(t);
-    case "attention": return needsInput(t);
+    case "working": return online(t) && isWorking(t) && !parked(t);
+    case "attention": return needsInput(t) && !parked(t);
     case "drafts": return hasDraft(t);
     default: return true;
   }
@@ -46,6 +51,8 @@ function visibleThreads() {
   const rows = scopedThreads().filter(matchesTab);
   if (state.tab === "attention")
     rows.sort((a,b) => (Date.parse(a.updatedAt) || Infinity) - (Date.parse(b.updatedAt) || Infinity));
+  // Shelved threads come after the active list.
+  if (shelved()) return [...rows.filter(t => !parked(t)), ...rows.filter(parked)];
   return rows;
 }
 function updateView(changes) {
@@ -107,7 +114,8 @@ function restoreTarget() {
   state.restoreMessage = "";
   if (!current() || (state.tab === "attention" && !needsInput(current()))) {
     const visible = visibleThreads();
-    setTarget(visible.find(isWorking) || visible.find(t => !t.readOnly) || visible[0]);
+    const active = visible.filter(t => !parked(t));
+    setTarget(active.find(isWorking) || active.find(t => !t.readOnly) || visible[0]);
   }
 }
 function openProjects() {

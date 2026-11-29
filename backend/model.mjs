@@ -3,6 +3,7 @@ import { pendingQuestions } from "./questions.mjs";
 import { proposedPlan } from "./proposed-plan.mjs";
 import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
 import { currentPlan } from "./plan.mjs";
+import { triageFields } from "./triage.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -160,6 +161,8 @@ export function threadRow(t, env, projects) {
       t.status !== "failed" &&
       !(t.pendingGuestMessageCount > 0) &&
       unseenCompletion(t),
+    // Settle and snooze state (triage.mjs).
+    ...triageFields(t),
   };
 }
 const optionsDefault = [
