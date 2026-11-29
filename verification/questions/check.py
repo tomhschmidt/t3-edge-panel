@@ -113,7 +113,8 @@ with sync_playwright() as p:
         pg.evaluate("async()=>{questions.find(q=>q.id==='later').revision='m2';await refreshDetail(current())}")
         pg.wait_for_timeout(50)
         assert "The question changed" in pg.locator("#notice").inner_text()
-        pg.evaluate("async()=>{questions=questions.filter(q=>q.id!=='later');await refreshDetail(current())}")
+        # A background refresh may already be in flight with the old list; refresh until it lands.
+        pg.evaluate("async()=>{questions=questions.filter(q=>q.id!=='later');for(let i=0;i<40&&state.page==='question';i++){await refreshDetail(current());await new Promise(r=>setTimeout(r,50))}}")
         entry("odd").wait_for()
         assert "Notes was answered or closed." in pg.locator("#notice").inner_text()
 

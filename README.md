@@ -80,6 +80,7 @@ python3 verification/unread/check.py
 python3 verification/stop-run/check.py
 python3 verification/questions/check.py
 python3 verification/queued/check.py
+python3 verification/usage-limits/strip.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).
