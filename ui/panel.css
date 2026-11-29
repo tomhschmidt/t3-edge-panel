@@ -753,7 +753,9 @@ p {
   font-size: max(11px, .58rem);
   line-height: 1.1;
 }
+.quota-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quota-chevron {
+  flex: none;
   align-self: center;
   width: .32rem;
   height: .32rem;

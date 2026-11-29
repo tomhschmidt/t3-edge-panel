@@ -4,9 +4,11 @@ Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate
 
 ## Usage limits
 
-The live panel shows the lowest remaining quota for Codex, Claude, and Gemini. Tap the strip to see each reported window and its reset time in your local time zone. The readings use this Mac’s signed-in accounts, including when you select a thread on another host.
+The live panel shows the lowest remaining quota for Codex, Claude, and Gemini. Tap the strip to see each reported window and its reset time in your local time zone. The readings follow the selected thread’s host. With no thread selected, they show this Mac. The details view names the host.
 
-Codex and Claude use their installed CLIs’ read-only usage reports. Gemini uses the running Antigravity daemon’s Gemini allowances. Each provider refreshes independently about every five minutes while the dashboard is visible, and again when a reported window resets. A dash means there is no current reading.
+On this Mac, Codex and Claude use their installed CLIs’ read-only usage reports. Gemini uses the running Antigravity daemon’s Gemini allowances. Each provider refreshes independently about every five minutes while the dashboard is visible, and again when a reported window resets. If a CLI has no reading, the MacBook’s paired T3 server at 127.0.0.1:3773 fills the gap.
+
+For another host, Codex and Claude come from the limits its T3 server reports for its own accounts. The panel keeps these in memory only and updates them as T3 sends changes. A spend budget or credit cap appears in the details view but doesn’t set the lowest figure. If a host is offline or has no current reading for a provider, the panel shows this Mac’s reading and says so in the details view. T3 doesn’t report Antigravity limits, so Gemini always uses this Mac. If the host needs usage access for a provider, the strip shows a dash, and the details view asks you to allow it in T3 on that host. A dash means there is no current reading.
 
 ## Start a thread
 

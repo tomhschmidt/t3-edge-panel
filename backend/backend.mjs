@@ -9,7 +9,7 @@ import { makeCreationOperations } from "./creation.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
-import { createUsageLimits } from "./usage-limits.mjs";
+import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
 import { readCodexLimits } from "./usage-codex.mjs";
 import { readClaudeLimits } from "./usage-claude.mjs";
 import { readGeminiLimits } from "./usage-gemini.mjs";
@@ -17,6 +17,8 @@ import { readGeminiLimits } from "./usage-gemini.mjs";
 const usageLimits = createUsageLimits({
   codex: readCodexLimits, claude: readClaudeLimits, gemini: readGeminiLimits,
 }, changed);
+// The MacBook's own T3 server, as for dictation (speech.mjs).
+const localOrigin = "http://127.0.0.1:3773";
 
 const base =
   process.env.T3_EDGE_DATA_DIR ||
@@ -101,6 +103,7 @@ function environment(host) {
     streamedThread: null,
     streamSeq: 0,
     cookie: null,
+    usage: null,
   };
 }
 function store() {
@@ -244,6 +247,7 @@ async function connect(e) {
       if (e.socket !== closed) return;
       e.socket = null;
       e.streamedThread = null;
+      e.usage = null;
       e.unsubscribe = null;
       setOffline(e);
       ensureLater(e);
@@ -262,6 +266,7 @@ async function connect(e) {
         return store();
       })
       .catch(() => {});
+    watchUsage(e, sock);
     sock.listen(
       "orchestration.subscribeShell",
       { afterSequence: e.streamSeq, httpSnapshotFallback: true },
@@ -280,6 +285,33 @@ async function connect(e) {
       e.standby = null;
     });
   return e.standby;
+}
+// Provider usage limits as the host's T3 server reports them, through the
+// stream upstream web uses. Only display-safe readings are kept, in memory.
+function watchUsage(e, sock) {
+  const accept = (providers) => {
+    if (e.socket !== sock) return;
+    const next = serverUsageReadings(providers);
+    if (JSON.stringify(next) === JSON.stringify(e.usage)) return;
+    e.usage = next;
+    changed();
+  };
+  sock.listen(
+    "subscribeServerConfig",
+    // Deltas omit unchanged model, command and skill lists, never usageLimits.
+    { providerStatusDeltas: true },
+    (ev) => {
+      if (ev?.type === "snapshot") accept(ev.config?.providers);
+      else if (ev?.type === "providerStatuses" || ev?.type === "providerStatusDeltas")
+        accept(ev.payload?.providers);
+    },
+    // A server that ends or declines the stream leaves this Mac's readers in place.
+    () => {
+      if (e.socket !== sock || !e.usage) return;
+      e.usage = null;
+      changed();
+    },
+  );
 }
 function ensureLater(e) {
   if (!e.online && !e.standby && Date.now() >= e.retryAt)
@@ -587,7 +619,9 @@ async function operation(op, a) {
           clearTimeout(timer);
         }
       }
-      return a.includeUsageLimits === true ? { ...state(), usageLimits: usageLimits() } : state();
+      return a.includeUsageLimits === true ? { ...state(), usageLimits: resolveHostUsage({
+        local: usageLimits(), environments: envs.values(), localOrigin,
+      }) } : state();
     case "pair":
       return pair(a);
     case "thread":

@@ -8,6 +8,19 @@ const usageLimits = (() => {
   let readings = {};
   let dialog;
 
+  // Readings follow the selected thread's host. With nothing selected, the
+  // backend's dashboard view is this Mac.
+  function view() {
+    const selected = typeof current === "function" ? current()?.environmentId : null;
+    const hosts = readings.environments || {};
+    if (selected && Object.hasOwn(hosts, selected)) return hosts[selected];
+    return readings.dashboard || readings;
+  }
+
+  function hostName(v) {
+    return v.host || "This Mac";
+  }
+
   function windows(reading) {
     return (reading?.windows || []).filter(w =>
       Number.isFinite(w.usedPercent) && w.usedPercent >= 0 && w.usedPercent <= 100);
@@ -29,6 +42,19 @@ const usageLimits = (() => {
     return reading?.status === "stale" || reading?.stale === true;
   }
 
+  // Readings borrowed from this Mac while another host is selected.
+  function borrowed(v, reading) {
+    return !v.local && reading?.source === "mac";
+  }
+
+  function fallbackNote(v, reading, name) {
+    const host = hostName(v);
+    const why = reading.fallback === "offline" ? host + " is offline."
+      : reading.fallback === "unavailable" ? host + " could not read " + name + " limits."
+        : host + " does not report " + name + " limits.";
+    return why + " Showing this Mac’s account.";
+  }
+
   function meter(left) {
     const bar = el("span", "quota-meter");
     bar.setAttribute("aria-hidden", "true");
@@ -40,40 +66,51 @@ const usageLimits = (() => {
   }
 
   function paintSummary(button) {
+    const v = view();
     const cells = line("quota-summary");
     const descriptions = [];
     for (const [id, name] of providers) {
-      const reading = readings[id];
-      const limits = windows(reading);
+      const reading = v[id];
+      // Overage budgets apply only once the plan windows run out.
+      const limits = windows(reading).filter(w => w.summary !== false);
       const used = limits.length ? Math.max(...limits.map(w => w.usedPercent)) : null;
       const value = used === null ? "—" : remaining(used);
       const saved = used !== null && stale(reading);
-      descriptions.push(name + " " + (used === null ? (reading?.loading ? "checking" : "unavailable") : (saved ? "last known " : "") + value));
+      const missing = reading?.needsUsageAccess ? "needs usage access"
+        : reading?.loading ? "checking" : "unavailable";
+      descriptions.push(name + " " + (used === null ? missing : (saved ? "last known " : "") + value +
+        (borrowed(v, reading) ? " from this Mac" : "")));
       const cell = el("span", "quota-cell");
       cell.append(line("quota-name", el("span", "", name), el("strong", "", saved ? "~" + value : value)));
       if (used !== null) cell.append(meter(100 - used));
       else cell.classList.add("quota-unknown");
       cells.append(cell);
     }
-    const heading = el("span", "quota-heading", "Lowest quota remaining");
+    const title = v.local === false ? "Lowest quota · " + hostName(v) : "Lowest quota remaining";
+    const heading = el("span", "quota-heading");
     const chevron = el("span", "quota-chevron");
     chevron.setAttribute("aria-hidden", "true");
-    heading.append(chevron);
-    button.setAttribute("aria-label", "Lowest quota remaining. " + descriptions.join(", ") + ". Show usage limits");
+    heading.append(el("span", "quota-host", title), chevron);
+    button.setAttribute("aria-label", title + ". " + descriptions.join(", ") + ". Show usage limits");
     button.replaceChildren(heading, cells);
   }
 
   function paintDetails() {
+    const v = view();
+    dialog.querySelector("h2").textContent = "Usage limits · " + hostName(v);
     const body = dialog.querySelector(".quota-details");
     const sections = providers.map(([id, name]) => {
-      const reading = readings[id];
+      const reading = v[id];
       const captured = stamp(reading?.updatedAt);
       const limits = windows(reading);
       const group = section("quota-provider");
       group.append(el("h3", "", id === "gemini" ? "Gemini · Antigravity" : name));
       if (captured && limits.length) group.append(el("small", "quota-stamp",
-        (stale(reading) ? "Last known · " : "Updated ") + captured));
-      if (!limits.length) group.append(el("p", "quota-unavailable", reading?.loading ? "Checking…" : reading?.reason || "Usage unavailable"));
+        (borrowed(v, reading) ? "This Mac · " : "") + (stale(reading) ? "Last known · " : "Updated ") + captured));
+      if (borrowed(v, reading)) group.append(el("small", "quota-source", fallbackNote(v, reading, name)));
+      if (!limits.length) group.append(el("p", "quota-unavailable", reading?.needsUsageAccess
+        ? "Allow usage access for " + name + " in T3 on " + hostName(v) + " to show its limits."
+        : reading?.loading ? "Checking…" : reading?.reason || "Usage unavailable"));
       for (const w of limits) {
         const reset = stamp(w.resetsAt);
         const row = line("quota-window", line("quota-name", el("span", "", w.label),
@@ -89,7 +126,7 @@ const usageLimits = (() => {
   function showDetails() {
     if (dialog?.open) return;
     dialog = el("dialog", "project-dialog quota-dialog");
-    const heading = el("h2", "", "Usage limits · This Mac");
+    const heading = el("h2", "", "Usage limits");
     heading.id = "quota-title";
     dialog.setAttribute("aria-labelledby", heading.id);
     dialog.append(line("project-head", heading, btn("Close", () => dialog.close())),
