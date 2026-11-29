@@ -83,7 +83,8 @@ with sync_playwright() as p:
         assert chip("Publish interface notes") == "Idle"
         family = pg.get_by_role("button", name="Show 2 subagents for Ship release notes (1 working)", exact=True)
         family.click()
-        assert chip("Run regression suite") == "Needs input" and chip("Code scout") == "Running"
+        # A running subagent row reads "Working", as T3 names its live state (working-status.mjs).
+        assert chip("Run regression suite") == "Needs input" and chip("Code scout") == "Working"
         shot("list")
 
         # The parent's approval queue holds the subagent's request, labelled with its name.
@@ -109,7 +110,8 @@ with sync_playwright() as p:
                                       "requestId": "req-1", "decision": "accept", "expectedRevision": "rev-1"}], calls("approval")
         pg.wait_for_function("!document.querySelector('.approval-entry')")
         pg.wait_for_function("state.threads.find(t=>t.id==='lead').state==='waiting'")
-        assert chip("Ship release notes") == "Waiting"
+        # The row adds how long it has waited (working-status.js), e.g. "Waiting 3m".
+        assert chip("Ship release notes").split()[0] == "Waiting", chip("Ship release notes")
 
         # The subagent's own read-only view answers the same request, and nothing else.
         set_phase("asking")
