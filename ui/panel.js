@@ -398,7 +398,7 @@ async function refresh() {
     )
       render();
     const t = current();
-    if (t && ["live", "review"].includes(state.page) && !state.busy)
+    if (t && ["live", "review", "question"].includes(state.page) && !state.busy)
       refreshDetail(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
@@ -453,6 +453,7 @@ async function refreshDetail(t = current()) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
     d.messages = d.messages || [];
     d.approvals = d.approvals || [];
+    d.questions = d.questions || [];
     const old = state.histories.get(k);
     state.histories.set(k, d);
     const saved = loadDraft(k);
@@ -473,10 +474,11 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.error]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.error])
+      JSON.stringify([d.messages, d.approvals, d.questions, d.error]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.error])
     )
       render();
+    if (k === state.selected && state.page === "question") Questions.sync();
     if (
       k === state.selected &&
       state.page === "review" &&
@@ -941,6 +943,8 @@ function live(conversation) {
   }
   const d = state.histories.get(key(t));
   const requests = pendingApprovals(t);
+  const questions = Questions.pending(t);
+  const waiting = requests.length || questions.length;
   const conv = conversation || section("cell conversation", titleCard(t));
   if (conversation) conv.firstElementChild.replaceWith(titleCard(t));
   const timeline = conv.querySelector("#history") || el("div", "inset stream scroll");
@@ -954,8 +958,9 @@ function live(conversation) {
   }
   updateTimeline(timeline, t, d);
   const a = section("cell actions");
+  if (waiting) a.classList.add("approval-rail");
+  if (questions.length) a.append(...Questions.rail(t, questions));
   if (requests.length) {
-    a.classList.add("approval-rail");
     const count = el("span", "approval-count", String(requests.length));
     a.append(line("approval-rail-head", label("Pending approvals"), count));
     const queue = line("approval-queue scroll");
@@ -968,8 +973,8 @@ function live(conversation) {
       queue.append(button);
     }
     a.append(queue);
-  } else a.append(label("Reply"));
-  if (!requests.length && t.readOnly) {
+  } else if (!questions.length) a.append(label("Reply"));
+  if (!waiting && t.readOnly) {
     a.append(
       act(
         "Open parent thread",
@@ -985,7 +990,7 @@ function live(conversation) {
         "primary",
       ),
     );
-  } else if (!requests.length) {
+  } else if (!waiting) {
     a.append(
       act(
         "Dictate reply",
@@ -1923,6 +1928,9 @@ function render() {
   switch (state.page) {
     case "create":
       NewThread.render();
+      break;
+    case "question":
+      Questions.render();
       break;
     case "setup":
       setup();

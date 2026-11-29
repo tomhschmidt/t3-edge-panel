@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { pendingQuestions } from "./questions.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -158,8 +159,9 @@ export function detail(snapshot) {
   messages.sort((a, b) =>
     String(a.createdAt).localeCompare(String(b.createdAt)),
   );
+  // Agent questions are answered separately; see questions.mjs.
   const approvals = (p.runtimeRequests ?? [])
-    .filter((r) => r.status === "pending")
+    .filter((r) => r.status === "pending" && r.kind !== "user_input")
     .map((r) => {
       const i = byRequest.get(r.id);
       const prompt = i?.prompt?.trim();
@@ -220,6 +222,7 @@ export function detail(snapshot) {
   return {
     messages,
     approvals,
+    questions: pendingQuestions(p),
     canSteer: Boolean(
       activeRun && session?.capabilities?.turns?.supportsActiveSteering,
     ),
