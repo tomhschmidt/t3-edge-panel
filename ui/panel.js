@@ -478,8 +478,8 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.error, d.activeRunId]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.error, old?.activeRunId])
+      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.plan, d.error, d.activeRunId]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.plan, old?.error, old?.activeRunId])
     )
       render();
     if (k === state.selected && state.page === "question") Questions.sync();
@@ -674,7 +674,7 @@ function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
-  return section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), model);
+  return AgentPlan.decorate(section("inset title-card", origin, el("h1", "", t.title || "Untitled thread"), model), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();
