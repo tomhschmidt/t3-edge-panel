@@ -103,6 +103,57 @@ const QueuedReplies = (() => {
       scheduleRefresh();
     }
   }
+  // Resume queue releases every held reply (queue.resume), as in T3 mobile's queue sheet.
+  async function resumeQueue(t) {
+    if (!t || state.busy || !online(t)) return;
+    state.busy = true;
+    render();
+    document.getElementById("queued-inspector")?.checkQueue();
+    try {
+      const r = await rpc("queued.resume", target(t));
+      if (r?.status === "resumed" || r?.status === "accepted") notification("Queue resumed.", 4000, key(t));
+      else notification("Resume unconfirmed. Check the thread before trying again.", 6000, key(t));
+    } catch (e) {
+      notification(err(e), 7000, key(t));
+    } finally {
+      state.busy = false;
+      await refreshDetail(t);
+      render();
+      document.getElementById("queued-inspector")?.checkQueue();
+      scheduleRefresh();
+    }
+  }
+  // T3's Send now: start a turn when nothing runs, otherwise steer into the run the user saw.
+  const sendPrompts = {
+    start: "Start a turn with this reply now?",
+    steer: "Send this reply into the current turn now?",
+    "skip-compaction": "Skip compaction and send this reply now?",
+    "command-first": "Move this command to the front of the queue?",
+  };
+  async function sendNow(t, item) {
+    if (!t || state.busy || !online(t) || !item.sendMode) return;
+    state.busy = true;
+    render();
+    try {
+      const r = await rpc("queued.sendNow", {...target(t), runId:item.runId, messageId:item.messageId,
+        expectedRunId:item.targetRunId ?? null});
+      const done = {
+        sent: "Started a turn with the queued reply.",
+        steered: "Sent into the current turn.",
+        waiting: "The reply goes into the turn once it is running.",
+        accepted: item.sendMode === "command-first" ? "Moved to the front of the queue." : "Send now requested.",
+        started: "This reply already started.",
+      }[r?.status];
+      notification(done || r?.error || "Send unconfirmed. Check the thread before trying again.", done ? 4000 : 6000, key(t));
+    } catch (e) {
+      notification(err(e), 7000, key(t));
+    } finally {
+      state.busy = false;
+      await refreshDetail(t);
+      render();
+      scheduleRefresh();
+    }
+  }
   function inspect(t, runId) {
     const all = items(t);
     let item = all.find(v => v.runId === runId) || all[0];
@@ -132,6 +183,13 @@ const QueuedReplies = (() => {
     const editButton = btn("Edit", () => { dialog.close(); beginEdit(t, item); }, "pill primary approval-decision", "keyboard");
     const keep = btn("Keep queued", () => show(), "pill");
     const confirm = btn("Remove", () => { dialog.close(); remove(t, item); }, "pill approval-decision approval-deny", "no");
+    const sendButton = btn("Send now", () => confirmSend(), "pill approval-decision queued-send", "send");
+    const confirmSendButton = btn("Send now", () => { dialog.close(); sendNow(t, item); }, "pill primary approval-decision", "send");
+    // After Stop, T3 holds the queue: nothing starts until it is resumed.
+    const holdText = el("span", "queued-hold-text");
+    const resumeButton = btn("Resume queue", () => resumeQueue(t), "pill approval-decision queued-resume", "retry");
+    const hold = line("queued-hold", holdText, resumeButton);
+    hold.setAttribute("role", "status");
     function step(direction) {
       const pending = items(t);
       const at = pending.findIndex(v => v.runId === item.runId);
@@ -156,7 +214,23 @@ const QueuedReplies = (() => {
       editButton.setAttribute("aria-label", "Edit queued reply " + (at + 1));
       removeButton.setAttribute("aria-label", "Remove queued reply " + (at + 1) + " from queue");
       head.textContent = item.attachments ? "Queued reply · " + item.attachments + (item.attachments === 1 ? " attachment" : " attachments") : "Queued reply";
-      controls.replaceChildren(back, removeButton, editButton);
+      const held = pending.some(v => v.held);
+      hold.hidden = !held;
+      holdText.textContent = state.busy && held ? "Resuming the queue…" : "Queue paused. Nothing starts until you resume it.";
+      resumeButton.disabled = offline || state.busy;
+      removeButton.disabled ||= state.busy;
+      editButton.disabled ||= state.busy;
+      sendButton.disabled = offline || state.busy;
+      sendButton.setAttribute("aria-label", "Send now, queued reply " + (at + 1));
+      controls.replaceChildren(back, removeButton, editButton, ...(item.sendMode ? [sendButton] : []));
+    }
+    function confirmSend() {
+      if (!online(t) || !item.sendMode) return;
+      note.hidden = false;
+      note.textContent = sendPrompts[item.sendMode] +
+        (item.sendMode === "start" && items(t).some(v => v.held) ? " The rest of the queue resumes after it." : "");
+      controls.replaceChildren(keep, confirmSendButton);
+      keep.focus({preventScroll:true});
     }
     // A second, separate tap keeps a mis-touch on the EDGE from discarding a reply.
     function confirmRemove() {
@@ -166,7 +240,7 @@ const QueuedReplies = (() => {
       controls.replaceChildren(keep, confirm);
       keep.focus({preventScroll:true});
     }
-    dialog.append(scope, head, from, body, note, controls);
+    dialog.append(scope, head, hold, from, body, note, controls);
     dialog.addEventListener("close", () => dialog.remove(), {once:true});
     dialog.checkQueue = () => {
       const pending = items(t);
@@ -176,7 +250,7 @@ const QueuedReplies = (() => {
         if (!latest) notification("That queued reply already left the queue.", 4000, key(t));
         return;
       }
-      const confirming = controls.contains(confirm);
+      const confirming = controls.contains(confirm) || controls.contains(confirmSendButton);
       const changed = JSON.stringify(latest) !== JSON.stringify(item);
       item = latest;
       if (!confirming) show();
@@ -189,11 +263,16 @@ const QueuedReplies = (() => {
   function rail(t) {
     const all = items(t);
     if (!all.length || t.readOnly) return null;
-    const entry = btn("Queued replies", () => inspect(t), "approval-entry queued-entry", null, state.busy);
+    const held = all.some(v => v.held);
+    const entry = btn("Queued replies", () => inspect(t), "approval-entry queued-entry" + (held ? " queued-held" : ""), null, state.busy);
     const count = el("span", "queued-count", String(all.length));
     entry.firstElementChild.append(count);
-    entry.append(el("small", "approval-preview", all[0].text.split("\n")[0]));
-    entry.setAttribute("aria-label", all.length + (all.length === 1 ? " queued reply" : " queued replies") + ", not sent");
+    const preview = el("small", "approval-preview");
+    if (held) preview.append(el("span", "queued-paused", "Queue paused"), " · ");
+    preview.append(all[0].text.split("\n")[0]);
+    entry.append(preview);
+    entry.setAttribute("aria-label", all.length + (all.length === 1 ? " queued reply" : " queued replies") +
+      (held ? ", queue paused" : ", not sent"));
     return entry;
   }
   // Called after each thread detail refresh.
@@ -218,5 +297,5 @@ const QueuedReplies = (() => {
         act("Back to Vardek", "back", backToVardek, "", state.busy),
       ));
   }
-  return {editing, draftFor, stopEditing, rail, sync, save, reviewSide, inspect};
+  return {editing, draftFor, stopEditing, rail, sync, save, reviewSide, inspect, resumeQueue, sendNow};
 })();

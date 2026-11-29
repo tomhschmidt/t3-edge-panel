@@ -8,3 +8,10 @@
 .queued-from { color:var(--sub); font-size:.85rem; }
 .queued-body { flex:0 1 auto; }
 .queued-dialog .approval-controls > button { min-height:44px; }
+/* A held queue (after Stop) waits for Resume queue, as in T3's "Queue paused". */
+.queued-entry.queued-held { border-color:var(--amber); }
+.queued-paused { color:var(--amber); font-weight:650; }
+.queued-hold { display:flex; flex:none; align-items:center; justify-content:space-between; gap:.6rem; padding:.35rem .35rem .35rem .6rem; border:1px dashed var(--amber); border-radius:.45rem; }
+.queued-hold[hidden] { display:none; }
+.queued-hold-text { color:var(--amber); font-size:.88rem; font-weight:600; }
+.queued-hold .queued-resume { flex:none; min-height:44px; }

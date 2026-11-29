@@ -1,12 +1,16 @@
 # T3 Edge Panel
 
-Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. To end the current run, tap **Stop agent** beside Type reply, then **Stop agent** again in the confirmation. The panel stops only the run you confirmed. Queued replies stay held until you resume the thread in Full workspace. Subagents are read-only here; stop them in Full workspace. Full workspace opens that environment’s T3 web client inside the EDGE panel.
+Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. To end the current run, tap **Stop agent** beside Type reply, then **Stop agent** again in the confirmation. The panel stops only the run you confirmed. Queued replies stay paused until you tap **Resume queue**. Subagents are read-only here; stop them in Full workspace. Full workspace opens that environment’s T3 web client inside the EDGE panel.
 
 ## Queued replies
 
 A busy thread lists its queued replies above Dictate reply, including ones queued from T3 or by an agent. They also appear in the conversation, marked Queued, not sent. Tap **Queued replies** to page through them. **Remove from queue** asks for a second tap before T3 cancels the reply. **Edit** opens the reply on the review screen, where the keyboard and dictation work as usual. **Save queued reply** updates the same queued message, so it is never sent twice. **Discard changes** leaves the queued reply as it was. Your thread draft stays untouched while you edit.
 
 If the reply starts before you save, the panel says so. When the thread has no draft, your edit becomes the draft. Otherwise it is discarded, as in T3. A guest’s reply can be removed but not rewritten. Replies with composer context or other special content are edited in Full workspace. An unsaved edit is kept until the panel closes.
+
+After Stop, the queue is paused and the Queued replies entry says **Queue paused**. Nothing starts until you tap **Resume queue** in the queued reply view. T3 then sends the queued replies in order. If T3 can’t resume yet, for example after a usage limit, the panel shows its reason.
+
+**Send now** sends one queued reply ahead of the queue, as in T3. While the agent is working on a run that accepts steering, the reply goes into the current turn. A queued slash command moves to the front of the queue instead. When no run is active, Send now starts a turn with that reply and resumes the rest of the queue after it. Send now asks for a second tap, and it’s bound to the run you saw. If that run ended or another one started, the panel asks you to review the queue. Send now isn’t offered for a run that can’t be steered, or for a reply that starts a fresh session.
 
 ## Usage limits
 
@@ -80,6 +84,7 @@ python3 verification/unread/check.py
 python3 verification/stop-run/check.py
 python3 verification/questions/check.py
 python3 verification/queued/check.py
+python3 verification/queue-controls/check.py
 python3 verification/usage-limits/strip.py
 ```
 
