@@ -1,0 +1,18 @@
+/* Proposed plan: the page reuses the agent question layout in questions.css. Violet matches T3's "Plan Ready". */
+.plan-rail-head .label,.plan-kicker { color:var(--violet); }
+.plan-queue { flex:0 1 auto; }
+.plan-entry { border-color:color-mix(in srgb,var(--violet) 55%,var(--line)); }
+.plan-preview { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; font-family:inherit; }
+.plan-hint,.plan-note { color:var(--sub); font-size:max(12px,.74rem); line-height:1.3; padding:.1rem .3rem; }
+
+.plan-outline { display:flex; flex-direction:column; gap:.22rem; flex:1; min-height:0; }
+.plan-outline-entry { flex:none; min-height:44px; padding:.28rem .5rem; text-align:left; font-size:.84rem; line-height:1.2; color:var(--fg); }
+.plan-outline-entry span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+.plan-outline-entry.minor { padding-left:1.1rem; color:var(--sub); font-weight:500; }
+.plan-rail .question-context { flex:none; }
+
+.plan-body { display:block; padding:.5rem .75rem; }
+.plan-markdown { font-size:.98rem; line-height:1.42; overflow-wrap:anywhere; }
+.plan-markdown > :first-child { margin-top:0; }
+
+.question-actions .plan-implement { background:var(--violet); border-color:var(--violet); }
