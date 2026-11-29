@@ -1,6 +1,6 @@
 # T3 Edge Panel
 
-Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. Full workspace opens that environment’s T3 web client inside the EDGE panel.
+Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate reply, then Stop & review. Edit with the touchscreen keyboard and tap Send reply. A busy thread offers Queue reply. To end the current run, tap **Stop agent** beside Type reply, then **Stop agent** again in the confirmation. The panel stops only the run you confirmed. Queued replies stay held until you resume the thread in Full workspace. Subagents are read-only here; stop them in Full workspace. Full workspace opens that environment’s T3 web client inside the EDGE panel.
 
 ## Usage limits
 
@@ -27,6 +27,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
 node --test backend/tests/{activity,creation,regression,unread,usage-limits}.mjs
+node --test backend/tests/{activity,creation,interrupt,regression,usage-limits}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -58,6 +59,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
 Run `node --test backend/tests/{activity,creation,regression,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,creation,interrupt,regression,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -69,6 +71,7 @@ python3 verification/new-thread/council.py
 python3 verification/reopen/lifecycle.py
 python3 verification/reopen/history.py
 python3 verification/unread/check.py
+python3 verification/stop-run/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

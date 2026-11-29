@@ -7,6 +7,7 @@ import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
 import { detail, rawToolDetail, threadRow, unseenCompletion } from "./model.mjs";
 import { makeCreationOperations } from "./creation.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
+import { makeInterrupt } from "./interrupt.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -689,6 +690,7 @@ function visit(a) {
       ? a.openId : randomUUID();
   return { status: evaluateVisit(viewing) };
 }
+const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -749,6 +751,8 @@ async function operation(op, a) {
       return approve(a);
     case "visit":
       return visit(a);
+    case "interrupt":
+      return interrupt(a);
     case "workspace": {
       const e = scoped(a);
       await connect(e);
