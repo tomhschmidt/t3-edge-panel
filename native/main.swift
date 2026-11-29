@@ -172,8 +172,17 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         ui?.isHidden = true
         space.reload()
     }
+    // Operations the page may ask the connector for. Voice runs from SpeechInput, not the page.
+    // backend/tests/native-allowlist.mjs keeps this in step with backend.mjs and the UI.
+    private static let pageOperations: Set<String> = [
+        "snapshot","thread","toolDetail","send","approval","pair","workspace","projectIcon",
+        "creationOptions","launchThread","commandOutput.start","commandOutput.stop",
+        "interrupt","visit","answerQuestion","dismissQuestion","implementPlan",
+        "queued.cancel","queued.edit","queued.resume","queued.sendNow",
+        "triage.settle","triage.unsettle","triage.snooze","triage.unsnooze",
+    ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
-        guard ["snapshot","thread","toolDetail","send","approval","pair","workspace","projectIcon","creationOptions","launchThread","commandOutput.start","commandOutput.stop"].contains(method) else {
+        guard Host.pageOperations.contains(method) else {
             done(.failure(PanelError("Unknown T3 operation."))); return
         }
         backend.call(method, args) { [weak self] result in
