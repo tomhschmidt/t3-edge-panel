@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { pendingQuestions } from "./questions.mjs";
+import { proposedPlan } from "./proposed-plan.mjs";
 import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
@@ -41,8 +42,11 @@ export function threadRow(t, env, projects) {
   const projectTitle =
     project?.title ||
     (cached?.projectId === t.projectId ? cached.project : null);
+  // A proposed plan needs input only while the thread is still in plan mode
+  // (client-runtime state/threadInbox.ts:238); active plans outlive replies that left plan mode.
   const state =
-    t.pendingRuntimeRequest || t.hasActionableProposedPlan
+    t.pendingRuntimeRequest ||
+    (t.hasActionableProposedPlan && (t.interactionMode ?? "plan") === "plan")
       ? "needs_input"
       : t.blockedOnThreadWait ||
           t.status === "waiting" ||
@@ -255,6 +259,7 @@ export function detail(snapshot) {
     messages,
     approvals,
     questions: pendingQuestions(p),
+    proposedPlan: proposedPlan(p),
     canSteer: Boolean(
       activeRun && session?.capabilities?.turns?.supportsActiveSteering,
     ),

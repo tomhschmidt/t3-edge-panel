@@ -402,7 +402,7 @@ async function refresh() {
     )
       render();
     const t = current();
-    if (t && ["live", "review", "question"].includes(state.page) && !state.busy)
+    if (t && ["live", "review", "question", "plan"].includes(state.page) && !state.busy)
       refreshDetail(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
@@ -478,11 +478,12 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.error, d.activeRunId]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.error, old?.activeRunId])
+      JSON.stringify([d.messages, d.approvals, d.questions, d.proposedPlan, d.queued, d.error, d.activeRunId]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.proposedPlan, old?.queued, old?.error, old?.activeRunId])
     )
       render();
     if (k === state.selected && state.page === "question") Questions.sync();
+    if (k === state.selected && state.page === "plan") ProposedPlan.sync();
     if (
       k === state.selected &&
       state.page === "review" &&
@@ -950,7 +951,9 @@ function live(conversation) {
   const d = state.histories.get(key(t));
   const requests = pendingApprovals(t);
   const questions = Questions.pending(t);
-  const waiting = requests.length || questions.length;
+  // A proposed plan waits behind approvals and questions, as in T3's thread status.
+  const plan = requests.length || questions.length ? null : ProposedPlan.pending(t);
+  const waiting = requests.length || questions.length || plan;
   const conv = conversation || section("cell conversation", titleCard(t));
   if (conversation) conv.firstElementChild.replaceWith(titleCard(t));
   const timeline = conv.querySelector("#history") || el("div", "inset stream scroll");
@@ -966,6 +969,7 @@ function live(conversation) {
   const a = section("cell actions");
   if (waiting) a.classList.add("approval-rail");
   if (questions.length) a.append(...Questions.rail(t, questions));
+  if (plan) a.append(...ProposedPlan.rail(t, plan));
   if (requests.length) {
     const count = el("span", "approval-count", String(requests.length));
     a.append(line("approval-rail-head", label("Pending approvals"), count));
@@ -979,7 +983,7 @@ function live(conversation) {
       queue.append(button);
     }
     a.append(queue);
-  } else if (!questions.length) a.append(label("Reply"));
+  } else if (!questions.length && !plan) a.append(label("Reply"));
   if (!waiting && t.readOnly) {
     a.append(
       act(
@@ -1949,6 +1953,9 @@ function render() {
       break;
     case "question":
       Questions.render();
+      break;
+    case "plan":
+      ProposedPlan.render();
       break;
     case "setup":
       setup();
