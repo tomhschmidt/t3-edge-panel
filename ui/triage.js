@@ -179,7 +179,14 @@ const PanelTriage = (() => {
       fn?.();
     };
     const title = "“" + (t.title || "Untitled thread") + "”";
-    const note = s === "settled"
+    // A snooze set by usage-limit recovery wakes through recovery, as T3's thread screens do
+    // (apps/web/src/components/chat/useThreadLifecycle.tsx:286-308), so a later Resume at reset
+    // doesn't snooze the thread again.
+    const owned = s === "snoozed" && PanelLimitRecovery.ownsSnooze(t);
+    const note = owned
+      ? title + " wakes when its usage limit resets, " + new Date(t.snoozedUntil).toLocaleString(undefined, {weekday: "short", hour: "numeric", minute: "2-digit"}) +
+        ". A request or failure wakes it sooner."
+      : s === "settled"
       ? title + " is under Settled in All threads. A new message un-settles it."
       : s === "snoozed"
         ? title + (Date.parse(t.snoozedUntil) >= Date.parse(INDEFINITE) ? " stays snoozed until you wake it."
@@ -193,7 +200,9 @@ const PanelTriage = (() => {
     if (s === "settled") {
       foot = line("modal-foot", cancel, btn("Un-settle thread", guarded(() => dispatch(t, "unsettle")), "pill primary", "settle"));
     } else if (s === "snoozed") {
-      foot = line("modal-foot", cancel, settle, btn("Wake thread", guarded(() => dispatch(t, "unsnooze")), "pill primary", "snooze"));
+      foot = line("modal-foot", cancel, settle, btn("Wake thread", guarded(() => owned
+        ? PanelLimitRecovery.wake(t).then(error => notification(error || "Thread woken.", 5000, key(t)))
+        : dispatch(t, "unsnooze")), "pill primary", "snooze"));
     } else {
       const blocked = t.snoozeBlocked ||
         (state.threads.some(c => c.readOnly && c.environmentId === t.environmentId && c.parentThreadId === t.id && c.state === "needs_input")

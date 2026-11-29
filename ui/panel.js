@@ -1087,6 +1087,7 @@ function live(conversation) {
     conv.append(timeline, jump);
   }
   updateTimeline(timeline, t, d);
+  PanelLimitRecovery.place(conv, t);
   const a = section("cell actions");
   if (waiting) a.classList.add("approval-rail");
   if (questions.length) a.append(...Questions.rail(t, questions));

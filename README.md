@@ -31,6 +31,11 @@ A snoozed thread returns at its wake time. It returns sooner if it asks for appr
 When a subagent asks for approval, its parent thread shows **Needs input**, and the request appears under **Pending approvals** in the parent, marked **Approval from** and the subagent’s name. Allow or deny it there, or in the subagent’s own view. Either way the decision goes to the subagent, as in T3. Subagents that run inside the provider, such as Claude’s Task agents, ask on their parent’s own thread. A subagent’s view stays read-only otherwise.
 
 A running subagent shows **Stop agent** beside its title. Tap it, then **Stop** in the confirmation. Only that agent stops; its parent keeps working. A workflow shows **Stop workflow**, which stops every running agent in it. Stop appears only for agents T3 can stop on their own.
+## Usage limit stops and run errors
+
+When a run stops on a provider usage limit, the thread shows **Limited** in the list, and a card under the conversation says when the limit resets. **Resume at reset** has T3 continue the run once the limit resets; **Cancel auto-resume** undoes it. Once the reset has passed, the button reads **Resume now**. **Snooze until reset** moves the thread to Snoozed until then. **Wake now** on the card, or **Wake thread** under Settle, brings it back and keeps auto-resume as it was. T3 won't change recovery for a settled thread or while a request is pending. For a ChatGPT plan limit, the card also offers **Manage usage**, or **Copy request for admin** for a workspace limit. Subagents show the card without these actions.
+
+When a run fails for another reason, the list shows **Failed** until you open the thread, and a one-line notice under the conversation gives T3's error. Tap **Show full error** to read all of it, or the close button to hide it until the panel closes.
 
 ## Start a thread
 
@@ -48,7 +53,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagent-controls,subagents,triage,unread,usage-limits}.mjs
+node --test backend/tests/{activity,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,triage,unread,usage-limits}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -87,7 +92,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,command-output,creation,interrupt,native-allowlist,plan,proposed-plan,queued,questions,regression,subagent-controls,subagents,triage,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,triage,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -108,6 +113,7 @@ python3 verification/queue-controls/check.py
 python3 verification/usage-limits/strip.py
 python3 verification/liveness/check.py
 python3 verification/settle/check.py
+python3 verification/limit-recovery/check.py
 python3 verification/command-output/check.py
 python3 verification/subagents/check.py
 python3 verification/subagent-controls/check.py
