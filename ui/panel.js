@@ -44,6 +44,8 @@ const paths = {
   attention: "M12 3 2 21h20zM12 9v5m0 2v1",
   latest: "M12 4v15m-6-6 6 6 6-6",
   agents: "M4 4v11q0 3 3 3h4M4 8h6m4-3h6v6h-6zM14 15h6v6h-6z",
+  chevronRight: "m9 6 6 6-6 6",
+  chevronDown: "m6 9 6 6 6-6",
   mic: "M8 12V6a4 4 0 1 1 8 0v6a4 4 0 0 1-8 0Zm-3-2v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8",
   keyboard:
     "M1 5h22v15H1z M4 9h1m3 0h1m3 0h1m3 0h1m3 0h.1M4 12h1m3 0h1m3 0h1m3 0h1m3 0h.1M7 16h10",
@@ -158,6 +160,7 @@ function stateLabel(s) {
       needs_input: "Needs input",
       offline: "Offline",
       idle: "Idle",
+      finished: "Finished",
       stopped: "Stopped",
     }[s] || "Unknown"
   );
@@ -343,6 +346,7 @@ function setTarget(t) {
     if (ancestors.has(id)) break;
     ancestors.add(id);
     state.expandedFamilies.add(id);
+    if (ancestor.state === "finished") state.expandedFamilies.add(previousKey(id));
     ancestor = state.threads.find(node => key(node) === id);
   }
   state.undo = [];
@@ -657,20 +661,34 @@ function listRail() {
   list.dataset.view = JSON.stringify([state.tab, state.filter, state.host, state.project]);
   const visible = visibleThreads();
   const grouped = state.tab === "all" && !state.filter.trim();
-  const rows = grouped ? threadFamilies(visible, state.expandedFamilies) : visible.map(thread => ({thread, depth:0}));
+  const rows = grouped ? threadFamilies(visible, state.expandedFamilies, state.selected) : visible.map(thread => ({thread, depth:0}));
+  const flip = id => () => {
+    if (!state.expandedFamilies.delete(id)) state.expandedFamilies.add(id);
+    render();
+  };
   for (const row of rows) {
+    if (row.previousOf) {
+      // Finished subagents stay one tap away, collapsed like T3's "Previous agents".
+      const previous = btn(row.count + " finished", flip(row.key), "previous-agents", row.expanded ? "chevronDown" : "chevronRight");
+      previous.setAttribute("aria-expanded", String(row.expanded));
+      previous.setAttribute("aria-label", (row.expanded ? "Hide " : "Show ") + row.count + " finished subagents for " + row.previousOf.title);
+      previous.title = previous.getAttribute("aria-label");
+      const item = line("thread-item previous-item", previous);
+      item.style.setProperty("--depth", Math.min(row.depth, 2));
+      list.append(item);
+      continue;
+    }
     const item = line("thread-item", threadButton(row.thread, row.depth));
     if (row.depth) item.style.setProperty("--depth", Math.min(row.depth, 2));
-    if (row.children) {
-      const toggle = btn(String(row.children), () => {
-        const id = key(row.thread);
-        if (!state.expandedFamilies.delete(id)) state.expandedFamilies.add(id);
-        render();
-      }, "agent-toggle", "agents");
+    if (row.children || row.previous) {
+      // The count covers active subagents; a family with only finished ones shows the bare glyph.
+      const toggle = btn(row.children ? String(row.children) : "", flip(key(row.thread)),
+        "agent-toggle" + (row.children ? "" : " finished-only"), "agents");
       toggle.setAttribute("aria-expanded", String(row.expanded));
       if (row.working) liveSync(toggle).classList.add("agents-live");
-      toggle.setAttribute("aria-label", (row.expanded ? "Hide " : "Show ") + row.children + " subagents for " + row.thread.title +
-        (row.working ? " (" + row.working + " working)" : ""));
+      toggle.setAttribute("aria-label", (row.expanded ? "Hide " : "Show ") + (row.children
+        ? row.children + " subagents for " + row.thread.title + (row.working ? " (" + row.working + " working)" : "")
+        : "subagents for " + row.thread.title + " (" + row.previous + " finished)"));
       toggle.title = toggle.getAttribute("aria-label");
       item.append(toggle);
     }

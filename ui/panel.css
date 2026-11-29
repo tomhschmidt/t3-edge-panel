@@ -697,6 +697,13 @@ p {
 .agent-toggle { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .12rem; min-width: max(42px,1.45rem); padding: .08rem; font-size: .66rem; }
 .agent-toggle svg { height: .75rem; width: .75rem; }
 .agent-toggle[aria-expanded=true] { color: var(--blue); background: var(--raised); }
+/* Finished subagents: no count on the parent, a quiet collapsed group under it. */
+.agent-toggle.finished-only { color: var(--sub); }
+.agent-toggle.finished-only > span:empty { display: none; }
+.previous-agents { flex: 1; min-width: 0; min-height: 2.2rem; display: flex; align-items: center; gap: .3rem;
+  padding: .2rem .55rem; font-size: .7rem; color: var(--sub); justify-content: flex-start; }
+.previous-agents svg { height: .8rem; width: .8rem; flex: none; }
+.previous-agents[aria-expanded=true] { color: var(--blue); }
 .filters .tab { white-space: nowrap; font-size: .82rem; min-height: 2.1rem; padding: .28rem .43rem; }
 .filters .icon-only { width: 1.85rem; min-height: 2.1rem; }
 .conversation { position: relative; min-height: 0; }

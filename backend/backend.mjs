@@ -184,6 +184,13 @@ async function refreshShell(e) {
   });
   return e.refresh;
 }
+// A subagent's state reads its parent's shell (model.mjs subagentActive), so a parent's update
+// re-derives its children's rows.
+function refreshChildren(e, parentId) {
+  for (const [id, t] of e.shell)
+    if (t.lineage?.parentThreadId === parentId && t.lineage.relationshipToParent === "subagent")
+      e.rows.set(id, threadRow(t, e, e.projects));
+}
 function onShell(e, ev) {
   if (ev.kind === "synchronized") return;
   if (ev.kind === "snapshot-required") {
@@ -207,14 +214,17 @@ function onShell(e, ev) {
     if (ev.location === "active" && !t.archivedAt && !t.deletedAt) {
       e.shell.set(t.id, t);
       e.rows.set(t.id, threadRow(t, e, e.projects));
+      refreshChildren(e, t.id);
       if (viewing?.env === e && viewing.threadId === t.id) evaluateVisit(viewing);
     } else {
       e.shell.delete(t.id);
       e.rows.delete(t.id);
+      refreshChildren(e, t.id);
     }
   } else if (ev.kind === "thread.removed" && ev.location === "active") {
     e.shell.delete(ev.threadId);
     e.rows.delete(ev.threadId);
+    refreshChildren(e, ev.threadId);
   } else if (ev.kind === "project.updated") {
     e.favicons.delete(ev.project.id);
     e.projects.set(ev.project.id, ev.project);
