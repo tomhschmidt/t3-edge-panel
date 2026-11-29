@@ -31,17 +31,40 @@ cp "$source_dir"/backend/{backend,model,rpc,panel-host,speech,identity,creation,
 ditto "$source_dir/ui" "$resources/ui"
 cp "$source_dir/licenses/T3.txt" "$resources/licenses/T3.txt"
 cp "$node_license" "$resources/licenses/Node.txt"
-# A stable certificate keeps the designated requirement the same across rebuilds, so macOS
-# keeps the panel's microphone permission and Keychain access. Ad hoc signatures change each build.
-identity="${PANEL_SIGN_IDENTITY:-T3 Edge Panel Local Signing}"
-leaf="$(security find-certificate -c "$identity" -Z 2>/dev/null | awk '/SHA-1 hash:/ { print $3; exit }' || true)"
+# The panel keeps its microphone permission across rebuilds when it is signed with the same certificate:
+# an Apple Development certificate (free with an Apple ID in Xcode → Settings → Accounts) or the local one
+# from tools/create-signing-identity.sh. Saved sessions are read by Contents/Helpers/T3PanelSessions, whose
+# code native/build.sh reuses, so its Keychain access lasts with either certificate. An Apple team keeps it
+# even when the helper changes. Set PANEL_SIGN_IDENTITY to choose a certificate by name.
+identity="${PANEL_SIGN_IDENTITY:-}"
+leaf=""
+if [[ -z "$identity" ]]; then
+  # The first valid Apple Development identity, by hash, so an expired one with the same name is skipped.
+  apple="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/"Apple Development: / { split($1, f, " "); print f[2] "|" $2; exit }' || true)"
+  if [[ -n "$apple" ]]; then leaf="${apple%%|*}"; identity="${apple#*|}"; fi
+fi
+identity="${identity:-T3 Edge Panel Local Signing}"
+[[ -n "$leaf" ]] || leaf="$(security find-certificate -c "$identity" -Z 2>/dev/null | awk '/SHA-1 hash:/ { print $3; exit }' || true)"
+helper="$bundle/Contents/Helpers/T3PanelSessions"
+sign() { # identifier, code, then further codesign options
+  codesign --force --sign "${leaf:--}" --identifier "$1" --timestamp=none "${@:3}" "$2"
+}
 if [[ -n "$leaf" ]]; then
-  codesign --force --sign "$identity" --identifier local.t3panel.app \
-    --entitlements "$source_dir/native/entitlements.plist" \
-    -r="designated => identifier \"local.t3panel.app\" and certificate leaf = H\"$leaf\"" "$bundle"
+  sign local.t3panel.sessions "$helper"
+  team="$(codesign -dv "$helper" 2>&1 | awk -F= '/^TeamIdentifier=/ { print $2 }')"
+  if [[ "$team" =~ ^[A-Z0-9]{10}$ ]]; then
+    # Any Apple Development certificate of this team satisfies the requirement, so renewals keep access.
+    signer="anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.1] and certificate leaf[subject.OU] = \"$team\""
+  else
+    signer="certificate leaf = H\"$leaf\""
+  fi
+  sign local.t3panel.sessions "$helper" -r="designated => identifier \"local.t3panel.sessions\" and $signer"
+  sign local.t3panel.app "$bundle" --entitlements "$source_dir/native/entitlements.plist" \
+    -r="designated => identifier \"local.t3panel.app\" and $signer"
 else
-  echo "Signing ad hoc: macOS will ask for microphone and Keychain access again after each rebuild." >&2
-  echo "Run tools/create-signing-identity.sh once to keep those permissions." >&2
-  codesign --force --sign - --identifier local.t3panel.app --entitlements "$source_dir/native/entitlements.plist" "$bundle"
+  echo "Signing ad hoc: macOS will ask for microphone access again after each rebuild." >&2
+  echo "Run tools/create-signing-identity.sh once, or add an Apple Development certificate, to keep it." >&2
+  sign local.t3panel.sessions "$helper"
+  sign local.t3panel.app "$bundle" --entitlements "$source_dir/native/entitlements.plist"
 fi
 codesign --verify --deep --strict "$bundle"

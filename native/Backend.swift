@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 struct PanelError: LocalizedError {
     let message: String
@@ -7,44 +6,32 @@ struct PanelError: LocalizedError {
     var errorDescription: String? { message }
 }
 
+// Saved sessions are kept in the login Keychain by Contents/Helpers/T3PanelSessions (native/sessions/main.swift),
+// whose code stays the same across panel rebuilds, so the Keychain access the user allows it lasts.
 private func credentialReply(to input: Fields) -> Fields? {
     guard let id = input["id"], let action = input["action"] as? String,
           let key = input["key"] as? String, !key.isEmpty && key.utf8.count <= 1024 else { return nil }
     var response: Fields = ["credentialResult": id, "value": NSNull()]
-    let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "local.t3panel.app.sessions",
-        kSecAttrAccount as String: key
-    ]
-    var status: OSStatus
-    switch action {
-    case "get":
-        var attributes = query
-        attributes[kSecMatchLimit as String] = kSecMatchLimitOne
-        attributes[kSecReturnData as String] = true
-        var value: CFTypeRef?
-        status = SecItemCopyMatching(attributes as CFDictionary, &value)
-        if let data = value as? Data, let text = String(data: data, encoding: .utf8) { response["value"] = text }
-        if status == errSecItemNotFound { status = errSecSuccess }
-    case "set":
-        guard let value = input["value"] as? String else { response["error"] = "Missing credential."; return response }
-        let data = Data(value.utf8)
-        status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if status == errSecItemNotFound {
-            var item = query
-            item[kSecValueData as String] = data
-            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            status = SecItemAdd(item as CFDictionary, nil)
+    var request: Fields = ["action": action, "key": key]
+    if let value = input["value"] as? String { request["value"] = value }
+    let helper = Process(), requests = Pipe(), replies = Pipe()
+    helper.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/T3PanelSessions")
+    helper.standardInput = requests
+    helper.standardOutput = replies
+    helper.standardError = FileHandle.nullDevice
+    do {
+        try helper.run()
+        try requests.fileHandleForWriting.write(contentsOf: JSONSerialization.data(withJSONObject: request))
+        try requests.fileHandleForWriting.close()
+        let data = replies.fileHandleForReading.readDataToEndOfFile()
+        helper.waitUntilExit()
+        guard let reply = (try? JSONSerialization.jsonObject(with: data)) as? Fields else {
+            throw PanelError("The panel's Keychain helper did not reply.")
         }
-    case "delete":
-        status = SecItemDelete(query as CFDictionary)
-        if status == errSecItemNotFound { status = errSecSuccess }
-    default:
-        response["error"] = "Unsupported credential operation."
-        return response
-    }
-    if status != errSecSuccess {
-        response["error"] = SecCopyErrorMessageString(status, nil) as String? ?? "Keychain error \(status)"
+        if let value = reply["value"] as? String { response["value"] = value }
+        if let error = reply["error"] as? String { response["error"] = error }
+    } catch {
+        response["error"] = error.localizedDescription
     }
     return response
 }
