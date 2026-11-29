@@ -120,6 +120,14 @@ final class Backend {
             return
         }
         if message["event"] as? String == "voice.partial" { onVoicePartial(message); return }
+        if message["event"] as? String == "commandOutput" {
+            // Live output of an expanded command row (backend/command-output.mjs), shown only while visible.
+            var event = message
+            event["event"] = nil
+            event["type"] = "commandOutput"
+            onChange(event)
+            return
+        }
         if message["event"] as? String == "changed" {
             var event: Fields = ["type": "changed"]
             if let id = message["environmentId"] as? String { event["environmentId"] = id }

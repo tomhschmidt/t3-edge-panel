@@ -36,7 +36,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,unread,usage-limits}.mjs
+node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,unread,usage-limits,command-output}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -57,7 +57,7 @@ Swipe the list or conversation with one finger to scroll. Swipe wide code blocks
 
 Small animations show live work: a pulsing dot on **Running**, an orbiting ring on a parent’s subagent count while its subagents work, a turning ring with T3’s background-work summary (for example, “Running a command”), three dots after the conversation while the agent works without streaming text, and a caret on streaming replies. With Reduce Motion on, these cues stay visible but don’t move.
 
-A green dot and **Done** mark a thread whose latest run finished after you last viewed it, in any T3 client. Opening a thread marks it read in T3, and new activity on the open thread is marked read as it arrives. Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output.
+A green dot and **Done** mark a thread whose latest run finished after you last viewed it, in any T3 client. Opening a thread marks it read in T3, and new activity on the open thread is marked read as it arrives. Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output. Opening a running command streams its output live, following the end until you scroll up within it; colours and progress-line rewrites appear as in a terminal. File changes show their added and removed line counts.
 
 When an agent asks you questions, they appear under **Agent questions** beside the conversation. Tap one to answer. Choose one option, or several where the question allows it. **Keyboard** types your own answer when the agent accepts one. A single choice moves to the next question. Check **Review**, then tap **Send answers**. Questions the agent can answer later also offer **Dismiss question**. Questions with content the panel can’t show faithfully, such as hidden control characters, open in Full workspace instead.
 
@@ -75,7 +75,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,unread,usage-limits,command-output}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -95,6 +95,7 @@ python3 verification/plan/check.py
 python3 verification/queue-controls/check.py
 python3 verification/usage-limits/strip.py
 python3 verification/liveness/check.py
+python3 verification/command-output/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

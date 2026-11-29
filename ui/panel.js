@@ -384,6 +384,7 @@ function syncDashboardVisibility() {
     lastAwake = awake;
   }
   if (!awake) {
+    PanelCommandOutput.stopAll();
     clearTimeout(refreshTimer);
     refreshTimer = 0;
     pendingSnapshot = false;
@@ -392,6 +393,7 @@ function syncDashboardVisibility() {
     return;
   }
   if (pendingDragRender || pendingReviewRefresh) window.dispatchEvent(new Event("panel-drag-ended"));
+  PanelCommandOutput.sync(state.page === "live" ? current() : null, true);
   scheduleRefresh();
 }
 let snapshotGeneration = null;
@@ -900,6 +902,17 @@ function loadToolOutput(t, m) {
   return entry.promise;
 }
 
+// T3 shows a file change's line counts as +additions -deletions (V2ItemInspector.tsx:348-352).
+const diffCount = new Intl.NumberFormat();
+function toolLineCounts(m) {
+  if (m.kind !== "file_change" || !Number.isInteger(m.additions) || !Number.isInteger(m.deletions)) return null;
+  const counts = line("tool-diffstat", el("span", "diff-add", "+" + diffCount.format(m.additions)),
+    el("span", "diff-del", "\u2212" + diffCount.format(m.deletions)));
+  counts.setAttribute("role", "group");
+  counts.setAttribute("aria-label", m.additions + " additions, " + m.deletions + " deletions");
+  for (const part of counts.children) part.setAttribute("aria-hidden", "true");
+  return counts;
+}
 function toolActivity(t, m) {
   const details = el("details", "tool-activity");
   const summary = el("summary", "tool-summary");
@@ -910,10 +923,14 @@ function toolActivity(t, m) {
   const title = m.title || legacyText.split("\n")[0] || "Tool activity";
   const head = line("tool-head", el("strong", "tool-title", title));
   const meta = line("tool-meta");
+  const lineCounts = toolLineCounts(m);
+  if (lineCounts) meta.append(lineCounts);
   if (status) {
     const outcome = el("span", "tool-status tool-" + status, labels[status]);
     if (["completed", "succeeded", "failed"].includes(status))
       outcome.prepend(icon(status === "failed" ? "no" : "ok"));
+    // A running tool shares the thread's running ripple (liveness.css).
+    if (status === "running") liveSync(outcome).prepend(el("i", "tool-live-dot"));
     meta.append(outcome);
   } else if (m.status) {
     meta.append(el("span", "tool-status", String(m.status)));
@@ -928,8 +945,10 @@ function toolActivity(t, m) {
   head.append(meta);
   summary.append(head);
   if (m.summary && m.summary !== title) summary.append(el("span", "tool-excerpt", m.summary));
-  let text = m.loadDetail ? null : (m.text ?? title);
+  const inline = m.loadDetail ? null : (m.text ?? title);
+  let text = inline;
   let loading = false;
+  const command = m.kind === "command_execution";
   const raw = el("pre", "code tool-raw", text ?? "");
   const statusLine = el("span", "tool-load-status");
   statusLine.setAttribute("role", "status");
@@ -952,7 +971,8 @@ function toolActivity(t, m) {
       const result = await loadToolOutput(t, m);
       if (!details.isConnected || state.selected !== key(t)) return;
       text = result;
-      raw.textContent = result;
+      if (command) PanelCommandOutput.showStatic(raw, result);
+      else raw.textContent = result;
       loadingControls.hidden = true;
       raw.hidden = copy.hidden = false;
     } catch (error) {
@@ -960,7 +980,22 @@ function toolActivity(t, m) {
       retry.hidden = false;
     } finally { loading = false; }
   }
-  if (m.loadDetail) details.addEventListener("toggle", load);
+  if (command && PanelCommandOutput.live(m)) {
+    // Stream a running command's output while its row is open (command-output.js).
+    const view = details.commandOutputView = {thread:t, message:m, details, raw, copy, statusLine, loadingControls, retry,
+      setText: (value) => { text = value; },
+      fallback() {
+        text = inline;
+        if (inline === null) return load();
+        raw.textContent = inline;
+        raw.hidden = copy.hidden = false;
+        loadingControls.hidden = true;
+      }};
+    details.addEventListener("toggle", () => {
+      if (details.open) PanelCommandOutput.open(t, m, view);
+      else PanelCommandOutput.close(view);
+    });
+  } else if (m.loadDetail) details.addEventListener("toggle", load);
   details.append(summary, raw, copy, loadingControls);
   return details;
 }
@@ -2038,6 +2073,7 @@ function render() {
   }
   const newHistory = document.getElementById("history");
   if (newHistory?.restorePosition) restoreReading(newHistory, state.selected);
+  PanelCommandOutput.sync(state.page === "live" ? current() : null, dashboardAwake());
   PanelUnread.sync();
 }
 window.addEventListener("panel-native", (event) => {
