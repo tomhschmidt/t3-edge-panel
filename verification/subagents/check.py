@@ -51,7 +51,9 @@ with sync_playwright() as p:
         family = toggle("Show 3 subagents for Review client feature gaps (3 working)")
         assert family.inner_text().strip() == "3"
         assert "agents-live" in family.get_attribute("class")
-        # A family with only finished subagents shows the glyph without a count.
+        # A family with only finished subagents shows the glyph without a count. Its parent is
+        # settled, so it sits on the collapsed Settled shelf (settle/snooze, T3 Sidebar.tsx:542-547).
+        pg.locator('[data-shelf="settled"]').click()
         done_family = toggle("Show subagents for Portable workout logging (1 finished)")
         assert done_family.inner_text().strip() == "" and "finished-only" in done_family.get_attribute("class")
         # A finished subagent whose parent is gone is not listed on its own; subagents stay nested.
