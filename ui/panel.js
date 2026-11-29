@@ -312,6 +312,7 @@ function selectThread(t) {
   pendingThread = "";
   state.restoreMessage = "";
   rememberedThread = key(t);
+  PanelUnread.open(t);
   setTarget(t);
   persistNavigation();
   state.page = "live";
@@ -345,6 +346,7 @@ function syncDashboardVisibility() {
     refreshTimer = 0;
     pendingSnapshot = false;
     window.resetPanelPointer?.();
+    PanelUnread.sync();
     return;
   }
   if (pendingDragRender || pendingReviewRefresh) window.dispatchEvent(new Event("panel-drag-ended"));
@@ -1955,6 +1957,7 @@ function render() {
   }
   const newHistory = document.getElementById("history");
   if (newHistory?.restorePosition) restoreReading(newHistory, state.selected);
+  PanelUnread.sync();
 }
 window.addEventListener("panel-native", (event) => {
   const d = event.detail || {};

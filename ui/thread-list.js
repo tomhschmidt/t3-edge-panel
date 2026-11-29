@@ -49,7 +49,10 @@ function threadButton(t, depth) {
   if (hasDraft(t)) project.append(el("span", "draft-indicator", "Draft"));
   project.append(el("span", "row-origin", env(t)?.name || t.environmentId));
   const model = line("row-model", T3Identity.modelIcon(t), el("span", "", t.modelLabel || t.providerLabel || "Model unknown"));
-  const meta = line("row-metadata", model, statusChip(t));
+  const unread = PanelUnread.isUnread(t);
+  // T3 labels a ready thread with an unseen completed run as Done.
+  const meta = line("row-metadata", model, unread ? line("state done", dot(), el("span", "", "Done")) : statusChip(t));
+  if (unread) b.classList.add("unread");
   if (state.tab === "attention" && t.updatedAt) {
     const minutes = Math.floor((Date.now() - Date.parse(t.updatedAt)) / 60000);
     if (Number.isFinite(minutes) && minutes >= 0) {
@@ -58,7 +61,7 @@ function threadButton(t, depth) {
     }
   }
   b.append(project, name, meta);
-  b.title = [t.title, t.project, env(t)?.name, t.modelLabel].filter(Boolean).join(" · ");
+  b.title = [unread && "Unread", t.title, t.project, env(t)?.name, t.modelLabel].filter(Boolean).join(" · ");
   b.onclick = () => {
     selectThread(t);
     if (state.tab === "drafts") openReview(t);

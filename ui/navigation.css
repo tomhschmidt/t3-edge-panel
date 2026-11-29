@@ -62,3 +62,6 @@
 .rail-head .rail-new { display:inline-flex; gap:.16rem; align-items:center; justify-content:center; min-height:max(44px,1.55rem); padding:.12rem .32rem; font-size:.72rem; color:var(--blue); white-space:nowrap; }
 .rail-head .rail-new svg { flex:none; width:.84rem; height:.84rem; }
 @media(max-width:1500px) { .rail-head { gap:3px; } .rail-head .label { font-size:.64rem; } .rail-head .host-status { font-size:.65rem; } }
+/* Unread: a completed run newer than the thread's T3 read watermark. */
+.thread-row.unread .thread-name::before { content:""; display:inline-block; width:.46rem; height:.46rem; margin-right:.34rem; border-radius:50%; background:var(--green); vertical-align:.1em; }
+.thread-row .state.done { color:var(--green); }
