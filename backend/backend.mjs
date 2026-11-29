@@ -4,7 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import readline from "node:readline";
 import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
-import { detail, rawToolDetail, threadRow } from "./model.mjs";
+import { detail, rawToolDetail, threadRow, unseenCompletion } from "./model.mjs";
 import { makeCreationOperations } from "./creation.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
@@ -200,6 +200,7 @@ function onShell(e, ev) {
     if (ev.location === "active" && !t.archivedAt && !t.deletedAt) {
       e.shell.set(t.id, t);
       e.rows.set(t.id, threadRow(t, e, e.projects));
+      if (viewing?.env === e && viewing.threadId === t.id) evaluateVisit(viewing);
     } else {
       e.shell.delete(t.id);
       e.rows.delete(t.id);
@@ -593,6 +594,101 @@ async function approve(a) {
   });
   return { ok: true };
 }
+// Read receipts follow T3 0.1.13's thread visit tracker
+// (packages/client-runtime/src/state/threadVisits.ts): the watermark is the shell's
+// updatedAt, an open is sent once per selection, and later activity on the viewed
+// thread is visited at most every 10 s unless a run completed unseen.
+const VISIT_THROTTLE_MS = Number(process.env.T3_EDGE_VISIT_THROTTLE_MS) || 10_000;
+let viewing = null;
+function visitCommandId(e, threadId, visitedAt, openId) {
+  return "edge-visit-" + createHash("sha256")
+    .update(JSON.stringify([e.id, threadId, visitedAt, openId ?? null]))
+    .digest("hex");
+}
+function acceptVisit(e, threadId, visitedAt) {
+  const t = e.shell.get(threadId);
+  if (!t || (t.lastVisitedAt && Date.parse(t.lastVisitedAt) >= Date.parse(visitedAt))) return;
+  // The shell stream echoes the receipt; apply it now so the row clears without waiting.
+  const next = { ...t, lastVisitedAt: visitedAt };
+  e.shell.set(threadId, next);
+  e.rows.set(threadId, threadRow(next, e, e.projects));
+  changed();
+}
+function evaluateVisit(v) {
+  clearTimeout(v.timer);
+  v.timer = null;
+  if (viewing !== v) return "skipped";
+  // The settled dispatch re-evaluates, carrying any open that arrived meanwhile.
+  if (v.inFlight) return "pending";
+  const { env: e, threadId } = v;
+  const t = e.shell.get(threadId);
+  const sock = e.socket;
+  if (!t || !e.online || sock?.socket.readyState !== 1) return "skipped";
+  // Servers without visit tracking omit lastVisitedAt; T3 keeps a local watermark there instead.
+  if (t.lastVisitedAt === undefined) return "unsupported";
+  const visitedAt = t.updatedAt;
+  const updated = Date.parse(visitedAt);
+  if (Number.isNaN(updated)) return "skipped";
+  const opened = v.openId !== null;
+  const visited = t.lastVisitedAt ? Date.parse(t.lastVisitedAt) : NaN;
+  if (!opened) {
+    if (!Number.isNaN(visited) && visited >= updated) return "current";
+    if (v.sent !== null && Date.parse(v.sent) >= updated) return "current";
+    const elapsed = Date.now() - v.lastAt;
+    if (!unseenCompletion(t) && elapsed < VISIT_THROTTLE_MS) {
+      v.timer = setTimeout(() => evaluateVisit(v), VISIT_THROTTLE_MS - elapsed);
+      v.timer.unref?.();
+      return "scheduled";
+    }
+  }
+  const openId = v.openId;
+  v.openId = null;
+  v.inFlight = true;
+  v.lastAt = Date.now();
+  sock
+    .call("orchestration.dispatchCommand", {
+      type: "thread.visit",
+      // Retrying one watermark (or one open) replays the same receipt instead of a second visit.
+      commandId: visitCommandId(e, threadId, visitedAt, openId),
+      threadId,
+      visitedAt,
+      ...(opened ? { opened: true } : {}),
+    })
+    .then(
+      () => {
+        v.sent = visitedAt;
+        acceptVisit(e, threadId, visitedAt);
+      },
+      () => {
+        // Read state is best effort. Keep the open so it rides on the next visit.
+        if (opened && v.openId === null) v.openId = openId;
+      },
+    )
+    .finally(() => {
+      v.inFlight = false;
+      if (viewing === v && (v.openId !== null || e.shell.get(threadId)?.updatedAt !== visitedAt))
+        evaluateVisit(v);
+    });
+  return "sent";
+}
+// Never awaited by thread selection and never surfaced as an error to the reader.
+function visit(a) {
+  if (a.viewing === false) {
+    if (viewing) clearTimeout(viewing.timer);
+    viewing = null;
+    return { status: "stopped" };
+  }
+  const e = scoped(a);
+  if (!a.threadId) throw new Error("Select a valid thread.");
+  if (viewing?.env !== e || viewing.threadId !== a.threadId) {
+    if (viewing) clearTimeout(viewing.timer);
+    viewing = { env: e, threadId: a.threadId, openId: null, sent: null, lastAt: 0, timer: null, inFlight: false };
+  }
+  if (a.opened === true)
+    viewing.openId = typeof a.openId === "string" && a.openId && a.openId.length <= 128
+      ? a.openId : randomUUID();
+  return { status: evaluateVisit(viewing) };
+}
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -651,6 +747,8 @@ async function operation(op, a) {
       return send(a);
     case "approval":
       return approve(a);
+    case "visit":
+      return visit(a);
     case "workspace": {
       const e = scoped(a);
       await connect(e);

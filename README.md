@@ -26,7 +26,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,creation,regression,usage-limits}.mjs
+node --test backend/tests/{activity,creation,regression,unread,usage-limits}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -45,7 +45,7 @@ Microphone access is requested on the first recording if needed. The panel store
 
 Swipe the list or conversation with one finger to scroll. Swipe wide code blocks and tables sideways. Tap the subagent count beside a parent thread to expand it. Working and search show individual matching agents. While reading older replies, Latest returns to the newest message. Drafts appears when there are unsent replies in open threads. Tap a draft to resume editing. Long conversations open at the newest 48 events. Use Earlier messages and Newer messages to page through the full history, or Latest to return to the end.
 
-Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output.
+A green dot and **Done** mark a thread whose latest run finished after you last viewed it, in any T3 client. Opening a thread marks it read in T3, and new activity on the open thread is marked read as it arrives. Tap **Needs input** to see online threads that need a response. Tap **Projects** to select a project on a particular host. Reopening the panel restores the selected thread and filters. Pending approvals stay alongside the conversation. Open a request to inspect the command and target before deciding. Tap a tool run to see its original output.
 
 Messages use a local Markdown renderer. Copy on a fenced block copies its code to the Mac clipboard. Tapping a web link opens it in the default browser. Project icons and model labels come from each thread’s paired T3 host, with monograms for projects without artwork.
 
@@ -57,7 +57,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,creation,regression,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,creation,regression,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -68,6 +68,7 @@ python3 verification/new-thread/check.py
 python3 verification/new-thread/council.py
 python3 verification/reopen/lifecycle.py
 python3 verification/reopen/history.py
+python3 verification/unread/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

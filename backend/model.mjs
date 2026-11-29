@@ -7,6 +7,26 @@ const inFlight = new Set([
   "waiting",
   "queued",
 ]);
+// T3 0.1.13 rebuilds latestRun from shell fields in presentThreadShell
+// (packages/client-runtime/src/state/models.ts:316) and calls a thread unread when
+// that run completed after the read watermark (apps/web/src/components/Sidebar.logic.ts:783).
+export function unseenCompletion(t) {
+  if (!t.latestRunId) return false;
+  const status = t.status === "idle" ? "completed" : t.status;
+  if (status === "interrupted" || status === "cancelled") return false;
+  const completedAt =
+    t.latestRunCompletedAt === undefined
+      ? ["completed", "interrupted", "failed", "cancelled", "rolled_back"].includes(status)
+        ? t.updatedAt
+        : null
+      : t.latestRunCompletedAt;
+  const completed = Date.parse(completedAt ?? "");
+  if (Number.isNaN(completed)) return false;
+  // Never visited, or a server without visit tracking, is not unread.
+  if (!t.lastVisitedAt) return false;
+  const visited = Date.parse(t.lastVisitedAt);
+  return Number.isNaN(visited) || completed > visited;
+}
 export function threadRow(t, env, projects) {
   const project = projects.get(t.projectId);
   const selected = t.modelSelection ?? {};
@@ -61,6 +81,13 @@ export function threadRow(t, env, projects) {
       model ??
       null,
     activeRunId: t.activeRunId,
+    // T3 shows Done only on a ready row: requests, work in progress and failures take precedence
+    // (SidebarThreadRow.tsx:793-871; mobile thread-list-v2-items.tsx:881).
+    unread:
+      state === "idle" &&
+      t.status !== "failed" &&
+      !(t.pendingGuestMessageCount > 0) &&
+      unseenCompletion(t),
   };
 }
 const optionsDefault = [
