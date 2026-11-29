@@ -17,6 +17,7 @@ const NewThread = (() => {
   let caret = null;
   let storageError = false;
   let completedDraftId = null;
+  let hostProjectPicker = null;
 
   function save() {
     try {
@@ -36,6 +37,16 @@ const NewThread = (() => {
     } catch {}
     return null;
   }
+  function hasDraft(value) {
+    // Older saved drafts did not track deliberate settings changes.
+    return Boolean(value && (value.text || value.touched || value.attempt ||
+      (value.configured && value.touched === undefined)));
+  }
+  function railLabel() {
+    const value = d || load();
+    if (value?.attempt) return "Check launch";
+    return hasDraft(value) ? "Resume draft" : "New thread";
+  }
   function host() { return state.envs.find(e => e.id === d?.environmentId); }
   function connected() { return Boolean(host()?.online && !state.error); }
   function project() { return catalog?.projects.find(p => p.id === d.projectId); }
@@ -53,6 +64,9 @@ const NewThread = (() => {
     const field = document.getElementById("first-message");
     const focused = field && document.activeElement === field;
     const position = field?.scrollTop;
+    const details = document.querySelector(".create-receipt-detail");
+    const expanded = details?.open;
+    const receiptScroll = details?.parentElement.scrollTop;
     const selected = focused && [field.selectionStart, field.selectionEnd];
     render();
     const next = document.getElementById("first-message");
@@ -61,6 +75,13 @@ const NewThread = (() => {
       next.setSelectionRange(...selected);
     }
     if (next && position) next.scrollTop = position;
+    if (expanded) {
+      const currentDetails = document.querySelector(".create-receipt-detail");
+      if (currentDetails) {
+        currentDetails.open = true;
+        currentDetails.parentElement.scrollTop = receiptScroll;
+      }
+    }
   }
   function setText(text, selection) {
     if (!d || locked()) return;
@@ -68,20 +89,27 @@ const NewThread = (() => {
     caret = selection || [text.length,text.length];
     save();
     const start = document.getElementById("start-thread");
-    if (start) start.disabled = !eligible();
+    if (start) {
+      start.disabled = !eligible();
+      const hint = document.getElementById("launch-hint");
+      if (hint) hint.textContent = launchHint();
+      const back = document.querySelector(".create-keep span");
+      if (back) back.textContent = hasDraft(d) ? "Keep draft" : "Back";
+    }
   }
   function freshDraft() {
     const t = current();
     const scope = state.project ? JSON.parse(state.project) : null;
     const id = scope?.[0] || state.host || t?.environmentId ||
       (state.envs.length === 1 ? state.envs[0].id : "");
-    return {id:guid(), text:"", environmentId:id,
+    return {id:guid(), text:"", touched:false, environmentId:id,
       projectId:scope?.[1] || (t?.environmentId === id ? t.projectId : "") || "",
       instanceId:"", model:"", runtimeMode:"", workspace:"local", baseRef:"", options:[]};
   }
   function open() {
     if (state.busy || state.voice) return;
-    d = d || load() || freshDraft();
+    const saved = d || load();
+    d = hasDraft(saved) ? saved : freshDraft();
     catalog = null;
     error = "";
     caret = [d.text.length,d.text.length];
@@ -94,7 +122,7 @@ const NewThread = (() => {
     if (!d || state.page !== "create" || inventory() === hostStates) return;
     hostStates = inventory();
     if (connected()) fetchOptions(!d.configured);
-    else { request++; loading = false; redraw(); }
+    else { request++; loading = false; redraw(); updateHostProjectPicker(); }
   }
   function configureDefaults(defaults) {
     d.instanceId = defaults.instanceId || "";
@@ -145,43 +173,53 @@ const NewThread = (() => {
       catalog = null;
       error = err(e);
     } finally {
-      if (seq === request) { loading = false; redraw(); }
+      if (seq === request) { loading = false; redraw(); updateHostProjectPicker(); }
     }
   }
   function leave() {
     if (sending) return;
-    save();
+    const persisted = save();
     go("live");
+    if (!persisted) notification("Draft kept for this session. Storage is unavailable.");
   }
   function discard() {
     if (locked()) return;
-    modal("Discard new thread draft?", "The first message and destination choices will be removed.", [
-      ["Keep editing"], ["Discard", () => {
+    const bay = dialog("Discard new thread draft?");
+    bay.list.append(el("p","create-discard-note","This removes the first message and its settings from this Mac."));
+    bay.list.append(btn("Keep editing",() => bay.box.close(),"pill"));
+    const remove = btn("Discard",() => {
         try { localStorage.removeItem(storageKey); }
-        catch { notification("Unable to remove the saved draft."); return; }
+        catch {
+          bay.box.close();
+          notification("Storage is unavailable. The draft is still here.");
+          return;
+        }
         request++;
         d = null; catalog = null; loading = false; caret = null;
-        go("live");
-      }],
-    ]);
+        bay.box.close(); go("live");
+    },"pill create-destructive");
+    bay.list.append(remove);
   }
   function changeDestination(environmentId, projectId) {
     if (locked()) return;
     ++request;
     Object.assign(d, {environmentId,projectId,instanceId:"",model:"",options:[],runtimeMode:"",
-      workspace:"local",localExplicit:false,baseRef:"",startFromOrigin:false,configured:false});
+      workspace:"local",localExplicit:false,baseRef:"",startFromOrigin:false,configured:false,touched:true});
     catalog = null; loading = false; error = "";
     save();
-    if (connected()) fetchOptions(true);
-    else redraw();
+    if (connected()) return fetchOptions(true);
+    redraw();
   }
-  function dialog(title) {
+  function dialog(title, parent) {
     const box = el("dialog","project-dialog create-dialog");
     box.setAttribute("aria-label",title);
     const close = btn("Close", () => box.close(), "pill");
     close.autofocus = true;
     const list = line("project-list scroll");
-    box.append(line("project-head", el("h2","",title),close),list);
+    const heading = el("div","create-dialog-title");
+    if (parent) heading.append(el("span","create-context",parent));
+    heading.append(el("h2","",title));
+    box.append(line("project-head",heading,close),list);
     box.addEventListener("close", () => box.remove(), {once:true});
     document.body.append(box);
     box.showModal();
@@ -194,13 +232,14 @@ const NewThread = (() => {
       select();
     }, "create-option");
     if (secondary) button.append(el("small","",secondary));
+    if (selected) button.append(icon("ok"));
     button.setAttribute("aria-pressed",String(Boolean(selected)));
     bay.list.append(button);
     return button;
   }
   function assign(values) {
     if (locked()) return;
-    Object.assign(d,values);
+    Object.assign(d,values,{touched:true});
     error = "";
     save();
     redraw();
@@ -209,12 +248,34 @@ const NewThread = (() => {
     const bay = dialog("Environment");
     for (const e of state.envs)
       option(bay,e.name || e.id,e.id === d.environmentId,() => {
-        if (e.id !== d.environmentId) changeDestination(e.id,"");
+        if (e.id === d.environmentId) return;
+        changeDestination(e.id,"");
+        if (!e.online) return;
+        const picker = dialog("Project",e.name);
+        hostProjectPicker = {picker,environmentId:e.id};
+        picker.box.addEventListener("close",() => {
+          if (hostProjectPicker?.picker === picker) hostProjectPicker = null;
+        },{once:true});
+        updateHostProjectPicker();
       },e.online ? "" : "Offline");
     if (!state.envs.length) bay.list.append(empty("No paired environments."));
   }
+  function updateHostProjectPicker() {
+    if (!hostProjectPicker || hostProjectPicker.environmentId !== d?.environmentId) return;
+    const {picker} = hostProjectPicker;
+    if (!picker.box.open) return;
+    picker.list.replaceChildren();
+    if (!connected()) picker.list.append(empty("This environment is offline."));
+    else if (loading) picker.list.append(el("p","meta","Loading projects…"));
+    else if (catalog) projectRows(picker);
+    else picker.list.append(el("p","error",error || "Projects unavailable."),
+      btn("Retry",() => { fetchOptions(!d.configured); updateHostProjectPicker(); },"pill"));
+  }
   function chooseProject() {
-    const bay = dialog("Project");
+    projectRows(dialog("Project",host()?.name));
+  }
+  function projectRows(bay) {
+    if (!catalog.projects.length) bay.list.append(empty("No projects on this host."));
     for (const p of catalog.projects)
       option(bay,p.title || p.id,p.id === d.projectId,() => {
         if (p.id !== d.projectId) changeDestination(d.environmentId,p.id);
@@ -228,7 +289,7 @@ const NewThread = (() => {
         option(bay,p.label || p.id,p.id === d.instanceId,() => chooseModel(p));
       return;
     }
-    const bay = dialog("Model");
+    const bay = dialog("Model",[host()?.name,instance.label].filter(Boolean).join(" / "));
     for (const m of instance.models) {
       option(bay,m.label || m.id,instance.id === d.instanceId && m.id === d.model,() => {
         if (instance.id === d.instanceId && m.id === d.model) return;
@@ -252,22 +313,23 @@ const NewThread = (() => {
     return trait.options?.find(o => o.id === value)?.label || String(value);
   }
   function chooseTraits() {
-    const bay = dialog("Model options");
+    const bay = dialog("Model options",model()?.label);
     for (const trait of model().options || []) {
-      option(bay,trait.label || trait.id,false,() => {
-        const values = dialog(trait.label || trait.id);
-        function use(value) {
+      const group = el("fieldset","create-trait");
+      group.append(el("legend","",trait.label || trait.id));
+      const choices = line("create-trait-choices");
+      const override = d.options?.find(o => o.id === trait.id);
+      const values = trait.type === "boolean" ? [{id:true,label:"On"},{id:false,label:"Off"}] : trait.options || [];
+      const inherited = trait.currentValue ?? values.find(v => v.isDefault)?.id;
+      const inheritedLabel = values.find(v => v.id === inherited)?.label;
+      for (const v of [{id:undefined,label:inheritedLabel ? "Default · " + inheritedLabel : "Default"}, ...values]) {
+        option({box:bay.box,list:choices},v.label || String(v.id),override?.value === v.id,() => {
           const options = (d.options || []).filter(o => o.id !== trait.id);
-          if (value !== undefined) options.push({id:trait.id,value});
+          if (v.id !== undefined) options.push({id:trait.id,value:v.id});
           assign({options});
-        }
-        option(values,"Default",!d.options?.some(o => o.id === trait.id),() => use(undefined));
-        if (trait.type === "boolean") {
-          for (const [value,name] of [[true,"On"],[false,"Off"]])
-            option(values,name,effectiveTrait(trait) === value,() => use(value));
-        } else for (const v of trait.options || [])
-          option(values,v.label || v.id,effectiveTrait(trait) === v.id,() => use(v.id));
-      },traitLabel(trait));
+        });
+      }
+      group.append(choices); bay.list.append(group);
     }
   }
   function choosePermissions() {
@@ -375,7 +437,7 @@ const NewThread = (() => {
     try {
       const reply = await rpc("launchThread",attempt);
       if (reply?.status === "rejected") {
-        d.attempt = null;
+        d.attempt = null; delete d.launchError;
         // An edited retry is a new operation. Unknown outcomes always keep the original ID.
         d.id = guid();
         error = reply.error || "T3 rejected this launch. Review the choices and try again.";
@@ -397,12 +459,17 @@ const NewThread = (() => {
           catch { notification("Thread started. The saved launch receipt could not be cleared."); }
         }
         d = null; catalog = null; ++request; loading = false; caret = null;
+        const railAction = document.querySelector(".rail-new span");
+        if (railAction) railAction.textContent = railLabel();
       } else error = reply?.error || "Launch unconfirmed. Retry the same launch to check it.";
     } catch (e) {
       error = "Launch unconfirmed. " + err(e);
     } finally {
       sending = false;
-      if (d) redraw();
+      if (d) {
+        if (d.attempt && error) { d.launchError = error; save(); }
+        redraw();
+      }
     }
   }
   function setting(name,value,fn,disabled) {
@@ -412,11 +479,29 @@ const NewThread = (() => {
     b.append(el("small","",name),el("strong","",value));
     return b;
   }
+  function launchHint() {
+    if (!d.environmentId) return "Choose an environment.";
+    if (!connected()) return "Connect the destination to start.";
+    if (loading) return "Loading settings…";
+    if (!project()) return "Choose a project.";
+    if (!model()) return "Choose an available model.";
+    if (!provider().runtimeModes.includes(d.runtimeMode)) return "Choose permissions.";
+    if (!d.text.trim()) return "Type or dictate a first message.";
+    if (!eligible()) return "Review the workspace settings.";
+    return "";
+  }
+  function draftActions() {
+    const bay = dialog("Draft actions",host()?.name);
+    bay.list.append(btn("Full workspace",() => {
+      bay.box.close(); native("workspace.open",{environmentId:d.environmentId});
+    },"create-option","workspace",!connected() || locked()));
+    bay.list.append(btn("Discard draft",() => { bay.box.close(); discard(); },"create-option create-destructive","no",locked()));
+  }
   function draw() {
     if (!d) { state.page = "live"; live(); return; }
     // A host can reconnect while the full-screen keyboard or recorder is visible.
     if (inventory() !== hostStates) queueMicrotask(sync);
-    const left = section("cell rail create-config",label("Destination"));
+    const left = section("cell rail create-config",label(d.attempt ? "Submitted settings" : "Thread settings"));
     const list = line("create-settings scroll");
     const hostLabel = host()?.name || d.environmentId || "Choose environment";
     const projectLabel = project()?.title || d.projectId || "Choose project";
@@ -444,17 +529,18 @@ const NewThread = (() => {
       list.append(settings);
     }
     left.append(list);
+    left.classList.toggle("receipt-settings",Boolean(d.attempt));
     const field = el("textarea","draft create-prompt");
-    field.id = "first-message"; field.value = d.text; field.placeholder = "First message";
+    field.id = "first-message"; field.value = d.text; field.placeholder = "What should the agent work on?";
     field.setAttribute("aria-label","First message"); field.readOnly = locked();
     field.oninput = () => setText(field.value,[field.selectionStart,field.selectionEnd]);
     const remember = () => { if (field.isConnected) caret = [field.selectionStart,field.selectionEnd]; };
     field.onselect = remember; field.onpointerup = remember;
-    const top = section("inset create-head",el("h1","","New thread"),
+    const top = section("inset create-head",el("h1","",d.attempt ? "Submitted message" : "New thread"),
       el("div","meta",[host()?.name,project()?.title].filter(Boolean).join(" / ")));
     const middle = section("cell create-center",top,section("inset create-editor",field));
     let status = state.error || error;
-    if (!status && d.attempt) status = sending ? "Starting thread…" : "Launch unconfirmed. Retry the same launch to check it.";
+    if (d.attempt) status = "";
     if (!status && d.environmentId && !host()?.online) status = hostLabel + " is offline.";
     if (!status && loading) status = "Loading choices…";
     if (!status && !state.envs.length) status = "No paired environments.";
@@ -472,17 +558,39 @@ const NewThread = (() => {
     }
     if (error && !catalog && connected() && !locked())
       middle.append(btn("Reload choices",() => fetchOptions(!d.configured),"pill"));
-    const actions = section("cell actions create-actions",label("First message"),
-      act("Dictate","mic",voice,"",locked() || !d.environmentId),
-      act("Keyboard","keyboard",keyboard,"",locked()));
-    const start = act(sending ? "Starting…" : d.attempt ? "Retry same launch" : "Start thread","send",submit,"primary hero",
-      d.attempt ? sending || !connected() : !eligible());
+    const actions = section("cell actions create-actions");
+    if (d.attempt) {
+      const receipt = section("create-receipt",icon("attention"),
+        el("h2","", sending ? "Checking launch…" : "Launch unconfirmed"),
+        el("p","",sending ? "Waiting for the host." : "The thread may already exist. Retry checks this same launch without starting a second thread."));
+      receipt.setAttribute("role","status");
+      if (!connected() && !sending) receipt.append(el("strong","","Reconnect to " + hostLabel + " to retry."));
+      const diagnostic = error || d.launchError;
+      if (!sending && diagnostic) {
+        const details = el("details","create-receipt-detail");
+        details.append(el("summary","","Launch details"),el("p","",diagnostic));
+        receipt.append(details);
+      }
+      actions.append(receipt);
+    } else {
+      actions.append(label("First message"),line("create-inputs",
+        act("Dictate","mic",voice,"",!d.environmentId),act("Keyboard","keyboard",keyboard)));
+    }
+    const start = act(sending ? "Checking…" : d.attempt ? "Retry same launch" : "Start thread",
+      d.attempt ? "retry" : "send",submit,"create-launch" + (d.attempt ? " create-retry" : ""),d.attempt ? sending || !connected() : !eligible());
     start.id = "start-thread";
-    actions.append(start,
-      btn("Full workspace",() => native("workspace.open",{environmentId:d.environmentId}),"pill",null,!connected() || sending),
-      buttonRow(btn("Back",leave,"pill",null,sending),btn("Discard draft",discard,"pill",null,locked())));
+    actions.append(start);
+    if (!d.attempt) {
+      const hint = el("span","create-hint",launchHint()); hint.id = "launch-hint";
+      start.setAttribute("aria-describedby",hint.id); actions.append(hint);
+    }
+    const keep = btn(d.attempt ? "Back to threads" : hasDraft(d) ? "Keep draft" : "Back",leave,"pill create-keep","back",sending);
+    const footer = line("create-footer",keep);
+    if (d.attempt) footer.append(btn("Full workspace",() => native("workspace.open",{environmentId:d.environmentId}),"pill","workspace",sending || !connected()));
+    else footer.append(btn("Draft actions",draftActions,"pill","detail",sending));
+    actions.append(footer);
     app.append(left,middle,actions);
     if (caret) field.setSelectionRange(...caret);
   }
-  return {open,render:draw,sync};
+  return {open,render:draw,sync,railLabel};
 })();

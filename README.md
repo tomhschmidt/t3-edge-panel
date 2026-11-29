@@ -6,7 +6,9 @@ Open the Coding profile in Vardek and tap T3 Panel. Choose a thread, tap Dictate
 
 Tap **New thread** in the thread rail. Choose an environment and project, then review the model, its options, permissions, and workspace. For Git projects, **New worktree** lets you choose a base ref. **Dictate** records with T3 voice and returns the transcript to the first message. **Keyboard** opens the touch keyboard.
 
-Tap **Start thread** to create the thread and send the opening message together. **Back** keeps the unsent draft on this Mac. **Discard draft** clears it. If the connection drops before confirmation, **Retry same launch** checks the original attempt. For scratch setup, attachments or multi-model launches, **Full workspace** opens the chosen host’s T3 client on the EDGE.
+Tap **Start thread** to create the thread and send the opening message together. **Keep draft** returns to the thread list. **Resume draft** restores the message and settings. **Draft actions** contains **Discard draft** and **Full workspace**, which opens the host’s T3 client for scratch setup, attachments and multi-model launches.
+
+During dictation, the preview shows where speech will be inserted or which selection it will replace. If the connection drops after starting a thread, **Retry same launch** checks the original attempt. **Back to threads** lets you leave the receipt and return through **Check launch**.
 
 The [spec and mocks](docs/design/new-thread.html) cover the native T3 flow and its EDGE counterpart.
 
@@ -51,6 +53,7 @@ python3 verification/edge-acceptance/workspace-gestures.py
 python3 verification/ux-round2/acceptance.py
 python3 verification/ux-round2/activity.py
 python3 verification/new-thread/check.py
+python3 verification/new-thread/council.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

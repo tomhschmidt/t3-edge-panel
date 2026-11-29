@@ -35,3 +35,53 @@
 .panel-pointer .create-dialog button:focus-visible { outline:none; }
 .create-refs-error { display:flex; align-items:center; justify-content:space-between; gap:.4rem; padding:.22rem .42rem; color:var(--amber); font-size:.76rem; }
 .create-refs-error .pill { min-height:44px; flex:none; font-size:.76rem; }
+
+.create-config .label,.create-actions > .label { color:var(--sub); }
+.create-setting small { font-size:max(12px,.69rem); }
+.create-settings { gap:clamp(3px,.28rem,9px); }
+.create-head { padding:.46rem .70rem; }
+.create-editor { padding:.12rem; }
+.create-prompt { padding:max(12px,.66rem); caret-color:var(--blue); }
+.create-prompt[readonly] { color:var(--sub); }
+.create-actions { gap:.4rem; padding:.48rem; }
+.create-inputs { display:flex; gap:.32rem; }
+.create-inputs .action { min-width:0; min-height:max(54px,2.7rem); flex:1; gap:.22rem; }
+.create-inputs .action svg { width:1.2rem; height:1.2rem; }
+.create-actions .create-launch { flex:0 0 auto; flex-direction:row; gap:.5rem; min-height:max(58px,3.3rem); background:var(--blue); border-color:var(--blue); color:var(--bg); font-size:1rem; }
+.create-launch svg { color:inherit; width:1.12rem; height:1.12rem; }
+.create-launch:active:enabled { filter:brightness(.87); }
+.create-launch:disabled { opacity:1; background:var(--raised); border-color:var(--line); color:var(--sub); }
+.create-launch:focus-visible { outline:3px solid var(--fg); outline-offset:-5px; }
+.create-hint { min-height:1.3em; color:var(--sub); font-size:max(13px,.76rem); text-align:center; }
+.create-footer { margin-top:auto; display:flex; gap:.35rem; }
+.create-footer .pill { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; padding:.24rem; flex:1; min-height:max(44px,2.25rem); font-size:max(13px,.76rem); }
+.create-footer svg,.create-option svg { width:1em; height:1em; flex:none; }
+.create-dialog .pill,.create-dialog .create-option { min-height:max(44px,2.25rem); }
+.create-option > span { flex:1; }
+.create-option svg { color:var(--blue); }
+.create-option.create-destructive,.create-destructive { color:var(--amber); border-color:var(--amber); }
+.create-destructive svg { color:currentColor; }
+.create-dialog-title { min-width:0; }
+.create-context { color:var(--sub); font-size:max(13px,.72rem); overflow-wrap:anywhere; }
+.create-dialog-title h2 { margin:.08em 0 0; }
+.create-trait { min-width:0; margin:.25rem 0; padding:0; border:0; }
+.create-trait legend { font-size:max(14px,.83rem); font-weight:650; margin-bottom:.24rem; }
+.create-trait-choices { display:flex; flex-wrap:wrap; gap:.28rem; }
+.create-trait-choices .create-option { flex:1 0 auto; }
+.create-discard-note { margin:.3rem 0; color:var(--sub); }
+.create-receipt { display:grid; grid-template-columns:auto 1fr; gap:.3rem .35rem; padding:.65rem; border-left:.13rem solid var(--amber); background:var(--raised); border-radius:.25rem; }
+.create-receipt > svg { width:1rem; height:1rem; color:var(--amber); }
+.create-receipt h2 { font-size:1rem; }
+.create-receipt p,.create-receipt strong { grid-column:1/-1; font-size:max(14px,.82rem); line-height:1.35; }
+.create-receipt strong { color:var(--amber); }
+.receipt-settings .create-setting:disabled,.receipt-settings .create-option:disabled { opacity:1; background:transparent; border-color:transparent; }
+.receipt-settings .create-setting::after { display:none; }
+.create-receipt { min-height:0; overflow-y:auto; }
+.create-receipt-detail { grid-column:1/-1; overflow-wrap:anywhere; }
+.create-receipt-detail summary { display:flex; align-items:center; gap:.4em; min-height:max(44px,2.25rem); cursor:pointer; color:var(--sub); font-size:max(13px,.78rem); }
+.create-receipt-detail summary::before { content:""; height:.35em; width:.35em; border:solid currentColor; border-width:0 .12em .12em 0; transform:rotate(-45deg); }
+.create-receipt-detail[open] summary::before { transform:rotate(45deg); }
+.create-actions .create-retry:enabled { background:var(--amber); border-color:var(--amber); }
+@media (min-width:1800px) and (min-height:600px) {
+  .create-dialog .pill,.create-dialog .create-option,.create-footer .pill { min-height:max(72px,2.25rem); }
+}

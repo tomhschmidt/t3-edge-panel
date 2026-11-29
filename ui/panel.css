@@ -708,3 +708,27 @@ p {
 .jump-latest { position: absolute; bottom: .65rem; right: 1.1rem; display: flex; gap: .2rem; align-items: center; min-height: max(44px,1.65rem); padding: .2rem .6rem; font-size: .74rem; color: var(--blue); background: var(--cell); border-color: var(--blue); }
 .jump-latest svg { height: 1em; width: 1em; }
 .jump-latest[hidden] { display: none; }
+
+/* Keep the new thread's destination and microphone distinct while recording into its draft. */
+.create-record-source,.create-record-middle { display:flex; flex-direction:column; min-height:0; padding:.4rem; gap:.4rem; }
+.create-record-source { justify-content:space-between; }
+.create-record-destination,.create-record-input { display:grid; gap:.4rem; padding:.55rem .45rem; overflow:auto; }
+.create-record-source .label { font-size:max(12px,.7rem); }
+.create-record-destination strong { color:var(--fg); font-size:1.13rem; overflow-wrap:anywhere; }
+.create-record-input > span { color:var(--sub); font-size:.87rem; overflow-wrap:anywhere; }
+.create-record-input .meter { height:.34rem; background:var(--line); border:0; border-radius:2px; overflow:hidden; }
+.create-record-sheet { flex:1; min-height:0; display:flex; flex-direction:column; padding:.62rem .72rem; gap:.7rem; }
+.create-record-head,.create-record-stage { display:flex; align-items:baseline; justify-content:space-between; gap:.35rem; flex-wrap:wrap; }
+.create-record-head h1 { font-size:1.25rem; letter-spacing:-.03em; }
+.create-record-placement { font-size:max(12px,.72rem); font-weight:600; color:var(--blue); }
+.create-record-preview { flex:1; min-height:0; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font-size:1.04rem; line-height:1.55; }
+.create-record-preview del { color:var(--sub); text-decoration-thickness:.07em; }
+.create-record-preview ins { color:var(--fg); background:#263658; border-radius:.15rem; text-decoration:underline; text-decoration-color:var(--blue); text-underline-offset:.18em; padding-inline:.1rem; }
+.create-record-preview ins:empty::before { content:"Dictation here"; color:var(--blue); }
+.create-record-stage { padding:.38rem .24rem; }
+.create-record-stage .voice-label { font-size:1rem; }
+.create-record-stage .timer { font-size:1rem; font-variant-numeric:tabular-nums; color:var(--sub); }
+.create-record-controls .action { min-height:44px; }
+.create-record-end { display:inline-block; width:0; height:1em; vertical-align:text-bottom; }
+.create-record-controls .primary:enabled { color:var(--bg); background:var(--blue); border-color:var(--blue); }
+.create-record-controls .primary:enabled svg { color:inherit; }

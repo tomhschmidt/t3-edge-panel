@@ -17,6 +17,7 @@ Object.defineProperty(window, 'webkit', {configurable:true,value:{messageHandler
   async postMessage(message) {
     const reply = await window.fixtureBridge(message);
     if (message.op === 'rpc') {
+      await window.holdFixtureReply?.(message);
       await new Promise(resolve => setTimeout(resolve, 25));
       dispatchEvent(new CustomEvent('panel-native',{detail:{type:'rpc',id:message.id,...reply}}));
     }
@@ -179,7 +180,15 @@ class Host:
                     project["id"],
                     project["title"],
                 )
-                self.created[key] = {"row": row, "prompt": args["text"]}
+                catalog = self.catalog(args)
+                provider = next(p for p in catalog["providers"] if p["id"] == args["instanceId"])
+                model = next(m for m in provider["models"] if m["id"] == args["model"])
+                row.update(
+                    providerLabel=provider["label"],
+                    providerDriver=provider["driver"],
+                    modelLabel=model["label"],
+                )
+                self.created[key] = {"row": row, "prompt": args["text"], "options": deepcopy(args["options"])}
             row = self.created[key]["row"]
             if outcome == "unknown":
                 # Host accepted the command; shell publication and its first acknowledgement were lost.
@@ -215,8 +224,8 @@ class Panel:
     def button(self, name):
         return self.page.get_by_role("button", name=name, exact=isinstance(name, str))
 
-    def open(self):
-        self.button("New thread").tap()
+    def open(self, label="New thread"):
+        self.button(label).tap()
         expect(self.first_message).to_be_visible()
 
     @property
@@ -243,9 +252,16 @@ class Panel:
         self.page.get_by_role("dialog").get_by_text(text, exact=True).tap()
         expect(self.page.get_by_role("dialog")).to_have_count(0)
 
+    def destination(self, host, project):
+        self.button(re.compile("^Environment:")).tap()
+        dialog = self.page.get_by_role("dialog")
+        dialog.get_by_text(host, exact=True).tap()
+        dialog.get_by_text(project, exact=True).tap()
+        expect(dialog).to_have_count(0)
+
     def trait(self, label, choice):
         self.button("Model options").tap()
-        self.page.get_by_role("dialog").get_by_text(label, exact=True).tap()
+        expect(self.page.get_by_role("dialog").get_by_text(label, exact=True)).to_be_visible()
         self.page.get_by_role("dialog").get_by_text(choice, exact=True).tap()
 
     def check_geometry(self):
@@ -278,8 +294,7 @@ def edit_and_resume(panel):
     panel.first_message.fill("   ")
     expect(panel.button("Start thread")).to_be_disabled()
     panel.first_message.fill("")
-    panel.pick("Environment", "Build Mac")
-    panel.pick("Project", "Empty lab")
+    panel.destination("Build Mac", "Empty lab")
     panel.host.no_writes()
     panel.button("Keyboard").tap()
     expect(p.locator("#keyinput")).to_be_visible()
@@ -287,10 +302,10 @@ def edit_and_resume(panel):
         panel.button(key).tap()
     panel.button("Done").tap()
     expect(panel.first_message).to_have_value("run")
-    panel.button("Back").tap()
+    panel.button("Keep draft").tap()
     panel.host.no_writes()
     p.reload()
-    panel.open()
+    panel.open("Resume draft")
     expect(panel.first_message).to_have_value("run")
     expect(panel.button(re.compile("^Project:"))).to_contain_text("Empty lab")
     panel.button("Dictate").tap()
@@ -325,16 +340,17 @@ def edit_and_resume(panel):
 def discard_and_change_host(panel):
     panel.open()
     panel.first_message.fill("Unsubmitted design note")
-    panel.pick("Environment", "Build Mac")
-    panel.pick("Project", "Empty lab")
+    panel.destination("Build Mac", "Empty lab")
     panel.pick("Model", "Expert")
-    panel.pick("Environment", "MacBook")
+    panel.destination("MacBook", "Relay")
     expect(panel.button(re.compile("^Project:"))).to_contain_text("Relay")
     expect(panel.button(re.compile("^Model:"))).to_contain_text("Standard")
     expect(panel.first_message).to_have_value("Unsubmitted design note")
+    panel.button("Draft actions").tap()
     panel.button("Discard draft").tap()
     panel.button("Keep editing").tap()
     expect(panel.first_message).to_have_value("Unsubmitted design note")
+    panel.button("Draft actions").tap()
     panel.button("Discard draft").tap()
     panel.button("Discard").tap()
     expect(panel.page.get_by_role("heading", name="Local conversation")).to_be_visible()
@@ -351,10 +367,10 @@ def restore_stale_traits(panel):
     panel.trait("Effort", "High")
     panel.trait("Annotate", "On")
     panel.first_message.fill("Run with the current model capabilities")
-    panel.button("Back").tap()
+    panel.button("Keep draft").tap()
     panel.host.catalog_changed = True
     panel.page.reload()
-    panel.open()
+    panel.open("Resume draft")
     expect(panel.page.get_by_role("status").filter(has_text="Model options changed")).to_be_visible()
     expect(panel.button("Model options")).to_contain_text("Low")
     expect(panel.button("Model options")).not_to_contain_text("Annotate")
@@ -372,10 +388,10 @@ def unavailable_refs(panel):
     panel.page.get_by_role("dialog").get_by_text("release", exact=True).tap()
     message = "Check the release branch"
     panel.first_message.fill(message)
-    panel.button("Back").tap()
+    panel.button("Keep draft").tap()
     panel.host.refs_error = True
     panel.page.reload()
-    panel.open()
+    panel.open("Resume draft")
     workspace = panel.button(re.compile("^Workspace:"))
     expect(panel.button("Retry refs")).to_be_visible()
     expect(workspace).to_contain_text("release")
@@ -387,9 +403,9 @@ def unavailable_refs(panel):
     expect(panel.button("Start thread")).to_be_enabled()
     expect(panel.button("Retry refs")).to_have_count(0)
     expect(workspace).to_contain_text("release")
-    panel.button("Back").tap()
+    panel.button("Keep draft").tap()
     panel.host.refs_error = True
-    panel.open()
+    panel.open("Resume draft")
     expect(panel.button("Retry refs")).to_be_visible()
     expect(panel.button("Start thread")).to_be_disabled()
     panel.pick("Workspace", "Current checkout")
@@ -442,7 +458,7 @@ def retry(panel):
     assert initial["options"] == [{"id": "annotate", "value": True}]
     panel.host.catalog_changed = True
     p.reload()
-    panel.open()
+    panel.open("Check launch")
     expect(panel.button("Retry same launch")).to_be_visible()
     panel.button("Retry same launch").tap()
     expect(p.locator("#history")).to_contain_text("Inspect deterministic replay")
@@ -450,17 +466,78 @@ def retry(panel):
     assert len(panel.host.created) == 1
 
 
+def storage_unavailable(panel):
+    p = panel.page
+    panel.open()
+    # Deny only this fixture's writes to the creation-draft key.
+    p.evaluate("""() => {
+        for (const method of ['setItem', 'removeItem']) {
+            const original = Storage.prototype[method];
+            Storage.prototype[method] = function(key, ...rest) {
+                if (key === 't3-edge.new-thread.v1') throw new DOMException('Fixture: writes denied','QuotaExceededError');
+                return original.call(this,key,...rest);
+            };
+        }
+    }""")
+    message = "Keep this unsaved first message"
+    panel.first_message.fill(message)
+    panel.button("Keep draft").tap()
+    expect(panel.button("Resume draft")).to_be_visible()
+    expect(p.get_by_text("Draft kept for this session. Storage is unavailable.")).to_be_visible()
+    panel.open("Resume draft")
+    expect(panel.first_message).to_have_value(message)
+    panel.button("Draft actions").tap()
+    panel.button("Discard draft").tap()
+    panel.button("Discard").tap()
+    expect(panel.first_message).to_have_value(message)
+    panel.button("Start thread").tap()
+    expect(
+        p.get_by_text("Draft storage is unavailable. Restore storage before starting this thread.")
+    ).to_be_visible()
+    expect(panel.first_message).to_be_editable()
+    panel.host.no_writes()
+
+
+def overlapping_host_catalogs(panel):
+    p = panel.page
+    panel.open()
+    p.evaluate("""() => {
+        window.catalogReplies = [];
+        window.holdFixtureReply = (m) => {
+            if (m.method === 'creationOptions' && m.args.environmentId === 'remote') {
+                return new Promise(resolve => catalogReplies.push(resolve));
+            }
+        };
+    }""")
+    panel.button(re.compile("^Environment:")).tap()
+    dlg = p.get_by_role("dialog")
+    dlg.get_by_text("Build Mac", exact=True).tap()
+    p.wait_for_function("catalogReplies.length === 1")
+    expect(dlg.get_by_text("Loading projects…")).to_be_visible()
+    # Inventory changes between the first request and reply force a newer read for the same host.
+    panel.host.envs[2]["online"] = True
+    panel.event({"type": "changed"})
+    p.wait_for_function("catalogReplies.length === 2")
+    # Release the old response first. It must not announce failure or replace the waiting picker.
+    p.evaluate("catalogReplies[0]()")
+    p.wait_for_timeout(80)
+    expect(dlg.get_by_text("Projects unavailable.")).to_have_count(0)
+    p.evaluate("catalogReplies[1]()")
+    expect(dlg.get_by_text("Empty lab", exact=True)).to_be_visible()
+    p.evaluate("delete window.holdFixtureReply")
+    dlg.get_by_text("Empty lab", exact=True).tap()
+    expect(panel.button(re.compile("^Project:"))).to_contain_text("Empty lab")
+    panel.host.no_writes()
+
+
 def options_and_rejection(panel):
     panel.host.outcomes = ["rejected", "created"]
     p = panel.page
     panel.open()
-    panel.pick("Environment", "Build Mac")
-    panel.pick("Project", "Empty lab")
+    panel.destination("Build Mac", "Empty lab")
     panel.pick("Model", "Expert")
     panel.pick("Permissions", "Auto")
-    panel.button("Model options").tap()
-    p.get_by_role("dialog").get_by_text("Effort", exact=True).tap()
-    p.get_by_role("dialog").get_by_text("High", exact=True).tap()
+    panel.trait("Effort", "High")
     panel.button(re.compile("^Workspace:")).tap()
     p.get_by_role("dialog").get_by_text("New worktree", exact=True).tap()
     p.get_by_role("dialog").get_by_text("release", exact=True).tap()
@@ -504,6 +581,8 @@ def main():
                     restore_stale_traits,
                     keyboard_selection_and_dictation,
                     unavailable_refs,
+                    storage_unavailable,
+                    overlapping_host_catalogs,
                 ]:
                     captures = args.captures / f"{width}x{height}" if args.captures else None
                     panel = Panel(browser, (width, height), captures)

@@ -51,6 +51,7 @@ const paths = {
   no: "M5 5l14 14m0-14L5 19",
   ok: "m2 12 7 7L22 4",
   undo: "m8 3-6 6 6 5M3 9h11c10 0 9 11 1 12",
+  retry: "M20 4v6h-6M20 10a8 8 0 1 0 .2 4",
   draft: "M5 2h14v20H5zm3 6h8m-8 4h8m-8 4h5",
   search: "M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Z",
   detail: "M3 5h18M3 12h18M3 19h13",
@@ -476,7 +477,7 @@ function listRail() {
   hb.onclick = openSetup;
   hb.title = "Manage T3 environments";
   hb.setAttribute("aria-label", "Environments: " + hb.textContent);
-  const start = btn("New thread", () => NewThread.open(), "rail-new", "newThread");
+  const start = btn(NewThread.railLabel(), () => NewThread.open(), "rail-new", "newThread");
   const rail = section("cell rail", line("rail-head", label("T3 threads"), start, hb));
   const filters = line(
     "filters",
@@ -1114,6 +1115,78 @@ function micSelect() {
   s.onchange = () => native("microphone.select", { id: s.value });
   return s;
 }
+function recordingScrollPosition(preview, end) {
+  const area = preview.getBoundingClientRect();
+  const cursor = end.getBoundingClientRect();
+  const margin = cursor.height / 2;
+  if (cursor.top > area.bottom + margin) return {scrollTop:preview.scrollTop};
+  if (cursor.bottom < area.top - margin) return {belowCursor:area.top - cursor.bottom};
+  return null;
+}
+function restoreRecordingScroll(preview, end, position) {
+  if (position?.scrollTop != null) {
+    preview.scrollTop = position.scrollTop;
+    return;
+  }
+  const area = preview.getBoundingClientRect();
+  const cursor = end.getBoundingClientRect();
+  if (position?.belowCursor != null) {
+    preview.scrollTop += cursor.bottom - area.top + position.belowCursor;
+    return;
+  }
+  const padding = cursor.height / 3;
+  if (cursor.bottom + padding > area.bottom) preview.scrollTop += cursor.bottom + padding - area.bottom;
+  else if (cursor.top - padding < area.top) preview.scrollTop += cursor.top - padding - area.top;
+}
+function recordingFirstMessage(v, ready, caption, timer, input, meter) {
+  const source = section("cell create-record-source",
+    line("create-record-destination", el("h2","label","Destination"), el("strong","",v.address)),
+    line("inset create-record-input", label("Microphone on this Mac"), el("span","",input), meter));
+
+  const [start,end] = v.range;
+  let before = v.text.slice(0,start);
+  let after = v.text.slice(end);
+  let replaced = v.text.slice(start,end);
+  const placement = replaced ? "Replace selection" : !v.text ? "First dictation" :
+    start === v.text.length ? "Append to draft" : "Insert at cursor";
+  const room = 210;
+  if (before.length > room) before = "…" + before.slice(-room);
+  if (after.length > room) after = after.slice(0,room) + "…";
+  if (replaced.length > room) replaced = replaced.slice(0,room / 2) + "…" + replaced.slice(-room / 2);
+  const preview = el("p","create-record-preview");
+  preview.setAttribute("aria-label","First message preview");
+  if (before) preview.append(document.createTextNode(before + (/\s$/.test(before) ? "" : " ")));
+  if (replaced) {
+    const removed = el("del","",replaced);
+    removed.setAttribute("aria-label","Selected for replacement: " + replaced);
+    preview.append(removed,document.createTextNode(" "));
+  }
+  const transcript = el("ins","",v.partial);
+  transcript.id = "partial";
+  transcript.setAttribute("aria-label","Provisional transcript");
+  transcript.setAttribute("aria-live","polite");
+  transcript.setAttribute("aria-atomic","true");
+  const endOfTranscript = el("span","create-record-end");
+  endOfTranscript.setAttribute("aria-hidden","true");
+  preview.append(transcript,endOfTranscript);
+  if (after) preview.append(document.createTextNode((/^\s/.test(after) ? "" : " ") + after));
+  const sheet = section("inset create-record-sheet",
+    line("create-record-head",el("h1","","First message"),el("span","create-record-placement",placement)),
+    preview);
+  const middle = section("cell create-record-middle",sheet);
+  const stage = line("create-record-stage",el("strong","voice-label",caption),timer);
+  const cancel = act("Cancel recording","no",() => {
+    cancelVoice();
+    notification("Recording cancelled. Draft kept.",2500,"create-recording");
+  });
+  const side = section("cell actions create-record-controls",stage,
+    act("Stop & review","stop",stopVoice,"primary hero",!ready),cancel);
+  app.append(source,middle,side);
+  restoreRecordingScroll(preview,endOfTranscript,v.previewScroll);
+  preview.onscroll = () => {
+    if (preview.isConnected) v.previewScroll = recordingScrollPosition(preview,endOfTranscript);
+  };
+}
 function recording() {
   const v = state.voice;
   if (!v) {
@@ -1121,15 +1194,6 @@ function recording() {
     review();
     return;
   }
-  const top = section(
-    "inset view-head",
-    label("T3 dictation · MacBook"),
-    line(
-      "title-row",
-      el("h1", "", v.title || "Untitled thread"),
-      el("span", "meta", v.address),
-    ),
-  );
   const ready = ["recording", "partial"].includes(v.state);
   const meter = el("div", "meter");
   meter.id = "meter";
@@ -1146,6 +1210,20 @@ function recording() {
   const input =
     v.microphone || state.devices.find((d) => d.id === state.selectedMic)?.name ||
     "System microphone";
+  if (v.creation) {
+    recordingFirstMessage(v,ready,caption,timer,input,meter);
+    tickMeter();
+    return;
+  }
+  const top = section(
+    "inset view-head",
+    label("T3 dictation · MacBook"),
+    line(
+      "title-row",
+      el("h1", "", v.title || "Untitled thread"),
+      el("span", "meta", v.address),
+    ),
+  );
   const pane = section(
     "cell wide",
     top,
@@ -1200,7 +1278,13 @@ function applyVoice(detail) {
     v.partial = detail.text || "";
     if (!v.start) v.start = Date.now();
     const text = document.getElementById("partial");
-    if (text) text.textContent = v.partial;
+    if (text && v.creation) {
+      const preview = text.parentElement;
+      const end = text.nextElementSibling;
+      v.previewScroll = recordingScrollPosition(preview,end);
+      text.textContent = v.partial;
+      restoreRecordingScroll(preview,end,v.previewScroll);
+    } else if (text) text.textContent = v.partial;
     return;
   }
   if (detail.state === "recording") {
@@ -1823,6 +1907,10 @@ window.addEventListener("panel-drag-ended", () => {
   if (pendingDragRender) render();
 });
 function render() {
+  if (noticeNode.dataset.thread === "create-recording") {
+    noticeNode.hidden = true;
+    delete noticeNode.dataset.thread;
+  }
   if (state.page === "live" && window.panelDragActive?.()) {
     pendingDragRender = true;
     return;
