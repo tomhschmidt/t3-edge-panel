@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { queuedReplies, withdrawnMessageIds } from "./queued.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -139,12 +140,16 @@ export function rawToolDetail(item, threadId, itemId) {
 
 export function detail(snapshot) {
   const p = snapshot.projection;
-  const messages = (p.messages ?? []).map((m) => ({
+  const queued = queuedReplies(p);
+  const queuedIds = new Set(queued.map((q) => q.messageId));
+  const withdrawn = withdrawnMessageIds(p);
+  const messages = (p.messages ?? []).filter((m) => !withdrawn.has(m.id)).map((m) => ({
     id: m.id,
     role: m.role,
     text: m.text,
     createdAt: m.createdAt,
     streaming: m.streaming,
+    ...(queuedIds.has(m.id) ? { queued: true } : {}),
   }));
   const items = p.visibleTurnItems?.map((v) => v.item) ?? p.turnItems ?? [];
   const byRequest = new Map(
@@ -224,5 +229,6 @@ export function detail(snapshot) {
       activeRun && session?.capabilities?.turns?.supportsActiveSteering,
     ),
     activeRunId: activeRun?.id ?? null,
+    queued,
   };
 }
