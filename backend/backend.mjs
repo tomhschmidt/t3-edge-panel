@@ -7,6 +7,7 @@ import { Socket, request, Rejected, ConnectionLost } from "./rpc.mjs";
 import { detail, rawToolDetail, threadRow } from "./model.mjs";
 import { makeCreationOperations } from "./creation.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
+import { makeInterrupt } from "./interrupt.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits } from "./usage-limits.mjs";
@@ -561,6 +562,7 @@ async function approve(a) {
   });
   return { ok: true };
 }
+const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -617,6 +619,8 @@ async function operation(op, a) {
       return send(a);
     case "approval":
       return approve(a);
+    case "interrupt":
+      return interrupt(a);
     case "workspace": {
       const e = scoped(a);
       await connect(e);

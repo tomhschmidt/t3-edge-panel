@@ -473,8 +473,8 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.error]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.error])
+      JSON.stringify([d.messages, d.approvals, d.error, d.activeRunId]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.error, old?.activeRunId])
     )
       render();
     if (
@@ -995,21 +995,21 @@ function live(conversation) {
         state.busy || draft().uncertain,
       ),
     );
-    a.append(
-      act(
-        draft().text ? "Review draft" : "Type reply",
-        draft().text ? "draft" : "keyboard",
-        () => {
-          openReview(t);
-          if (!draft().text) editKeyboard();
-        },
-        "",
-        state.busy,
-      ),
+    const reply = act(
+      draft().text ? "Review draft" : "Type reply",
+      draft().text ? "draft" : "keyboard",
+      () => {
+        openReview(t);
+        if (!draft().text) editKeyboard();
+      },
+      "",
+      state.busy,
     );
+    a.append(stopRun.available(t) ? buttonRow(reply, stopRun.button(t)) : reply);
   }
   a.append(
     buttonRow(
+      ...(requests.length && stopRun.available(t) ? [stopRun.button(t)] : []),
       act("Full workspace", "workspace", () => workspace(t), "", !online(t)),
       act("Back to Vardek", "back", backToVardek),
     ),
