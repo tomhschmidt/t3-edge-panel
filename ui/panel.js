@@ -187,7 +187,7 @@ function liveSync(node) {
   node.style.setProperty("--live-sync", -(performance.now() % livePeriod).toFixed(0) + "ms");
   return node;
 }
-function statusChip(t) {
+function statusChip(t, where) {
   const s = online(t) ? t.state : "offline";
   const chip = line(
     "state " +
@@ -199,7 +199,7 @@ function statusChip(t) {
             ? "working"
             : ""),
     dot(),
-    el("span", "", stateLabel(s)),
+    PanelWorkingStatus.text(t, where) || el("span", "", stateLabel(s)),
   );
   return chip.classList.contains("live") ? liveSync(chip) : chip;
 }
@@ -763,7 +763,7 @@ function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
-  const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t)].filter(Boolean));
+  const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
   return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelChanges.entry(t), PanelTriage.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {

@@ -493,7 +493,7 @@ async function getThread(a) {
       },
     );
   }
-  const info = await subagents.withSubagents(e, a.threadId, detail(snap));
+  const info = await subagents.withSubagents(e, a.threadId, detail(snap, { shell: e.shell?.get(a.threadId), providers: e.providers }));
   const row = e.rows.get(a.threadId);
   if (row) row.canSteer = info.canSteer;
   return { ...info, thread: row };

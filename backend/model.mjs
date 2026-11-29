@@ -7,6 +7,7 @@ import { triageFields } from "./triage.mjs";
 import { subagentNeedsApproval } from "./subagent-controls.mjs";
 import { failureFields, limitNoticeItemIds } from "./limit-recovery.mjs";
 import { threadChanges } from "./changes.mjs";
+import { backgroundLabel, detailWorkingStatus, shellWorkingStatus } from "./working-status.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -57,10 +58,10 @@ export function backgroundWork(tasks) {
   let title;
   if (list.length === 1) {
     const kind = kindOf(list[0]);
-    const description = typeof list[0].description === "string"
-      ? list[0].description.trim().split(/\r?\n/)[0].slice(0, 160) : "";
-    title = description
-      ? (waiting ? "Waiting · " : "Running · ") + description
+    // Shortened as T3 does: a command without its shell wrapper, a subagent by its display title.
+    const label = backgroundLabel({ ...list[0], kind });
+    title = label && label !== backgroundKinds[kind][0]
+      ? (waiting ? "Waiting · " : "Running · ") + label
       : (waiting ? "Waiting on a " : "Running a ") + backgroundKinds[kind][0];
   } else {
     const groups = [...counts]
@@ -159,6 +160,8 @@ export function threadRow(t, env, projects) {
       null,
     activeRunId: t.activeRunId,
     background: backgroundWork(t.pendingBackgroundTasks),
+    // What the agent is doing and since when (working-status.mjs); the page ticks the time.
+    working: shellWorkingStatus(t, own, state),
     // T3 shows Done only on a ready row: requests, work in progress and failures take precedence
     // (SidebarThreadRow.tsx:793-871; mobile thread-list-v2-items.tsx:881).
     unread:
@@ -252,7 +255,7 @@ export function rawToolDetail(item, threadId, itemId) {
   throw new Error("This activity does not have on-demand tool output.");
 }
 
-export function detail(snapshot) {
+export function detail(snapshot, context = {}) {
   const p = snapshot.projection;
   const queued = queuedReplies(p);
   const queuedIds = new Set(queued.map((q) => q.messageId));
@@ -350,5 +353,7 @@ export function detail(snapshot) {
     queued,
     plan: currentPlan(p),
     changes: threadChanges(p),
+    // The thread view's phrase; the shell adds what only it knows (working-status.mjs).
+    working: detailWorkingStatus(p, context.shell, context.providers),
   };
 }
