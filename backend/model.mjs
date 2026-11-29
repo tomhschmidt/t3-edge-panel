@@ -212,9 +212,15 @@ function activityMessage(item) {
     ? reported.trim().split(/\r?\n/).find(Boolean)?.slice(0, 240) : undefined;
   const failed = item.type === "error" || item.outputIndicatesFailure === true ||
     (Number.isInteger(item.exitCode) && item.exitCode !== 0);
+  // T3 shows +additions -deletions for a file change when either count is known, 0 for the other
+  // (apps/web/src/components/chat/V2ItemInspector.tsx:348-352; contracts orchestrationV2.ts:1988-1989).
+  const count = (value) => Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+  const lineCounts = item.type === "file_change" &&
+    (count(item.additions) !== undefined || count(item.deletions) !== undefined)
+    ? { additions: count(item.additions) ?? 0, deletions: count(item.deletions) ?? 0 } : {};
   return {
     id: item.id, role: "tool", title, kind: item.type,
-    text: raw.join("\n") || title, summary,
+    text: raw.join("\n") || title, summary, ...lineCounts,
     ...(item.outputOmitted || item.type === "file_change" ? {
       loadDetail: true,
       detailRevision: item.updatedAt ?? item.completedAt ?? item.status ?? "",

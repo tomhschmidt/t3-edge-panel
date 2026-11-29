@@ -12,6 +12,7 @@ import { makeQueuedOperations } from "./queued.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { makeTriage } from "./triage.mjs";
+import { makeCommandOutput } from "./command-output.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -43,6 +44,7 @@ const creation = makeCreationOperations({base, scoped, connect, projection, chan
 const questions = makeQuestionOperations({scoped, connect, projection, authorizedThread});
 const plans = makePlanOperations({scoped, connect, projection, authorizedThread});
 const queuedReplies = makeQueuedOperations({scoped, connect, projection, authorizedThread});
+const commandOutput = makeCommandOutput({scoped, connect, output});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -267,6 +269,7 @@ async function connect(e) {
       e.socket = null;
       e.streamedThread = null;
       e.usage = null;
+      e.commandOutputStreaming = undefined;
       e.unsubscribe = null;
       setOffline(e);
       ensureLater(e);
@@ -279,6 +282,7 @@ async function connect(e) {
       .then((config) => {
         if (e.socket !== sock) return;
         e.providers = providerCatalog(config);
+        e.commandOutputStreaming = config?.environment?.capabilities?.commandOutputStreaming === true;
         for (const [id, t] of e.shell)
           e.rows.set(id, threadRow(t, e, e.projects));
         changed();
@@ -458,6 +462,7 @@ async function getThread(a) {
     }
     const current = { env: e, id: a.threadId };
     selected = current;
+    commandOutput.retain(e, a.threadId);
     e.unsubscribe = sock.listen(
       "orchestration.subscribeThread",
       { threadId: a.threadId, afterSequence: snap.snapshotSequence },
@@ -766,6 +771,10 @@ async function operation(op, a) {
       });
       return rawToolDetail(item, a.threadId, a.itemId);
     }
+    case "commandOutput.start":
+      return commandOutput.start(a);
+    case "commandOutput.stop":
+      return commandOutput.stop(a);
     case "projectIcon": {
       const e = scoped(a);
       if (
