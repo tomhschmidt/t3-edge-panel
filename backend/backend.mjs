@@ -11,6 +11,7 @@ import { makePlanOperations } from "./proposed-plan.mjs";
 import { makeQueuedOperations } from "./queued.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
+import { makeTriage } from "./triage.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -699,6 +700,18 @@ function visit(a) {
   return { status: evaluateVisit(viewing) };
 }
 const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
+// Apply settle and snooze fields from a fresh projection; the shell stream echoes them later.
+function applyThread(e, threadId, thread) {
+  const t = e.shell.get(threadId);
+  if (!t || !thread || Date.parse(thread.updatedAt) < Date.parse(t.updatedAt)) return;
+  const next = { ...t };
+  for (const field of ["settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt"])
+    if (thread[field] !== undefined) next[field] = thread[field];
+  e.shell.set(threadId, next);
+  e.rows.set(threadId, threadRow(next, e, e.projects));
+  changed();
+}
+const triage = makeTriage({ scoped, connect, projection, authorizedThread, applyThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -766,6 +779,11 @@ async function operation(op, a) {
       return visit(a);
     case "interrupt":
       return interrupt(a);
+    case "triage.settle":
+    case "triage.unsettle":
+    case "triage.snooze":
+    case "triage.unsnooze":
+      return triage[op.slice("triage.".length)](a);
     case "answerQuestion":
     case "dismissQuestion":
       return questions[op](a);

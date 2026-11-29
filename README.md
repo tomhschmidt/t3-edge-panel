@@ -20,6 +20,12 @@ On this Mac, Codex and Claude use their installed CLIs’ read-only usage report
 
 For another host, Codex and Claude come from the limits its T3 server reports for its own accounts. The panel keeps these in memory only and updates them as T3 sends changes. A spend budget or credit cap appears in the details view but doesn’t set the lowest figure. If a host is offline or has no current reading for a provider, the panel shows this Mac’s reading and says so in the details view. T3 doesn’t report Antigravity limits, so Gemini always uses this Mac. If the host needs usage access for a provider, the strip shows a dash, and the details view asks you to allow it in T3 on that host. A dash means there is no current reading.
 
+## Settle and snooze
+
+When you're done with a thread, tap **Settle** beside its title, then **Settle thread**. To hide it for a while, choose a time under **Snooze**: In 1 hour, In 3 hours, This evening, Tomorrow, Next week or Indefinitely. Settled and snoozed threads leave Working and Needs input. They're listed under **Snoozed** and **Settled** at the end of All threads. Tap a heading to show or hide its threads. Subagents stay with their parent. The open thread stays open and listed when you settle or snooze it.
+
+A snoozed thread returns at its wake time. It returns sooner if it asks for approval, asks a new question, or fails. Sending a message brings back a settled or snoozed thread, as in T3. To bring one back yourself, tap its **Settled** or **Snoozed** chip, then **Un-settle thread** or **Wake thread**. T3 won't settle a thread that is still running or waiting on an approval. It won't snooze one with a pending approval. The panel shows T3's reason. Subagents can't be settled or snoozed here.
+
 ## Start a thread
 
 Tap **New thread** in the thread rail. Choose an environment and project, then review the model, its options, permissions, and workspace. For Git projects, **New worktree** lets you choose a base ref. **Dictate** records with T3 voice and returns the transcript to the first message. **Keyboard** opens the touch keyboard.
@@ -36,7 +42,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,unread,usage-limits}.mjs
+node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,triage,unread,usage-limits}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -75,7 +81,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,creation,interrupt,plan,proposed-plan,queued,questions,regression,triage,unread,usage-limits}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -95,6 +101,7 @@ python3 verification/plan/check.py
 python3 verification/queue-controls/check.py
 python3 verification/usage-limits/strip.py
 python3 verification/liveness/check.py
+python3 verification/settle/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).
