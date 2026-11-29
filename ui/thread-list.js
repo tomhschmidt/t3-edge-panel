@@ -1,17 +1,24 @@
 // Keep subagent families local to their T3 environment. Detached agents remain accessible.
-function threadFamilies(threads, expanded) {
+// As in T3's thread view (ThreadRelationshipsControl.tsx:640-668), a family lists its active
+// subagents and files finished ones under a collapsed "previous" group; the count covers active
+// subagents only. T3's own lists never show subagents (contracts orchestrationV2.ts:203), so a
+// finished subagent whose parent is not listed is left out instead of surfacing as a detached row.
+function previousKey(id) { return id + "#previous"; }
+function threadFamilies(threads, expanded, selected = "") {
   const byKey = new Map(threads.map(t => [key(t), t]));
   const children = new Map();
   const parentOf = t => t.parentThreadId && t.readOnly
     ? JSON.stringify([t.environmentId, t.parentThreadId]) : null;
-  const roots = [];
+  const roots = [], dropped = [];
   for (const t of threads) {
     const parent = parentOf(t);
     if (byKey.has(parent) && parent !== key(t)) {
       if (!children.has(parent)) children.set(parent, []);
       children.get(parent).push(t);
-    } else roots.push(t);
+    } else if (t.readOnly && t.state === "finished" && key(t) !== selected) dropped.push(t);
+    else roots.push(t);
   }
+  const finished = t => t.state === "finished";
   const result = [], visited = new Set();
   // Running or waiting subagents anywhere below a row, for its animated agent badge.
   function working(id, seen = new Set([id])) {
@@ -30,10 +37,18 @@ function threadFamilies(threads, expanded) {
     if (visited.has(id)) return;
     visited.add(id);
     const agents = children.get(id) || [];
-    result.push({thread:t, depth, children:agents.length, expanded:expanded.has(id), working:agents.length ? working(id) : 0});
+    const active = agents.filter(child => !finished(child));
+    const previous = agents.filter(finished);
+    result.push({thread:t, depth, children:active.length, previous:previous.length, expanded:expanded.has(id),
+      working:agents.length ? working(id) : 0});
     // Count the hidden branch as visited so the orphan recovery below doesn't reinsert it.
-    if (expanded.has(id)) agents.forEach(child => visit(child, depth + 1));
-    else agents.forEach(markHidden);
+    if (!expanded.has(id)) return agents.forEach(markHidden);
+    active.forEach(child => visit(child, depth + 1));
+    if (!previous.length) return;
+    const open = expanded.has(previousKey(id));
+    result.push({previousOf:t, key:previousKey(id), depth:depth + 1, count:previous.length, expanded:open});
+    if (open) previous.forEach(child => visit(child, depth + 1));
+    else previous.forEach(markHidden);
   }
   function markHidden(t) {
     const id = key(t);
@@ -42,6 +57,7 @@ function threadFamilies(threads, expanded) {
     (children.get(id) || []).forEach(markHidden);
   }
   roots.forEach(t => visit(t, 0));
+  dropped.forEach(markHidden);
   threads.forEach(t => { if (!visited.has(key(t))) visit(t, 0); });
   return result;
 }

@@ -67,6 +67,30 @@ export function backgroundWork(tasks) {
   }
   return { count: list.length, waiting, title };
 }
+// Provider-native subagents (a provider's own task tool, mirrored as T3 child threads) never get
+// runs, so their shell status stays idle; T3 keeps their live state on the parent instead.
+// Mirrors T3 0.1.13:
+// - background subagents are the parent's pendingBackgroundTasks entries of kind "subagent", keyed
+//   by childThreadId (packages/shared/src/orchestrationV2PendingBackgroundWork.ts:261-330); T3
+//   leaves that list empty while the parent's own run is active (:271-279);
+// - the server settles a subagent only once its task is terminal (completed, failed, cancelled or
+//   interrupted) and the parent holds its result, or once the parent is settled, archived or gone
+//   (apps/server/src/orchestration-v2/ProjectionStore.ts:9064-9097), so an unsettled native child
+//   of a running parent is the parent's foreground task;
+// - a child with live state of its own (T3 delegate_task children have runs) counts as live
+//   (isLiveSubagentShell, packages/contracts/src/orchestrationV2.ts:2523);
+// - everything else is a finished agent, which T3 files under "Previous agents"
+//   (apps/web/src/components/chat/ThreadRelationshipsControl.tsx:169,640-664).
+export function subagentActive(t, parent) {
+  if (!parent) return false;
+  if (parent.pendingBackgroundTasks?.some((task) => task?.kind === "subagent" && task.childThreadId === t.id))
+    return true;
+  return (
+    t.creationSource === "provider" &&
+    t.settledOverride !== "settled" &&
+    Boolean(parent.activeRunId || inFlight.has(parent.status) || inFlight.has(parent.activityRunStatus))
+  );
+}
 export function threadRow(t, env, projects) {
   const project = projects.get(t.projectId);
   const selected = t.modelSelection ?? {};
@@ -81,7 +105,7 @@ export function threadRow(t, env, projects) {
     (cached?.projectId === t.projectId ? cached.project : null);
   // A proposed plan needs input only while the thread is still in plan mode
   // (client-runtime state/threadInbox.ts:238); active plans outlive replies that left plan mode.
-  const state =
+  const own =
     t.pendingRuntimeRequest ||
     (t.hasActionableProposedPlan && (t.interactionMode ?? "plan") === "plan")
       ? "needs_input"
@@ -95,6 +119,10 @@ export function threadRow(t, env, projects) {
             inFlight.has(t.activityRunStatus)
           ? "running"
           : "idle";
+  const subagent = t.lineage?.relationshipToParent === "subagent";
+  const state = subagent && own === "idle"
+    ? subagentActive(t, env.shell?.get(t.lineage.parentThreadId)) ? "running" : "finished"
+    : own;
   return {
     id: t.id,
     environmentId: env.id,
@@ -107,7 +135,7 @@ export function threadRow(t, env, projects) {
     state,
     updatedAt: t.updatedAt,
     pinned: Boolean(t.pinnedAt),
-    readOnly: t.lineage?.relationshipToParent === "subagent",
+    readOnly: subagent,
     parentThreadId: t.lineage?.parentThreadId ?? null,
     provider,
     providerLabel:
@@ -128,7 +156,7 @@ export function threadRow(t, env, projects) {
     // T3 shows Done only on a ready row: requests, work in progress and failures take precedence
     // (SidebarThreadRow.tsx:793-871; mobile thread-list-v2-items.tsx:881).
     unread:
-      state === "idle" &&
+      own === "idle" &&
       t.status !== "failed" &&
       !(t.pendingGuestMessageCount > 0) &&
       unseenCompletion(t),
