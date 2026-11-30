@@ -149,11 +149,8 @@
 }
 
 /* New Thread composer tools: Dictate + Keyboard on row 1, Commands full-width beneath. */
-.create-inputs {
-  flex-wrap: wrap;
-}
 .create-inputs .commands-btn {
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
   flex-direction: row;
   min-height: max(44px, 2.2rem);
   gap: .36rem;

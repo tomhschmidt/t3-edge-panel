@@ -127,14 +127,21 @@
 .md-copy {
   min-height: 44px;
   min-width: 44px;
-  padding: 0.15rem 0.55rem;
-  background: none;
-  border: 0;
-  color: var(--blue);
+  padding: 0.14rem 0.55rem;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border-radius: 0.34rem;
+  color: var(--sub);
   font:
-    600 max(13px, 0.78rem)/1 "Helvetica Neue",
+    600 max(12px, 0.72rem)/1 "Helvetica Neue",
     Helvetica,
     sans-serif;
+}
+.md-copy:hover,
+.md-copy:active {
+  color: var(--fg);
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, var(--cell));
 }
 .markdown-body pre {
   margin: 0;

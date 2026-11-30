@@ -102,6 +102,12 @@
   border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
   background: color-mix(in srgb, var(--amber) 12%, var(--cell));
 }
+.ts-choice[data-runtime-mode="full-access"] {
+  color: var(--amber);
+}
+.ts-choice[data-runtime-mode="full-access"][aria-pressed="true"] {
+  color: var(--amber);
+}
 
 /* Review side pane trigger */
 .review-settings-chip {

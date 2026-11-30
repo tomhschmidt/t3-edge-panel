@@ -56,7 +56,7 @@
   white-space: nowrap;
 }
 .title-card.has-plan .branch-chip {
-  max-width: 11rem;
+  max-width: 15.5rem;
 }
 .branch-chip:disabled {
   color: var(--sub);
@@ -187,10 +187,13 @@
   .title-card.has-plan:has(.pr-chip) .branch-chip .branch-name {
     display: none;
   }
-  .title-card.has-plan:has(.pr-chip) .branch-chip:not(.is-worktree)::after {
+  .title-card.has-plan:has(.pr-chip) .branch-chip::before {
     content: "Git";
     font: 600 10px/1 "Helvetica Neue", Helvetica, sans-serif;
-    color: var(--sub);
+    color: var(--fg);
+  }
+  .title-card.has-plan:has(.pr-chip) .branch-chip > svg {
+    order: -1;
   }
 }
 
@@ -437,6 +440,23 @@
   flex-direction: column;
   gap: .42rem;
   padding: .04rem .15rem .18rem 0;
+}
+@media (min-aspect-ratio: 16/9) {
+  .pr-body.pr-body-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: .75rem;
+    align-items: start;
+  }
+  .pr-body.pr-body-split > .pr-section {
+    min-width: 0;
+  }
+}
+svg.pr-tab-glyph {
+  width: .84rem;
+  height: .84rem;
+  flex: none;
+  color: var(--pr-accent);
 }
 .pr-body.scroll-fade-bottom {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.4rem), transparent);

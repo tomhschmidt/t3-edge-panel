@@ -486,7 +486,7 @@ const PanelWorkspaceTools = (() => {
 
   function renderFileLines(contents) {
     const node = el("div", "wt-lines");
-    const lines = contents === "" ? [""] : contents.split("\n");
+    const lines = contents === "" ? [""] : contents.replace(/\r?\n$/, "").split("\n");
     node.style.setProperty("--digits", String(Math.max(1, lines.length)).length);
     for (let i = 0; i < lines.length; i++) {
       const row = el("div", "wt-row");

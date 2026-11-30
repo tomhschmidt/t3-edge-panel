@@ -177,8 +177,10 @@
   }
   .approval-inspector-dialog .approval-controls > .approval-warnings {
     flex: none;
-    order: 50;
+    order: 4;
     width: 100%;
+    margin-top: -.14rem;
+    border-left: 3px solid var(--amber);
   }
 }
 
@@ -238,6 +240,7 @@
 .tool-head { align-items: center; }
 .tool-message .tool-title { flex: 1 1 auto; color: var(--sub); font-size: .86rem; font-weight: 400; line-height: 1.4;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+.tool-message:not(.reasoning-activity) .tool-title { font-family: Menlo, monospace; font-size: .8rem; }
 .tool-meta { font-size: .7rem; opacity: .85; }
 .tool-excerpt { font-size: .72rem; opacity: .75; }
 .tool-raw { color: var(--sub); font-size: .78rem; max-height: 20rem; overflow: auto; overscroll-behavior: contain; }

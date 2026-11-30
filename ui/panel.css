@@ -463,10 +463,10 @@ p {
   gap: 0.45rem;
 }
 .review-side .state {
-  font-size: 1.05rem;
+  font-size: 0.82rem;
   line-height: 1.2;
-  gap: 0.38rem;
-  margin: 0.25rem 0.4rem 0.15rem;
+  gap: 0.34rem;
+  margin: 0.15rem 0.2rem 0.05rem;
   align-items: center;
 }
 .review-side .state .dot {
@@ -961,9 +961,20 @@ p {
   white-space: nowrap;
 }
 .cell.actions > .rail-footer > .action svg { width: 1.05em; height: 1.05em; }
-/* Below the 2x EDGE scale the 12px floor makes "Gemini 70%" wider than a third of the rail:
-   the figure sits under the provider name instead of colliding with the next cell. */
-@media (max-width: 1800px) {
-  .quota-summary { gap: .42rem; }
-  .quota-summary .quota-name { flex-direction: column; align-items: flex-start; gap: .06rem; }
+svg[data-icon="stop"] path {
+  fill: currentColor;
+  stroke: none;
 }
+.action.warn.stop-run,
+.stop-run {
+  border-color: color-mix(in srgb, #f3a0a0 45%, var(--line));
+  background: color-mix(in srgb, #f3a0a0 10%, var(--raised));
+  color: var(--fg);
+}
+.action.warn.stop-run svg,
+.stop-run svg {
+  color: #f3a0a0;
+}
+/* Stack provider name over percentage unconditionally so 2560px and 1280px cells never collide. */
+.quota-summary { gap: .46rem; }
+.quota-summary .quota-name { flex-direction: column; align-items: flex-start; gap: .06rem; }

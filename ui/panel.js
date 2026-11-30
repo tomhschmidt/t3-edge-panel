@@ -80,7 +80,7 @@ const paths = {
   external: "M14 4h6v6M10 14 20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6",
   file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6",
   image: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 6-5-5-4 4-2-2-5 5",
-  commands: "M16 4 8 20M4 9l3 3-3 3M20 9l-3 3 3 3",
+  commands: "M15 4 9 20M7 8l-4 4 4 4M17 8l4 4-4 4",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Zm0 4v5l3.5 2",
   warn: "M12 3 2 21h20zM12 9v5m0 3.2h.01",
@@ -94,6 +94,7 @@ function el(tag, cls, text) {
 }
 function icon(key) {
   const s = document.createElementNS(svgNS, "svg");
+  s.dataset.icon = key;
   s.setAttribute("viewBox", "0 0 24 24");
   s.setAttribute("fill", "none");
   s.setAttribute("stroke", "currentColor");

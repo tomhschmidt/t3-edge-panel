@@ -315,7 +315,7 @@
   font: max(12px, 0.78rem)/1.45 Menlo, monospace;
   user-select: text;
 }
-.wt-code-scroll.can-scroll-down {
+.wt-code-scroll.can-scroll-down .wt-lines {
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.35rem), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 1.35rem), transparent);
 }
@@ -467,9 +467,9 @@
   white-space: nowrap;
 }
 .wt-pill.ahead {
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 50%, var(--line));
-  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  color: var(--fg);
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--fg) 6%, var(--bg));
 }
 .wt-pill.behind {
   color: var(--amber);

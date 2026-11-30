@@ -562,24 +562,24 @@ const PanelPullRequests = (() => {
       for (const item of prs) {
         const active = pr && prId(item) === prId(pr);
         const tone = prTone(item);
-        const statusGlyph =
+        const statusIconKey =
           tone === "passing" || tone === "merged"
-            ? "✓"
+            ? "ok"
             : tone === "failing"
-              ? "✕"
+              ? "no"
               : tone === "pending"
-                ? "◌"
+                ? "clock"
                 : tone === "warn"
-                  ? "!"
+                  ? "warn"
                   : "";
         const tab = el("button", "pr-tab pr-tone-" + tone + (active ? " selected" : ""));
         tab.type = "button";
         tab.role = "tab";
         tab.dataset.prNumber = String(item.number);
         tab.setAttribute("aria-selected", String(active));
-        if (statusGlyph) {
-          const glyphNode = el("span", "pr-tab-glyph", statusGlyph);
-          glyphNode.setAttribute("aria-hidden", "true");
+        if (statusIconKey) {
+          const glyphNode = icon(statusIconKey);
+          glyphNode.classList.add("pr-tab-glyph");
           tab.append(glyphNode);
         } else {
           tab.append(dot());
@@ -701,7 +701,10 @@ const PanelPullRequests = (() => {
 
       dialog.append(header);
       body.append(renderChecksSection(t, effectivePr));
-      if (issues.length) body.append(renderIssuesSection(issues));
+      if (issues.length) {
+        body.classList.add("pr-body-split");
+        body.append(renderIssuesSection(issues));
+      }
       dialog.append(body);
 
       const foot = line("modal-foot pr-foot");

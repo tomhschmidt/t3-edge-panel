@@ -22,7 +22,8 @@
 }
 .msg-time {
   color: var(--sub);
-  font: 0.72rem/1 Menlo, monospace;
+  font-size: 0.72rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   opacity: 0.85;
   white-space: nowrap;
