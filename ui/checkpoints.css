@@ -10,8 +10,9 @@
   height: 1.35rem;
   padding: 0 0.3rem;
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--blue) 16%, transparent);
-  color: var(--blue);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  color: var(--sub);
   font: 650 0.78rem/1 Menlo, monospace;
 }
 
@@ -38,8 +39,9 @@
   flex: none;
   padding: 0.14rem 0.48rem;
   border-radius: 0.35rem;
-  background: color-mix(in srgb, var(--blue) 15%, transparent);
-  color: var(--blue);
+  background: var(--cell);
+  border: 1px solid var(--line);
+  color: var(--sub);
   font-family: "Helvetica Neue", Helvetica, sans-serif;
   font-size: max(12px, 0.76rem);
   font-weight: 600;

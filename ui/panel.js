@@ -82,6 +82,9 @@ const paths = {
   image: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 6-5-5-4 4-2-2-5 5",
   commands: "M16 4 8 20M4 9l3 3-3 3M20 9l-3 3 3 3",
   sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z",
+  clock: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Zm0 4v5l3.5 2",
+  warn: "M12 3 2 21h20zM12 9v5m0 3.2h.01",
+  edit: "M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z",
 };
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -1068,7 +1071,7 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
         if (feedbackOpen) input.focus({preventScroll:true});
       },
       "pill approval-feedback-toggle",
-      "detail",
+      "edit",
     );
     toggleBtn.id = "approval-feedback-toggle";
     syncFeedbackUI();
@@ -1082,7 +1085,6 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   controls.append(back);
   for (const option of options) {
     const label = option.label || approvalFallbackLabels[option.id] || option.id;
-    const isAllow = option.id === "accept" || option.id === "acceptForSession" || option.id === "acceptAlways";
     const hasWarning = typeof option.warning === "string" && Boolean(option.warning.trim());
     const variantCls =
       option.id === "acceptForSession"
@@ -1094,16 +1096,25 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
             : option.id === "cancel"
               ? "approval-deny approval-cancel"
               : "approval-deny";
+    const glyph =
+      option.id === "accept"
+        ? "ok"
+        : option.id === "acceptForSession"
+          ? "clock"
+          : option.id === "acceptAlways"
+            ? "warn"
+            : "no";
     const decision = btn(label, () => {
       const note = feedbackText.trim();
       dialog.close();
       answer(t, request, option, note);
-    }, "pill approval-decision " + variantCls, isAllow ? "ok" : "no", !online(t));
+    }, "pill approval-decision " + variantCls, glyph, !online(t));
     decision.dataset.decision = option.id;
     decision.setAttribute("aria-label", label + " · " + head.textContent);
     if (option.warning) decision.title = option.warning;
     controls.append(decision);
   }
+  if (warningBox) controls.append(warningBox);
   if (!options.length) controls.append(btn("Full workspace", () => { dialog.close(); workspace(t); }, "pill primary", null, !online(t)));
   const offline = el("p","approval-offline", (env(t)?.name || t.environmentId) + " is offline. Reconnect to decide.");
   offline.setAttribute("role","status");
@@ -1111,7 +1122,7 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   const approvalHead = el("div", "approval-head");
   approvalHead.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head);
   const main = el("div", "approval-main scroll");
-  main.append(body, ...[warningBox, feedbackBox].filter(Boolean), offline);
+  main.append(body, ...[feedbackBox].filter(Boolean), offline);
   dialog.append(approvalHead, main, controls);
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
   // A refresh that replaces or changes this request must invalidate the open decision.
@@ -2061,12 +2072,12 @@ function review() {
         ),
       );
   }
-  side.append(
-    buttonRow(
-      act("Keep draft", "draft", () => go("live"), "", state.busy),
-      act("Back to Vardek", "back", backToVardek, "", state.busy),
-    ),
+  const reviewFooter = buttonRow(
+    act("Keep draft", "draft", () => go("live"), "", state.busy),
+    act("Back to Vardek", "back", backToVardek, "", state.busy),
   );
+  reviewFooter.classList.add("rail-footer");
+  side.append(reviewFooter);
   app.append(side);
 }
 async function checkDelivery(t) {

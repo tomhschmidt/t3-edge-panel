@@ -372,7 +372,7 @@ const PanelThreadSettings = (() => {
         const defBtn = btn(
           inheritedLabel ? "Default (" + inheritedLabel + ")" : "Default",
           () => setOptionValue(session, d.id, undefined),
-          "pill ts-choice" + (override !== undefined ? " ts-option-default-dim" : ""),
+          "pill ts-choice",
           null,
           session.saving,
         );

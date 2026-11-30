@@ -214,20 +214,28 @@
 .pr-dialog {
   width: var(--modal-w-lg);
   max-height: var(--modal-max-h);
-  padding: var(--modal-pad);
+  padding: .46rem .85rem;
   border-radius: var(--r-lg);
-  gap: .42rem;
+  gap: .3rem;
   overflow: hidden;
 }
 .pr-dialog .pr-tone-pending {
-  --pr-accent: var(--sub);
+  --pr-accent: var(--amber);
+}
+
+.pr-watch-icon,
+.pr-tab-watch,
+.pr-chip-watch,
+.pr-watching-pill svg,
+.pr-watch-btn svg {
+  color: var(--blue);
 }
 
 .pr-modal-head {
   flex: none;
   display: flex;
   align-items: center;
-  gap: .55rem;
+  gap: .5rem;
   min-width: 0;
 }
 .pr-modal-head h2 {
@@ -250,17 +258,17 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: .3rem;
+  gap: .28rem;
   overflow-x: auto;
 }
 .pr-tab {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: .28rem;
-  min-height: max(44px, 1.9rem);
-  padding: .18rem .56rem;
-  font: 600 max(12px, .76rem)/1.1 Menlo, monospace;
+  gap: .26rem;
+  min-height: max(44px, 1.5rem);
+  padding: .12rem .5rem;
+  font: 600 max(12px, .74rem)/1.1 Menlo, monospace;
   color: var(--sub);
   white-space: nowrap;
 }
@@ -270,7 +278,7 @@
 .pr-tab-glyph {
   color: var(--pr-accent);
   font-family: "Helvetica Neue", Helvetica, sans-serif;
-  font-size: max(11px, .72rem);
+  font-size: max(11px, .74rem);
   font-weight: 700;
   line-height: 1;
 }
@@ -289,7 +297,7 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: .24rem;
+  gap: .16rem;
   min-width: 0;
 }
 .pr-head-top {
@@ -357,9 +365,9 @@
 
 .pr-title {
   margin: 0;
-  font-size: max(15px, 1.05rem);
+  font-size: max(15px, .98rem);
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.18;
   color: var(--fg);
   overflow: hidden;
   display: -webkit-box;
@@ -419,9 +427,9 @@
 }
 
 .pr-banner {
-  padding: .28rem .55rem;
+  padding: .2rem .5rem;
   border-radius: .28rem;
-  font-size: max(12px, .74rem);
+  font-size: max(12px, .72rem);
   font-weight: 600;
 }
 .pr-banner.conflict {
@@ -443,22 +451,20 @@
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: .55rem;
-  padding: .1rem .15rem .35rem 0;
+  gap: .42rem;
+  padding: .04rem .15rem .18rem 0;
 }
 .pr-body.scroll-fade-bottom {
-  -webkit-mask-image: none;
-  mask-image: none;
-  box-shadow:
-    inset 0 -1px 0 var(--line),
-    inset 0 -8px 8px -8px color-mix(in srgb, var(--blue) 28%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.4rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.4rem), transparent);
+  scroll-padding-bottom: 1.4rem;
 }
 
 .pr-section-head {
   display: flex;
   align-items: center;
-  gap: .45rem;
-  margin-bottom: .25rem;
+  gap: .4rem;
+  margin-bottom: .16rem;
 }
 .pr-section-meta {
   font-size: max(11px, .7rem);
@@ -469,10 +475,10 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: .28rem;
-  min-height: max(44px, 1.9rem);
-  padding: .15rem .55rem;
-  font-size: max(12px, .72rem);
+  gap: .26rem;
+  min-height: max(44px, 1.48rem);
+  padding: .1rem .5rem;
+  font-size: max(12px, .7rem);
 }
 .pr-refresh-btn svg {
   width: .85rem;
@@ -511,17 +517,17 @@
 .pr-issue-list {
   display: flex;
   flex-direction: column;
-  gap: .22rem;
+  gap: .18rem;
 }
 
 .pr-check-row,
 .pr-issue-row {
   display: flex;
   align-items: center;
-  gap: .45rem;
+  gap: .42rem;
   width: 100%;
   min-height: max(44px, 2.25rem);
-  padding: .28rem .55rem;
+  padding: .24rem .55rem;
   border: 1px solid var(--line);
   border-radius: .34rem;
   background: var(--cell);
@@ -550,7 +556,7 @@
 .check-tone-failing .pr-check-mark,
 .check-tone-failing .pr-check-right { color: #f38ba8; }
 .check-tone-pending .pr-check-mark,
-.check-tone-pending .pr-check-right { color: var(--sub); }
+.check-tone-pending .pr-check-right { color: var(--amber); }
 .check-tone-muted .pr-check-mark,
 .check-tone-muted .pr-check-right { color: var(--sub); }
 
@@ -559,7 +565,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: .05rem;
+  gap: .02rem;
 }
 .pr-check-name-row {
   display: flex;
@@ -642,17 +648,18 @@
   flex: none;
   justify-content: flex-end;
   gap: .4rem;
+  padding-top: .34rem;
 }
 .pr-foot button {
   flex: 0 1 auto;
   min-width: 9rem;
-  min-height: max(44px, 2.45rem);
+  min-height: max(44px, 2.15rem);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: .32rem;
-  font-size: max(12px, .82rem);
-  padding: .25rem 1.15rem;
+  font-size: max(12px, .8rem);
+  padding: .2rem 1.1rem;
   white-space: nowrap;
 }
 .pr-foot > button:only-child {

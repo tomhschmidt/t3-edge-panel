@@ -242,7 +242,7 @@ const PanelContextUsage = (() => {
         typeof goal.tokenBudget === "number"
           ? numFmt.format(goal.tokensUsed) + " / " + numFmt.format(goal.tokenBudget) + " tokens"
           : numFmt.format(goal.tokensUsed) + " tokens";
-      grid.append(metricCard("Tokens", tokenVal, tokenTitle));
+      grid.append(metricCard("Token budget", tokenVal, tokenTitle));
     } else if (typeof goal.tokenBudget === "number") {
       grid.append(
         metricCard(
@@ -255,7 +255,7 @@ const PanelContextUsage = (() => {
     const elapsed = formatDuration(goal.timeUsedSeconds);
     if (elapsed) grid.append(metricCard("Elapsed", elapsed));
     if (typeof goal.checks === "number") {
-      grid.append(metricCard("Checks", numFmt.format(goal.checks)));
+      grid.append(metricCard("Checks", numFmt.format(goal.checks) + " run"));
     }
     if (grid.childElementCount) sec.append(grid);
 

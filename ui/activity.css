@@ -104,6 +104,10 @@
 .approval-inspector-dialog .approval-controls > button {
   min-height: max(44px, 2.45rem);
 }
+.approval-inspector-dialog .approval-controls > .approval-warnings {
+  flex: 1 0 100%;
+  order: -1;
+}
 
 @media (min-aspect-ratio: 16/9) {
   .approval-inspector-dialog[open] {
@@ -111,11 +115,11 @@
     height: fit-content;
     max-height: var(--modal-max-h);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 16rem);
+    grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 16.5rem);
     grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
     column-gap: .75rem;
-    row-gap: .42rem;
+    row-gap: .4rem;
   }
   .approval-inspector-dialog .approval-head {
     grid-column: 1;
@@ -135,7 +139,7 @@
     flex-wrap: nowrap;
     justify-content: flex-start;
     align-items: stretch;
-    gap: .38rem;
+    gap: .4rem;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
@@ -147,13 +151,13 @@
   .approval-inspector-dialog .approval-controls > button {
     width: 100%;
     flex: none;
-    min-height: max(46px, 2.35rem);
+    min-height: max(46px, 2.3rem);
     margin-left: 0;
   }
   .approval-inspector-dialog .approval-controls > :first-child {
     order: 99;
     margin-right: 0;
-    margin-top: auto;
+    margin-top: .15rem;
     border-color: var(--line-subtle);
   }
   .approval-inspector-dialog .approval-controls > .approval-allow {
@@ -170,6 +174,11 @@
   }
   .approval-inspector-dialog .approval-controls > .approval-cancel {
     order: 11;
+  }
+  .approval-inspector-dialog .approval-controls > .approval-warnings {
+    flex: none;
+    order: 50;
+    width: 100%;
   }
 }
 

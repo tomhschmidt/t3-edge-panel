@@ -149,7 +149,7 @@ const PanelPullRequests = (() => {
     if (list.length > 1) pill.append(el("span", "row-pr-more", "+" + (list.length - 1)));
     if (anyWatching) {
       const watchMark = icon("eye");
-      watchMark.classList.add("row-pr-watch");
+      watchMark.classList.add("pr-watch-icon", "row-pr-watch");
       pill.append(watchMark);
     }
     const summary = [
@@ -202,12 +202,14 @@ const PanelPullRequests = (() => {
     b.id = "pr-chip";
     b.disabled = state.busy;
     b.setAttribute("aria-haspopup", "dialog");
+    const chipWatch = anyWatching ? icon("eye") : null;
+    if (chipWatch) chipWatch.classList.add("pr-watch-icon", "pr-chip-watch");
     const top = line(
       "pr-chip-top",
       icon("pr"),
       el("span", "pr-chip-num", "PR #" + pr.number),
       ...(list.length > 1 ? [el("span", "pr-chip-count", "+" + (list.length - 1))] : []),
-      ...(anyWatching ? [icon("eye")] : []),
+      ...(chipWatch ? [chipWatch] : []),
     );
     const sub = el("span", "pr-chip-status", statusText);
     b.append(top, sub);
@@ -566,7 +568,7 @@ const PanelPullRequests = (() => {
             : tone === "failing"
               ? "✕"
               : tone === "pending"
-                ? "⋯"
+                ? "◌"
                 : tone === "warn"
                   ? "!"
                   : "";
@@ -575,14 +577,19 @@ const PanelPullRequests = (() => {
         tab.role = "tab";
         tab.dataset.prNumber = String(item.number);
         tab.setAttribute("aria-selected", String(active));
-        tab.append(dot());
         if (statusGlyph) {
           const glyphNode = el("span", "pr-tab-glyph", statusGlyph);
           glyphNode.setAttribute("aria-hidden", "true");
           tab.append(glyphNode);
+        } else {
+          tab.append(dot());
         }
         tab.append(el("span", "", "#" + item.number));
-        if (item.watching) tab.append(icon("eye"));
+        if (item.watching) {
+          const tabWatch = icon("eye");
+          tabWatch.classList.add("pr-watch-icon", "pr-tab-watch");
+          tab.append(tabWatch);
+        }
         tab.onclick = () => {
           if (!openState || prId(item) === openState.prKey) return;
           openState.prKey = prId(item);
@@ -636,9 +643,11 @@ const PanelPullRequests = (() => {
         el("span", "pr-head-num", "#" + pr.number),
       );
       if (pr.watching) {
+        const pillWatch = icon("eye");
+        pillWatch.classList.add("pr-watch-icon");
         const watchPill = line(
           "pr-watching-pill",
-          icon("eye"),
+          pillWatch,
           el("span", "", pr.watchUntil === "merged" ? "Watching until merge" : "Watching checks"),
         );
         headTop.append(watchPill);

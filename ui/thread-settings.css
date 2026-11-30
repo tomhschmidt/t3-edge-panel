@@ -98,8 +98,9 @@
   border-color: color-mix(in srgb, var(--amber) 45%, transparent);
 }
 .ts-badge-mode[data-mode="full-access"] {
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 40%, transparent);
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: color-mix(in srgb, var(--amber) 12%, var(--cell));
 }
 
 /* Review side pane trigger */
@@ -131,6 +132,18 @@
   min-width: 0;
   font-size: max(12px, .74rem);
 }
+.review-settings-chip:not(.review-settings-inert) .review-settings-top::after,
+.review-side .thread-settings-chip::after {
+  content: "";
+  flex: none;
+  width: .32rem;
+  height: .32rem;
+  margin-left: auto;
+  margin-right: .08rem;
+  border: solid var(--sub);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-.07rem) rotate(45deg);
+}
 .review-settings-badges {
   display: flex;
   flex-wrap: wrap;
@@ -141,10 +154,11 @@
 /* Modal dialog: wide 2-column layout for 2560x720 and 1280x360 touchscreens */
 .ts-dialog {
   width: var(--modal-w-lg);
+  height: fit-content;
   max-height: var(--modal-max-h);
-  padding: var(--modal-pad);
+  padding: .55rem .85rem;
   border-radius: var(--r-lg);
-  gap: .45rem;
+  gap: .4rem;
   overflow: hidden;
 }
 .ts-head {
@@ -168,11 +182,11 @@
   font-size: max(12px, .76rem);
 }
 .ts-body {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: .45rem .85rem;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.15fr);
+  gap: .4rem .85rem;
   align-content: start;
   padding-right: .15rem;
 }
@@ -182,13 +196,13 @@
 .ts-col {
   display: flex;
   flex-direction: column;
-  gap: .42rem;
+  gap: .38rem;
   min-width: 0;
 }
 .ts-group {
   display: flex;
   flex-direction: column;
-  gap: .22rem;
+  gap: .2rem;
   min-width: 0;
 }
 .ts-group > .label {
@@ -197,7 +211,7 @@
 .ts-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: .28rem;
+  gap: .26rem;
   min-width: 0;
 }
 .ts-choice {
@@ -219,10 +233,6 @@
   background: #1d2842;
   border-color: var(--blue);
 }
-.ts-choice.ts-option-default-dim {
-  opacity: 0.72;
-  border-color: var(--line-subtle);
-}
 .ts-toggle {
   justify-content: space-between;
   min-width: 9rem;
@@ -238,7 +248,7 @@
 .ts-options {
   display: flex;
   flex-direction: column;
-  gap: .38rem;
+  gap: .32rem;
   min-width: 0;
 }
 .ts-option-row {
