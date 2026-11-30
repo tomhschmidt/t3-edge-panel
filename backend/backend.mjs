@@ -19,6 +19,7 @@ import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { makeChanges } from "./changes.mjs";
 import { makePullRequestOperations } from "./pull-requests.mjs";
+import { makeComposerHelpers } from "./composer-helpers.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -53,6 +54,7 @@ const queuedReplies = makeQueuedOperations({scoped, connect, projection, authori
 const commandOutput = makeCommandOutput({scoped, connect, output});
 const subagents = makeSubagentControls({scoped, connect, projection, authorizedThread, detail});
 const threadChanges = makeChanges({scoped, connect});
+const composerHelpers = makeComposerHelpers({scoped, connect, projection, changed});
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -122,6 +124,7 @@ function environment(host) {
     streamSeq: 0,
     cookie: null,
     usage: null,
+    promptSuggestion: null,
   };
 }
 function store() {
@@ -236,6 +239,7 @@ function onShell(e, ev) {
     } else {
       e.shell.delete(t.id);
       e.rows.delete(t.id);
+      if (selected?.env === e && selected.id === t.id) composerHelpers.clearSuggestion(e);
       refreshChildren(e, t.id);
       refreshAncestors(e, t.lineage?.parentThreadId);
     }
@@ -243,6 +247,7 @@ function onShell(e, ev) {
     const parentId = e.shell.get(ev.threadId)?.lineage?.parentThreadId;
     e.shell.delete(ev.threadId);
     e.rows.delete(ev.threadId);
+    if (selected?.env === e && selected.id === ev.threadId) composerHelpers.clearSuggestion(e);
     refreshChildren(e, ev.threadId);
     refreshAncestors(e, parentId);
   } else if (ev.kind === "project.updated") {
@@ -288,6 +293,7 @@ async function connect(e) {
       e.usage = null;
       e.commandOutputStreaming = undefined;
       e.unsubscribe = null;
+      composerHelpers.clearSuggestion(e);
       setOffline(e);
       ensureLater(e);
     });
@@ -439,6 +445,7 @@ async function pair(a) {
   await credential("set", tokenKey(d.environmentId), JSON.stringify(cookie));
   const old = envs.get(d.environmentId);
   if (old?.socket) {
+    composerHelpers.clearSuggestion(old);
     old.socket.socket.close();
     old.socket = null;
   }
@@ -476,10 +483,16 @@ async function getThread(a) {
     if (selected) {
       selected.env.unsubscribe?.();
       selected.env.unsubscribe = null;
+      composerHelpers.clearSuggestion(selected.env);
     }
     const current = { env: e, id: a.threadId };
     selected = current;
     commandOutput.retain(e, a.threadId);
+    if (!e.rows.get(a.threadId)?.readOnly) {
+      composerHelpers.watchSuggestion(e, sock, a.threadId);
+    } else {
+      composerHelpers.clearSuggestion(e);
+    }
     e.unsubscribe = sock.listen(
       "orchestration.subscribeThread",
       { threadId: a.threadId, afterSequence: snap.snapshotSequence },
@@ -499,7 +512,12 @@ async function getThread(a) {
   const info = await subagents.withSubagents(e, a.threadId, detail(snap, { shell: e.shell?.get(a.threadId), providers: e.providers }));
   const row = e.rows.get(a.threadId);
   if (row) row.canSteer = info.canSteer;
-  return { ...info, thread: row };
+  const promptSuggestion = composerHelpers.currentSuggestion(e, a.threadId, snap);
+  return {
+    ...info,
+    ...(promptSuggestion ? { promptSuggestion } : {}),
+    thread: row,
+  };
 }
 function authorizedThread(e, id) {
   const row = e.rows.get(id);
@@ -782,6 +800,7 @@ function removeThread(e, threadId) {
   const parentId = e.shell.get(threadId)?.lineage?.parentThreadId;
   e.shell.delete(threadId);
   e.rows.delete(threadId);
+  if (selected?.env === e && selected.id === threadId) composerHelpers.clearSuggestion(e);
   refreshChildren(e, threadId);
   refreshAncestors(e, parentId);
   changed();
@@ -856,6 +875,8 @@ async function operation(op, a) {
       return pullRequests.checks(a);
     case "pr.watch":
       return pullRequests.watch(a);
+    case "composer.commands":
+      return composerHelpers.commands(a);
     case "projectIcon": {
       const e = scoped(a);
       if (

@@ -418,6 +418,14 @@ const NewThread = (() => {
       go("create");
     },false,(text,selection) => { if (d?.id === id) setText(text,selection); }, caret);
   }
+  function insertCommand({ kind, name }) {
+    if (!d || locked()) return;
+    const next = PanelComposerHelpers.insertToken(d.text, caret, kind, name);
+    setText(next.text, next.caret);
+    redraw();
+    const field = document.getElementById("first-message");
+    if (field) field.setSelectionRange(...next.caret);
+  }
   async function submit() {
     if (sending || !connected() || (!d.attempt && !eligible())) return;
     if (!d.attempt) {
@@ -573,8 +581,23 @@ const NewThread = (() => {
       }
       actions.append(receipt);
     } else {
-      actions.append(label("First message"),line("create-inputs",
-        act("Dictate","mic",voice,"",!d.environmentId),act("Keyboard","keyboard",keyboard)));
+      const inputs = line("create-inputs",
+        act("Dictate","mic",voice,"",!d.environmentId),act("Keyboard","keyboard",keyboard));
+      if (d.environmentId && d.instanceId) {
+        inputs.append(PanelComposerHelpers.commandsButton({
+          environmentId: d.environmentId,
+          projectId: d.projectId || undefined,
+          instanceId: d.instanceId,
+          title: "New thread",
+          disabled: !connected() || locked() || loading,
+          beforeOpen: () => {
+            const field = document.getElementById("first-message");
+            if (field) caret = [field.selectionStart, field.selectionEnd];
+          },
+          onInsert: insertCommand,
+        }));
+      }
+      actions.append(label("First message"), inputs);
     }
     const start = act(sending ? "Checking…" : d.attempt ? "Retry same launch" : "Start thread",
       d.attempt ? "retry" : "send",submit,"create-launch" + (d.attempt ? " create-retry" : ""),d.attempt ? sending || !connected() : !eligible());
