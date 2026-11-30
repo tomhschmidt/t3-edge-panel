@@ -155,20 +155,50 @@
 }
 @media (max-width: 1500px) {
   .markdown-body :is(p, ul, ol, blockquote, pre, .md-code-block, .md-table-scroll) {
-    margin: 0.12rem 0;
+    margin: 0.18rem 0;
   }
   .markdown-body li + li {
-    margin-top: 0.04rem;
+    margin-top: 0.06rem;
   }
   .markdown-body .md-code-block {
-    margin: 0.16rem 0 0;
+    margin: 0.22rem 0 0;
+    overflow: visible;
+  }
+  .markdown-body .md-code-bar {
+    min-height: 28px;
+    border-radius: 0.34rem 0.34rem 0 0;
+  }
+  .markdown-body .md-copy {
+    position: relative;
+    margin: -8px 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .markdown-body .md-copy::before {
+    content: "";
+    position: absolute;
+    inset: 8px 0;
+    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+    border-radius: 0.3rem;
+    pointer-events: none;
+  }
+  .markdown-body .md-copy:hover,
+  .markdown-body .md-copy:active {
+    border-color: transparent;
+    background: transparent;
+  }
+  .markdown-body .md-copy:hover::before,
+  .markdown-body .md-copy:active::before {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 12%, var(--cell));
   }
   .markdown-body pre {
-    padding: 0.2rem 0.5rem;
-    line-height: 1.2;
+    padding: 0.28rem 0.54rem;
+    line-height: 1.24;
+    border-radius: 0 0 0.34rem 0.34rem;
   }
   .markdown-body pre code {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
   }
 }
 .markdown-body pre code {

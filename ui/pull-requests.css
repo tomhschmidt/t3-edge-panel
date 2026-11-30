@@ -183,7 +183,7 @@
   }
   /* Dense compact header (plan + PR): let branch chip absorb remaining width instead of leaving a gap. */
   .title-card.has-plan:has(.pr-chip) .branch-chip {
-    flex: 0 1 auto;
+    flex: 0 2 auto;
     min-width: 44px;
     max-width: 9.5rem;
     justify-content: flex-start;

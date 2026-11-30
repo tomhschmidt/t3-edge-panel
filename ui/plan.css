@@ -77,6 +77,10 @@
     padding-top: 1px;
     padding-bottom: 1px;
   }
+  .title-card:not(:has(.pr-chip, .issue-chip, .changes-chip, .branch-chip)) h1 {
+    line-height: 1.08;
+    margin: 0;
+  }
   .title-card:not(.has-plan):not(:has(.pr-chip, .issue-chip, .changes-chip, .branch-chip)) {
     grid-template-columns: minmax(0, 1fr);
   }

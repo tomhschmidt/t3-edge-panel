@@ -45,6 +45,35 @@
   border-color: var(--blue);
   background: color-mix(in srgb, var(--blue) 12%, var(--cell));
 }
+@media (max-width: 1500px) {
+  .msg-head {
+    min-height: 26px;
+  }
+  .msg-copy {
+    position: relative;
+    margin: -9px 0;
+    border-color: transparent;
+    background: transparent;
+  }
+  .msg-copy::before {
+    content: "";
+    position: absolute;
+    inset: 9px 0;
+    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+    border-radius: 0.3rem;
+    pointer-events: none;
+  }
+  .msg-copy:hover,
+  .msg-copy:active {
+    border-color: transparent;
+    background: transparent;
+  }
+  .msg-copy:hover::before,
+  .msg-copy:active::before {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 12%, var(--cell));
+  }
+}
 
 /* T3-style user prompt card: subtle slate/blue tint & crisp border to stand out while scanning. */
 .msg-user {

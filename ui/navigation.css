@@ -49,7 +49,7 @@
   mask-image: linear-gradient(to bottom, transparent 0, black var(--top-edge), black calc(100% - var(--bottom-edge)), transparent 100%);
 }
 .list.can-scroll-up { --top-edge: .95rem; }
-.list.can-scroll-down { --bottom-edge: .95rem; }
+.list.can-scroll-down { --bottom-edge: 1.75rem; }
 .stream {
   --stream-top: 0px;
   --stream-bottom: 0px;
@@ -62,9 +62,9 @@
   mask-image: linear-gradient(to bottom, transparent 0, #000 var(--stream-top), #000 calc(100% - var(--stream-bottom)), transparent 100%);
 }
 @media (max-width: 1500px) {
-  .stream { padding: 2px .58rem 4px; }
+  .stream { padding: 4px .58rem 6px; }
   .stream .msg + .msg { margin-top: .25rem; padding-top: .2rem; }
-  .stream .msg .markdown-body { margin-top: 0; font-size: .85rem; line-height: 1.22; }
+  .stream .msg .markdown-body { margin-top: .1rem; font-size: .86rem; line-height: 1.26; }
 }
 .scope-bar .attention[aria-pressed=true] { box-shadow:inset 0 -.10rem 0 var(--amber); }
 .project-picker::after { content:""; width:.32rem; height:.32rem; flex:none; border:solid currentColor; border-width:0 1.8px 1.8px 0; transform:translateY(-.08rem) rotate(45deg); }

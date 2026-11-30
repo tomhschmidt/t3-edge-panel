@@ -835,10 +835,10 @@ p {
 .title-model { font-size: .72rem; color: var(--sub); }
 @media (max-width: 1500px) {
   .thread-row .thread-name { font-size: .92rem; line-height: 1.16; }
-  .title-card { padding: 1px .55rem 2px; }
-  .title-card h1 { font-size: 1.18rem; line-height: 1.08; margin: 0; }
+  .title-card { padding: 4px .55rem 4px; }
+  .title-card h1 { font-size: 1.16rem; line-height: 1.22; margin: 4px 0 4px; }
   .thread-origin { gap: .22rem; }
-  .title-project { flex: 0 1 auto; max-width: 11rem; }
+  .title-project { flex: 0 0 auto; max-width: 11rem; }
   .title-host,
   .title-origin-sep { display: none; }
   .title-actions { gap: .18rem; }
