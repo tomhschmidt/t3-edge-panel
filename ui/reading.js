@@ -205,8 +205,16 @@ function restoreReading(scroller, threadKey) {
     const targetNode = scroller.querySelector('[data-message-id="' + CSS.escape(targetId) + '"]');
     if (targetNode) scrollMessageIntoView(scroller, targetNode);
   } else if (align === "start") scroller.scrollTop = 0;
-  else if (align === "end" || !saved || saved.latest) scroller.scrollTop = scroller.scrollHeight;
-  else {
+  else if (align === "end") scroller.scrollTop = scroller.scrollHeight;
+  else if (!saved || saved.latest) {
+    const msgs = scroller.querySelectorAll(".msg");
+    const lastMsg = msgs.length ? msgs[msgs.length - 1] : null;
+    if (lastMsg && scroller.clientHeight > 0 && lastMsg.getBoundingClientRect().height > scroller.clientHeight - 8) {
+      scroller.scrollTop = Math.max(0, scroller.scrollTop + lastMsg.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 4);
+    } else {
+      scroller.scrollTop = scroller.scrollHeight;
+    }
+  } else {
     scroller.scrollTop = saved.top;
     if (saved.anchor) {
       const sel = saved.anchor.workGroupId

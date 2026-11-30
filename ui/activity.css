@@ -21,7 +21,7 @@
 .approval-controls > :first-child { margin-right:auto; }
 .approval-decision { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; }
 .approval-decision svg { width:1rem; height:1rem; flex:none; }
-.approval-allow { color:var(--fg); border-color:var(--amber); background:color-mix(in srgb,var(--amber) 9%,var(--raised)); }
+.approval-allow { color:var(--fg); border-color:var(--amber); background:color-mix(in srgb,var(--amber) 17%,var(--raised)); font-weight:700; }
 .approval-allow svg { color:var(--fg); }
 .approval-deny { color:var(--fg); border-color:color-mix(in srgb,#f3a0a0 42%,var(--line)); background:color-mix(in srgb,#f3a0a0 8%,var(--raised)); }
 .approval-deny svg { color:#f3a0a0; }

@@ -97,36 +97,36 @@
     gap: .36rem;
   }
   .ps-body {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
     min-height: 44px;
-    padding: 0 .16rem;
-    gap: .38rem;
+    padding: 2px .16rem;
+    gap: 1px;
     overflow: hidden;
   }
   .ps-kicker {
     flex: none;
     white-space: nowrap;
-    font-size: 10px;
-    letter-spacing: .03em;
-    gap: .2rem;
+    font-size: 11px;
+    line-height: 1.05;
+    letter-spacing: .04em;
+    gap: .22rem;
   }
   .ps-kicker svg {
-    width: .78rem;
-    height: .78rem;
+    width: .74rem;
+    height: .74rem;
   }
   .ps-text {
-    flex: 1;
-    width: auto;
+    flex: none;
+    width: 100%;
     min-width: 0;
     display: block;
-    -webkit-line-clamp: unset;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 12.5px;
-    line-height: 1.25;
+    line-height: 1.2;
   }
   .ps-use {
     min-height: 44px;

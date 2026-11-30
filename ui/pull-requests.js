@@ -173,7 +173,17 @@ const PanelPullRequests = (() => {
     chip.type = "button";
     chip.id = "branch-chip";
     chip.disabled = state.busy || !isOnline;
-    chip.append(icon("branch"), el("span", "branch-name", t.branch));
+    const slash = t.branch.lastIndexOf("/");
+    const nameEl = el("span", "branch-name");
+    if (slash > 0 && t.branch.length > 16 && slash < t.branch.length - 1) {
+      nameEl.append(
+        el("span", "branch-prefix", t.branch.slice(0, slash + 1)),
+        t.branch.slice(slash + 1),
+      );
+    } else {
+      nameEl.textContent = t.branch;
+    }
+    chip.append(icon("branch"), nameEl);
     if (t.isWorktree) {
       const wt = el("span", "worktree-tag", "WT");
       wt.setAttribute("aria-hidden", "true");
@@ -623,7 +633,7 @@ const PanelPullRequests = (() => {
       const headTop = line(
         "pr-head-top",
         el("span", "pr-badge " + stateBadgeClass(effectivePr), stateBadgeText(effectivePr)),
-        el("span", "pr-head-num", "#" + pr.number),
+        ...(prs.length <= 1 ? [el("span", "pr-head-num", "#" + pr.number)] : []),
       );
       if (pr.watching) {
         const pillWatch = icon("eye");

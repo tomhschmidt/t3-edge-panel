@@ -60,6 +60,9 @@
   min-width: 5.5rem;
   max-width: 14rem;
 }
+.title-card.has-plan .branch-prefix {
+  display: none;
+}
 .branch-chip:disabled {
   color: var(--sub);
   border-color: var(--line);
@@ -145,7 +148,7 @@
   width: .88rem;
   height: .88rem;
   flex: none;
-  color: var(--amber);
+  color: var(--blue);
 }
 .issue-chip-count {
   color: var(--sub);
@@ -162,7 +165,7 @@
     font-size: 11px;
   }
   .pr-chip-status {
-    font-size: 11px;
+    font-size: 12px;
   }
   .issue-chip {
     padding: .12rem .36rem;
@@ -323,7 +326,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 max(11px, .72rem)/1.2 Menlo, monospace;
+  font-size: max(12px, .78rem);
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--sub);
 }
 .pr-watching-pill,
@@ -452,6 +457,9 @@
   }
   .pr-body.pr-body-split > .pr-section {
     min-width: 0;
+  }
+  .pr-body.pr-body-split .pr-section-head {
+    min-height: max(44px, 1.55rem);
   }
 }
 svg.pr-tab-glyph {
@@ -624,7 +632,7 @@ svg.pr-tab-glyph {
   width: .9rem;
   height: .9rem;
   flex: none;
-  color: var(--amber);
+  color: var(--blue);
 }
 .pr-issue-key {
   flex: none;

@@ -344,8 +344,9 @@ const PanelThreadSettings = (() => {
   function renderOptionControls(session, model) {
     const descriptors = model?.options || [];
     if (!descriptors.length) return null;
+    const singleSelect = descriptors.length === 1 && descriptors[0].type === "select";
     const box = el("div", "ts-group");
-    box.append(label("Model options"));
+    box.append(label(singleSelect ? (descriptors[0].label || descriptors[0].id) : "Model options"));
     const list = el("div", "ts-options");
     for (const d of descriptors) {
       const row = el("div", "ts-option-row");
@@ -365,7 +366,7 @@ const PanelThreadSettings = (() => {
         };
         row.append(toggle);
       } else if (d.type === "select") {
-        row.append(el("span", "ts-option-label", d.label || d.id));
+        if (!singleSelect) row.append(el("span", "ts-option-label", d.label || d.id));
         const choices = line("ts-choices");
         const inherited = d.currentValue ?? d.options?.find((v) => v.isDefault)?.id;
         const inheritedLabel = d.options?.find((v) => v.id === inherited)?.label;
