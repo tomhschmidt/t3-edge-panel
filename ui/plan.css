@@ -6,7 +6,7 @@
   column-gap: .6rem;
   align-items: center;
 }
-.title-card.has-plan > :not(.plan-chip, .plan-sheet) { grid-column: 1; }
+.title-card.has-plan > :not(.plan-chip, .plan-sheet) { grid-column: 1; min-width: 0; }
 .plan-chip {
   grid-column: 2; grid-row: 1 / span 3; align-self: stretch;
   display: flex; flex-direction: column; justify-content: center; gap: .22rem;

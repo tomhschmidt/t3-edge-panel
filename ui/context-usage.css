@@ -18,12 +18,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .28rem;
+  gap: .22rem;
   min-width: 44px;
   min-height: max(44px, 1.5rem);
-  padding: .16rem .48rem;
+  padding: .12rem .38rem;
   border-radius: .32rem;
-  font-size: max(12px, .72rem);
+  font-size: max(12px, .7rem);
   font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;

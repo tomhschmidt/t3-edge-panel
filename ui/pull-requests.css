@@ -88,12 +88,12 @@
 .pr-chip {
   flex: none;
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex-direction: row;
+  align-items: center;
   justify-content: center;
-  gap: .06rem;
+  gap: .36rem;
   min-height: max(44px, 2rem);
-  padding: .18rem .52rem;
+  padding: .2rem .54rem;
   text-align: left;
   white-space: nowrap;
   border-color: color-mix(in srgb, var(--pr-accent) 52%, var(--line));
