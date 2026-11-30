@@ -459,27 +459,37 @@ const PanelWorkspaceTools = (() => {
     nav.setAttribute("aria-label", "Directory path");
     const parts = s.dir ? s.dir.split("/") : [];
 
-    const rootBtn = el("button", "wt-crumb" + (!parts.length ? " current" : ""), "Root");
-    rootBtn.type = "button";
-    rootBtn.dataset.dir = "";
-    rootBtn.onclick = () => {
-      if (s.dir !== "") loadDir("");
-    };
-    nav.append(rootBtn);
+    const isRootCurrent = !parts.length;
+    const rootEl = el(isRootCurrent ? "span" : "button", "wt-crumb" + (isRootCurrent ? " current" : ""), "Root");
+    rootEl.dataset.dir = "";
+    if (isRootCurrent) {
+      rootEl.setAttribute("aria-current", "location");
+    } else {
+      rootEl.type = "button";
+      rootEl.onclick = () => {
+        if (s.dir !== "") loadDir("");
+      };
+    }
+    nav.append(rootEl);
 
     let acc = "";
     parts.forEach((seg, idx) => {
       acc = acc ? acc + "/" + seg : seg;
       const targetDir = acc;
+      const isLast = idx === parts.length - 1;
       const sep = el("span", "wt-crumb-sep", "/");
       sep.setAttribute("aria-hidden", "true");
-      const b = el("button", "wt-crumb" + (idx === parts.length - 1 ? " current" : ""), seg);
-      b.type = "button";
-      b.dataset.dir = targetDir;
-      b.onclick = () => {
-        if (s.dir !== targetDir) loadDir(targetDir);
-      };
-      nav.append(sep, b);
+      const node = el(isLast ? "span" : "button", "wt-crumb" + (isLast ? " current" : ""), seg);
+      node.dataset.dir = targetDir;
+      if (isLast) {
+        node.setAttribute("aria-current", "location");
+      } else {
+        node.type = "button";
+        node.onclick = () => {
+          if (s.dir !== targetDir) loadDir(targetDir);
+        };
+      }
+      nav.append(sep, node);
     });
     return nav;
   }

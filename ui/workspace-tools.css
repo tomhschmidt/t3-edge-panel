@@ -114,8 +114,12 @@
 }
 .wt-crumb {
   flex: none;
-  min-height: max(36px, 1.75rem);
-  padding: 0.12rem 0.36rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(44px, 1.75rem);
+  min-width: 44px;
+  padding: 0.12rem 0.42rem;
   border-radius: 0.25rem;
   border: 1px solid transparent;
   background: transparent;
@@ -125,13 +129,15 @@
 .wt-crumb[data-dir=""] {
   font-family: "Helvetica Neue", Helvetica, sans-serif;
 }
-.wt-crumb:active {
+button.wt-crumb:active {
   background: var(--raised);
 }
 .wt-crumb.current {
+  min-width: 0;
+  min-height: max(32px, 1.5rem);
   color: var(--fg);
-  border-color: var(--line);
-  background: var(--raised);
+  border-color: transparent;
+  background: transparent;
 }
 .wt-crumb-sep {
   flex: none;
@@ -141,8 +147,9 @@
 }
 .wt-up-btn {
   flex: none;
-  min-height: max(40px, 1.85rem);
-  padding: 0.14rem 0.5rem;
+  min-height: max(44px, 1.85rem);
+  min-width: 44px;
+  padding: 0.14rem 0.55rem;
   font: 600 max(12px, 0.74rem)/1 Menlo, monospace;
   white-space: nowrap;
 }

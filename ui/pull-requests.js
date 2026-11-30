@@ -467,8 +467,19 @@ const PanelPullRequests = (() => {
       return sectionNode;
     }
 
+    const checkRank = (c) => {
+      const fail = c.status === "failure" || c.status === "cancelled";
+      const pend = c.status === "pending" || c.status === "queued" || c.status === "in_progress";
+      if (fail && c.required) return 0;
+      if (pend && c.required) return 1;
+      if (fail) return 2;
+      if (pend) return 3;
+      if (c.status === "success") return 4;
+      return 5;
+    };
+    const sortedChecks = checks.slice().sort((a, b) => checkRank(a) - checkRank(b));
     const list = el("div", "pr-check-list");
-    for (const check of checks) {
+    for (const check of sortedChecks) {
       const tone = checkStatusTone(check.status);
       const url = safeUrl(check.url);
       const row = el(url ? "button" : "div", "pr-check-row check-tone-" + tone + (url ? " is-link" : ""));
@@ -481,7 +492,7 @@ const PanelPullRequests = (() => {
       glyph.setAttribute("aria-hidden", "true");
       if (check.status === "success") glyph.append(icon("ok"));
       else if (check.status === "failure" || check.status === "cancelled") glyph.append(icon("no"));
-      else glyph.append(dot());
+      else glyph.append(icon("clock"));
 
       const textCol = el("span", "pr-check-text");
       const nameRow = el("span", "pr-check-name-row");

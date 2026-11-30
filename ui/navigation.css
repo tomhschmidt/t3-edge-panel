@@ -48,8 +48,8 @@
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--top-edge), black calc(100% - var(--bottom-edge)), transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, black var(--top-edge), black calc(100% - var(--bottom-edge)), transparent 100%);
 }
-.list.can-scroll-up { --top-edge: .75rem; }
-.list.can-scroll-down { --bottom-edge: 1.45rem; }
+.list.can-scroll-up { --top-edge: .65rem; }
+.list.can-scroll-down { --bottom-edge: .65rem; }
 .stream.can-scroll-up {
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 .85rem, #000 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 .85rem, #000 100%);

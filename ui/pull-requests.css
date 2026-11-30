@@ -1,11 +1,11 @@
 /* Git branch/worktree chips, PR pills in thread rows & title card, linked issues, and PR inspector sheet. */
 
-/* Tone tokens: passing/merged green, failing red, warn amber, pending violet, draft/closed muted, open blue. */
+/* Tone tokens: passing/merged green, failing red, warn/pending amber, draft/closed muted, open blue. */
 .pr-tone-passing,
 .pr-tone-merged { --pr-accent: var(--green); }
-.pr-tone-failing { --pr-accent: #f38ba8; }
-.pr-tone-warn { --pr-accent: var(--amber); }
-.pr-tone-pending { --pr-accent: var(--violet); }
+.pr-tone-failing { --pr-accent: var(--red, #f38ba8); }
+.pr-tone-warn,
+.pr-tone-pending { --pr-accent: var(--amber); }
 .pr-tone-draft,
 .pr-tone-closed { --pr-accent: var(--sub); }
 .pr-tone-open { --pr-accent: var(--blue); }

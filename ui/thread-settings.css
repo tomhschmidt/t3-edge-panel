@@ -31,8 +31,8 @@
     font-size: max(12px, .7rem);
   }
   .thread-settings-chip .ts-badge {
-    padding: .04rem .22rem;
-    font-size: 10px;
+    padding: .04rem .24rem;
+    font-size: 11.5px;
   }
 }
 .thread-settings-chip::after {
