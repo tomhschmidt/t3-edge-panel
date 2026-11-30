@@ -680,12 +680,24 @@ const PanelWorkspaceTools = (() => {
     } else {
       const branchLabel = g?.branch || t.branch || "Detached HEAD";
       const summaryCard = section("inset wt-git-summary");
+      const refreshBtn = btn(
+        s.gitLoading ? "Refreshing…" : "Refresh",
+        () => {
+          clearConfirm();
+          loadGit(false);
+        },
+        "pill wt-git-refresh-btn",
+        "retry",
+        !isOnline || Boolean(s.actionBusy) || s.gitLoading,
+      );
+      refreshBtn.id = "wt-git-refresh-btn";
+      refreshBtn.setAttribute("aria-label", "Refresh");
       const branchLine = line(
         "wt-git-branch-line",
         icon("branch"),
         el("strong", "wt-git-branch", branchLabel),
         ...(t.isWorktree ? [el("span", "worktree-tag", "WT")] : []),
-        ...(s.gitLoading ? [el("span", "wt-git-syncing", "Refreshing…")] : []),
+        refreshBtn,
       );
       const upstreamText = g?.upstream
         ? "Upstream: " + g.upstream
@@ -811,22 +823,8 @@ const PanelWorkspaceTools = (() => {
     msgWrap.append(msgHead, msgBtn);
     right.append(msgWrap);
 
-    // Action buttons with two-tap confirmation for mutating commands
-    const actionsGrid = line("wt-git-actions");
-
-    const refreshBtn = btn(
-      s.gitLoading ? "Refreshing…" : "Refresh",
-      () => {
-        clearConfirm();
-        loadGit(false);
-      },
-      "pill wt-git-btn",
-      "retry",
-      !isOnline || Boolean(s.actionBusy) || s.gitLoading,
-    );
-    refreshBtn.id = "wt-git-refresh-btn";
-    actionsGrid.append(refreshBtn);
-
+    // Action buttons with two-tap confirmation for mutating commands, grouped into
+    // single-step actions (3-col) and combined workflows (2-col).
     function actionBtn({ id, keyName, labelText, confirmText, glyph, primary, disabled, onConfirm }) {
       const armed = s.confirmAction === keyName;
       const busy = s.actionBusy === keyName;
@@ -843,14 +841,15 @@ const PanelWorkspaceTools = (() => {
       return b;
     }
 
-    actionsGrid.append(
+    const singleActions = line(
+      "wt-git-actions wt-git-actions-single",
       actionBtn({
         id: "wt-git-pull-btn",
         keyName: "pull",
         labelText: g?.behindCount > 0 ? "Pull (" + g.behindCount + ")" : "Pull",
-        confirmText: "Tap to confirm Pull",
+        confirmText: "Confirm Pull",
         glyph: "latest",
-        primary: Boolean(g?.behindCount > 0),
+        primary: Boolean(canMutate && g?.behindCount > 0 && !hasChanges && !(g?.aheadCount > 0)),
         disabled: !canMutate,
         onConfirm: runPull,
       }),
@@ -858,7 +857,7 @@ const PanelWorkspaceTools = (() => {
         id: "wt-git-commit-btn",
         keyName: "commit",
         labelText: "Commit",
-        confirmText: "Tap to confirm Commit",
+        confirmText: "Confirm Commit",
         glyph: "ok",
         primary: false,
         disabled: !canMutate || !hasChanges,
@@ -868,35 +867,43 @@ const PanelWorkspaceTools = (() => {
         id: "wt-git-push-btn",
         keyName: "push",
         labelText: g?.aheadCount > 0 ? "Push (" + g.aheadCount + ")" : "Push",
-        confirmText: "Tap to confirm Push",
+        confirmText: "Confirm Push",
         glyph: "send",
         primary: false,
         disabled: !canMutate,
         onConfirm: () => runGitAction("push", "Push"),
       }),
-      actionBtn({
-        id: "wt-git-commit-push-btn",
-        keyName: "commit_push",
-        labelText: "Commit & Push",
-        confirmText: "Confirm Commit & Push",
-        glyph: "send",
-        primary: false,
-        disabled: !canMutate || (!hasChanges && !(g?.aheadCount > 0)),
-        onConfirm: () => runGitAction("commit_push", "Commit & Push"),
-      }),
-      actionBtn({
-        id: "wt-git-commit-push-pr-btn",
-        keyName: "commit_push_pr",
-        labelText: "Commit, Push & PR",
-        confirmText: "Confirm Commit, Push & PR",
-        glyph: "pr",
-        primary: false,
-        disabled: !canMutate,
-        onConfirm: () => runGitAction("commit_push_pr", "Commit, Push & PR"),
-      }),
     );
 
-    right.append(actionsGrid);
+    const combinedSection = line(
+      "wt-git-combined",
+      el("span", "label wt-git-sublabel", "Combined"),
+      line(
+        "wt-git-actions wt-git-actions-combined",
+        actionBtn({
+          id: "wt-git-commit-push-btn",
+          keyName: "commit_push",
+          labelText: "Commit & Push",
+          confirmText: "Confirm Commit & Push",
+          glyph: "send",
+          primary: Boolean(canMutate && (hasChanges || g?.aheadCount > 0)),
+          disabled: !canMutate || (!hasChanges && !(g?.aheadCount > 0)),
+          onConfirm: () => runGitAction("commit_push", "Commit & Push"),
+        }),
+        actionBtn({
+          id: "wt-git-commit-push-pr-btn",
+          keyName: "commit_push_pr",
+          labelText: "Commit, Push & PR",
+          confirmText: "Confirm Commit, Push & PR",
+          glyph: "pr",
+          primary: false,
+          disabled: !canMutate,
+          onConfirm: () => runGitAction("commit_push_pr", "Commit, Push & PR"),
+        }),
+      ),
+    );
+
+    right.append(singleActions, combinedSection);
     split.append(left, right);
     return split;
   }
