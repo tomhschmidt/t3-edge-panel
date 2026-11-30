@@ -71,6 +71,11 @@ const paths = {
   unread: "M4 6h16v12H4zM4 7l8 6 8-6",
   fork: "M6 3v12M18 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6ZM18 9a9 9 0 0 1-9 9",
   archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4",
+  branch: "M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm12-12a9 9 0 0 1-9 9",
+  pr: "M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7-3h3a2 2 0 0 1 2 2v7M6 9v12",
+  issue: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 6v4m0 3.2h.01",
+  eye: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  external: "M14 4h6v6M10 14 20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6",
 };
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -788,10 +793,10 @@ function listRail() {
 }
 function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
-  const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
+  const origin = line("thread-origin", project, ...[PanelPullRequests.branchChip(t)].filter(Boolean), el("span", "title-host", env(t)?.name || t.environmentId));
   const model = PanelThreadSettings.control(t);
   const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
-  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelChanges.entry(t), PanelTriage.control(t), PanelLifecycle.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
+  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelPullRequests.prChip(t), PanelPullRequests.issueChip(t), PanelChanges.entry(t), PanelTriage.control(t), PanelLifecycle.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();
@@ -2189,6 +2194,7 @@ function render() {
   if (newHistory?.restorePosition) restoreReading(newHistory, state.selected);
   PanelCommandOutput.sync(state.page === "live" ? current() : null, dashboardAwake());
   PanelUnread.sync();
+  PanelPullRequests.sync();
 }
 window.addEventListener("panel-native", (event) => {
   const d = event.detail || {};

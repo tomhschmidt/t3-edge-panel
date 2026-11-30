@@ -69,7 +69,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs
+node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -100,6 +100,8 @@ When the agent keeps a task list, **Tasks** beside the thread title shows how ma
 
 When the thread's turns have changed files, **Changes** beside the thread title shows how many files they changed and the lines they added and removed. Tap it to review the changes, read-only. The file list is on the left; tap a file to see its diff, with added and removed lines coloured and numbered. Swipe a diff sideways for long lines, or tap **Enable line wrapping**. **All turns** shows what the whole thread changed; **Select diff** also lists each turn that changed files, as in T3's review. Until you open it, the button adds up each turn's own counts, so a line changed in two turns counts twice; once All turns has loaded, it shows the net counts. Large files wait for **Load diff**, and binary files aren't shown. If T3 cut a very large diff short, the view says so. The view refreshes when a turn records new changes. Subagents' changes can be reviewed too.
 
+Threads on a Git branch show a compact branch badge in the title header (marked **WT** for a worktree without exposing local paths). Linked pull requests show a status pill in the thread list and a **PR** button beside the thread title; tap it to inspect PR metadata, switch across stacked PRs, view live CI checks (falling back to the last known status on older servers), toggle **Watch checks** / **Watch merge** / **Unwatch PR** on open PRs, and open checks, PRs or linked issues in your browser. Linked issues also appear beside the thread title.
+
 When an agent in plan mode finishes a plan, it appears under **Proposed plan** beside the conversation. Tap it to read the whole plan; the section list on the left jumps to each heading. **Implement plan** asks for a second tap, then takes the thread out of plan mode and asks the agent to carry out the plan. T3’s own clients have no such button; the panel sends the plan as a message linked to it, which marks the plan implemented in T3. **Dictate feedback** or **Type feedback** sends an ordinary reply, and the thread stays in plan mode so the agent can revise the plan. To copy, download or save the plan to a file, use Full workspace. Plans that are very long or contain content the panel can’t show faithfully open in Full workspace instead.
 
 Messages use a local Markdown renderer. Copy on a fenced block copies its code to the Mac clipboard. Tapping a web link opens it in the default browser. Project icons and model labels come from each thread’s paired T3 host, with monograms for projects without artwork.
@@ -112,7 +114,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -138,6 +140,7 @@ python3 verification/command-output/check.py
 python3 verification/subagents/check.py
 python3 verification/subagent-controls/check.py
 python3 verification/changes/check.py
+python3 verification/pull-requests/check.py
 python3 verification/working-status/check.py
 python3 verification/thread-settings/check.py
 python3 verification/thread-lifecycle/check.py

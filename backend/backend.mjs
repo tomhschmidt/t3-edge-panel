@@ -18,6 +18,7 @@ import { makeThreadSettings } from "./thread-settings.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { makeChanges } from "./changes.mjs";
+import { makePullRequestOperations } from "./pull-requests.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -731,7 +732,7 @@ function visit(a) {
   return { status: evaluateVisit(viewing) };
 }
 const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
-// Apply lifecycle, triage, settings and metadata fields from a fresh projection; the shell stream echoes them later.
+// Apply lifecycle, triage, settings, git, PR and metadata fields from a fresh projection; the shell stream echoes them later.
 function applyThread(e, threadId, thread) {
   const t = e.shell.get(threadId);
   if (!t || !thread || Date.parse(thread.updatedAt) < Date.parse(t.updatedAt)) return;
@@ -752,6 +753,12 @@ function applyThread(e, threadId, thread) {
     "providerInstanceId",
     "runtimeMode",
     "interactionMode",
+    "branch",
+    "worktreePath",
+    "pullRequests",
+    "linkedPullRequest",
+    "branchPullRequest",
+    "issues",
     "updatedAt",
   ])
     if (thread[field] !== undefined) next[field] = thread[field];
@@ -794,6 +801,7 @@ const threadLifecycle = makeThreadLifecycle({
 });
 const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorizedThread, applyThread });
 const threadSettings = makeThreadSettings({ scoped, connect, projection, authorizedThread, applyThread });
+const pullRequests = makePullRequestOperations({ scoped, connect, projection, authorizedThread, applyThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -844,6 +852,10 @@ async function operation(op, a) {
       return commandOutput.stop(a);
     case "changes":
       return threadChanges.changes(a);
+    case "pr.checks":
+      return pullRequests.checks(a);
+    case "pr.watch":
+      return pullRequests.watch(a);
     case "projectIcon": {
       const e = scoped(a);
       if (
