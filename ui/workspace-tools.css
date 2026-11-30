@@ -315,23 +315,15 @@
   font: max(12px, 0.78rem)/1.45 Menlo, monospace;
   user-select: text;
 }
-.wt-code-scroll.can-scroll-down::after {
-  content: "";
-  display: block;
-  position: sticky;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 1.65rem;
-  margin-top: -1.65rem;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(to bottom, transparent, var(--bg) 92%);
+.wt-code-scroll.can-scroll-down {
+  box-shadow:
+    inset 0 -2px 0 color-mix(in srgb, var(--blue) 45%, transparent),
+    inset 0 -10px 10px -10px color-mix(in srgb, var(--blue) 32%, transparent);
 }
 .wt-lines {
   width: max-content;
   min-width: 100%;
-  padding: 0.25rem 0 0.45rem;
+  padding: 0.25rem 0 1.15rem;
 }
 .wt-code-scroll.wrap .wt-lines {
   width: auto;
@@ -645,8 +637,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.wt-commit-field:not(.has-text) {
+  font-weight: 400;
+  color: var(--sub);
+  opacity: 0.78;
+}
 .wt-commit-field.has-text {
+  font-weight: 500;
   color: var(--fg);
+  opacity: 1;
+}
+.wt-commit-field:disabled {
+  opacity: 0.38;
 }
 .wt-git-actions {
   display: grid;

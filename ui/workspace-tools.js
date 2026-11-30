@@ -880,7 +880,7 @@ const PanelWorkspaceTools = (() => {
         labelText: "Commit & Push",
         confirmText: "Confirm Commit & Push",
         glyph: "send",
-        primary: hasChanges,
+        primary: false,
         disabled: !canMutate || (!hasChanges && !(g?.aheadCount > 0)),
         onConfirm: () => runGitAction("commit_push", "Commit & Push"),
       }),
