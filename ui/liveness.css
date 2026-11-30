@@ -96,7 +96,7 @@
 }
 .row-status { display: flex; align-items: center; gap: .28rem; min-width: 0; flex: 0 1 auto; }
 .row-status .state { flex: none; white-space: nowrap; }
-.row-status .background-work { flex: 0 2 auto; min-width: 0; max-width: 6.5rem; font-size: .62rem; gap: .2rem; }
+.row-status .background-work { flex: 0 8 auto; min-width: 0; max-width: 4.6rem; font-size: .62rem; gap: .2rem; }
 .title-status .background-work {
   font-size: max(11px, .68rem);
   line-height: 1.2;

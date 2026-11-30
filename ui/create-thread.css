@@ -90,7 +90,7 @@
 .create-launch:focus-visible { outline:3px solid var(--fg); outline-offset:-5px; }
 .create-hint { min-height:1.3em; color:var(--sub); font-size:max(13px,.76rem); text-align:center; }
 .create-footer { margin-top:auto; display:flex; gap:.35rem; }
-.create-footer .pill { display:inline-flex; align-items:center; justify-content:center; gap:.25rem; padding:.24rem; flex:1; min-height:max(44px,2.25rem); font-size:max(13px,.76rem); }
+.create-footer .pill { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:.16rem; padding:.22rem .28rem; flex:1; min-width:0; min-height:max(44px,2.25rem); font-size:max(11px,.66rem); line-height:1.15; white-space:nowrap; }
 .create-footer svg,.create-option svg { width:1em; height:1em; flex:none; }
 .create-dialog .pill,.create-dialog .create-option { min-height:max(44px,2.25rem); }
 .create-option > span { flex:1; }

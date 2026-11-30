@@ -760,7 +760,7 @@ p {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .row-metadata { justify-content: space-between; gap: .24rem; }
-.row-metadata > .row-model { flex: 1 1 auto; min-width: 4.5rem; overflow: hidden; }
+.row-metadata > .row-model { flex: 1 1 0%; min-width: 3.4rem; overflow: hidden; }
 .row-metadata .state { font-size: .68rem; flex: none; white-space: nowrap; }
 .row-project .row-origin { margin-left: auto; font-size: .61rem; opacity: .92; flex-shrink: 2; }
 .draft-indicator { color: var(--amber); flex: none; }

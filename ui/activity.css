@@ -95,7 +95,7 @@
 .approval-inspector-dialog:has(.approval-feedback-editor:not([hidden])) .approval-body,
 .approval-inspector-dialog.has-feedback-open .approval-body {
   min-height: 2.6rem;
-  max-height: 4.5rem;
+  max-height: 6.4rem;
 }
 .approval-inspector-dialog .approval-controls {
   flex: none;
