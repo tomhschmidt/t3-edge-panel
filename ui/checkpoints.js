@@ -170,7 +170,7 @@ const PanelCheckpoints = (() => {
           rowMain.append(headLine, previewLine);
           const cta = el("span", "checkpoint-row-cta");
           cta.setAttribute("aria-hidden", "true");
-          cta.append(el("span", "checkpoint-restore-hint", "Restore"), icon("chevronRight"));
+          cta.append(el("span", "checkpoint-restore-hint", "Review"), icon("chevronRight"));
           row.append(rowMain, cta);
           row.setAttribute(
             "aria-label",

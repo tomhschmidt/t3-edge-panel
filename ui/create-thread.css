@@ -79,10 +79,11 @@
 .create-prompt { padding:max(12px,.66rem); caret-color:var(--blue); }
 .create-prompt[readonly] { color:var(--sub); }
 .create-actions { gap:.4rem; padding:.48rem; }
-.create-inputs { display:flex; gap:.32rem; }
+.create-inputs { display:flex; gap:.32rem; flex:0.65 1 auto; min-height:max(54px,2.7rem); max-height:4.8rem; }
 .create-inputs .action { min-width:0; min-height:max(54px,2.7rem); flex:1; gap:.22rem; }
 .create-inputs .action svg { width:1.2rem; height:1.2rem; }
-.create-actions .create-launch { flex:0 0 auto; flex-direction:row; gap:.5rem; min-height:max(58px,3.3rem); background:color-mix(in srgb,var(--blue) 22%,var(--raised)); border-color:var(--blue); color:var(--fg); font-size:1rem; font-weight:700; }
+.create-actions .create-launch { flex:1 1 auto; flex-direction:row; gap:.5rem; min-height:max(58px,3.3rem); max-height:6.2rem; background:color-mix(in srgb,var(--blue) 22%,var(--raised)); border-color:var(--blue); color:var(--fg); font-size:1rem; font-weight:700; }
+.create-actions .create-launch.create-retry { flex:0 0 auto; }
 .create-launch svg { color:var(--blue); width:1.12rem; height:1.12rem; }
 .create-launch:active:enabled { filter:brightness(1.08); }
 .create-launch:disabled { opacity:.52; background:var(--cell); border-color:var(--line-subtle); color:var(--sub); font-weight:600; }

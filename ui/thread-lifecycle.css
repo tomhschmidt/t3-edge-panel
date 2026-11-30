@@ -98,6 +98,12 @@
   height: 0.95rem;
   flex: none;
 }
+.lifecycle-count,
+.lifecycle-action .checkpoint-action-count {
+  color: var(--sub);
+  background: var(--cell);
+  border: 1px solid var(--line);
+}
 .lifecycle-actions > .lifecycle-action:last-child:nth-child(3n - 1) {
   grid-column: span 2;
 }
