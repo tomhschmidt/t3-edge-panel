@@ -4,11 +4,12 @@
 .thread-settings-chip {
   flex: 0 1 auto;
   min-width: 0;
+  min-height: max(36px, 1.38rem);
   display: inline-flex;
   align-items: center;
   gap: .28rem;
-  padding: .08rem .42rem .08rem .28rem;
-  margin: -.08rem 0 -.08rem -.28rem;
+  padding: .12rem .44rem .12rem .32rem;
+  margin: 0 0 0 -.28rem;
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: .3rem;
   background: var(--cell);
@@ -20,6 +21,13 @@
   white-space: nowrap;
   overflow: hidden;
   max-width: 100%;
+}
+@media (max-width: 1500px) {
+  .thread-settings-chip {
+    min-height: 20px;
+    padding: .06rem .36rem .06rem .26rem;
+    margin: -.04rem 0 -.04rem -.26rem;
+  }
 }
 .thread-settings-chip::after {
   content: "";

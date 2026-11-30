@@ -2,8 +2,8 @@
 .title-card.has-plan {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 13.5rem);
-  column-gap: .6rem;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 10.5rem);
+  column-gap: .55rem;
   align-items: center;
 }
 .title-card.has-plan > :not(.plan-chip, .plan-sheet) { grid-column: 1; min-width: 0; }

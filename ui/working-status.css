@@ -25,6 +25,5 @@
 .state:has(> .working-status) { min-width: 0; }
 .title-status .state:has(> .working-status),
 .row-metadata .state:has(> .working-status) { flex: 0 1 auto; }
-.title-meta:has(.working-status) > .title-model,
-.row-metadata:has(.working-status) > .row-model { flex-shrink: 0; max-width: 45%; }
+.title-meta:has(.working-status) > .title-model { flex-shrink: 0; max-width: 45%; }
 .review-side .state:has(> .working-status) { max-width: calc(100% - .8rem); }

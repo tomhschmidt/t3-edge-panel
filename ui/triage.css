@@ -3,7 +3,7 @@
 .title-line h1 { flex: 1; min-width: 0; }
 .triage-chip {
   flex: none; display: inline-flex; align-items: center; gap: .3rem;
-  min-height: max(44px, 2rem); padding: .2rem .55rem;
+  min-height: max(44px, 1.45rem); padding: .16rem .5rem;
   font-size: max(12px, .74rem); font-weight: 600; color: var(--sub); white-space: nowrap;
 }
 .triage-chip svg { width: .95rem; height: .95rem; flex: none; }

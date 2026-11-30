@@ -20,7 +20,7 @@
   justify-content: center;
   gap: .22rem;
   min-width: 44px;
-  min-height: max(44px, 1.5rem);
+  min-height: max(44px, 1.38rem);
   padding: .12rem .38rem;
   border-radius: .32rem;
   font-size: max(12px, .7rem);
