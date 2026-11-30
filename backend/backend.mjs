@@ -19,6 +19,7 @@ import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { makeChanges } from "./changes.mjs";
 import { makePullRequestOperations } from "./pull-requests.mjs";
+import { makeAttachments } from "./attachments.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -802,6 +803,7 @@ const threadLifecycle = makeThreadLifecycle({
 const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorizedThread, applyThread });
 const threadSettings = makeThreadSettings({ scoped, connect, projection, authorizedThread, applyThread });
 const pullRequests = makePullRequestOperations({ scoped, connect, projection, authorizedThread, applyThread });
+const attachments = makeAttachments({ scoped, connect, projection, getCookie });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -856,6 +858,8 @@ async function operation(op, a) {
       return pullRequests.checks(a);
     case "pr.watch":
       return pullRequests.watch(a);
+    case "attachment.image":
+      return attachments.image(a);
     case "projectIcon": {
       const e = scoped(a);
       if (

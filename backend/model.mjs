@@ -230,6 +230,42 @@ const activityNames = {
   checkpoint: "Checkpoint",
   error: "Error",
 };
+const MAX_MESSAGE_ATTACHMENTS = 20;
+const attachmentTypes = new Set(["image", "file"]);
+
+function sanitizeAttachmentName(raw, type) {
+  const fallback = type === "image" ? "Image" : type === "file" ? "File" : "Attachment";
+  if (typeof raw !== "string") return fallback;
+  // Strip control characters and any directory components so local paths never reach the UI.
+  const cleaned = raw
+    .replace(/[\x00-\x1f\x7f-\x9f]/g, "")
+    .trim();
+  if (!cleaned) return fallback;
+  const base = cleaned.split(/[\\/]/).filter(Boolean).pop() ?? "";
+  return base.slice(0, 255) || fallback;
+}
+
+export function normalizeAttachments(raw) {
+  if (!Array.isArray(raw) || !raw.length) return undefined;
+  const list = [];
+  const seen = new Set();
+  for (const item of raw) {
+    if (list.length >= MAX_MESSAGE_ATTACHMENTS) break;
+    if (!item || typeof item !== "object") continue;
+    const id = typeof item.id === "string" ? item.id.trim() : "";
+    if (!id || id.length > 256 || /[\x00-\x1f\x7f-\x9f/\\]/.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    const type = attachmentTypes.has(item.type) ? item.type : "other";
+    const name = sanitizeAttachmentName(item.name, type);
+    const mimeType = typeof item.mimeType === "string"
+      ? item.mimeType.replace(/[\x00-\x1f\x7f-\x9f]/g, "").trim().slice(0, 100)
+      : "";
+    const sizeBytes = Number.isSafeInteger(item.sizeBytes) && item.sizeBytes >= 0 ? item.sizeBytes : null;
+    list.push({ id, type, name, mimeType, sizeBytes });
+  }
+  return list.length ? list : undefined;
+}
+
 function activityMessage(item) {
   const subject = item.toolName || item.fileName || item.pattern ||
     item.patterns?.join(", ") ||
@@ -254,6 +290,7 @@ function activityMessage(item) {
     ? { additions: count(item.additions) ?? 0, deletions: count(item.deletions) ?? 0 } : {};
   return {
     id: item.id, role: "tool", title, kind: item.type,
+    runId: typeof item.runId === "string" && item.runId ? item.runId : null,
     text: raw.join("\n") || title, summary, ...lineCounts,
     ...(item.outputOmitted || item.type === "file_change" ? {
       loadDetail: true,
@@ -268,6 +305,7 @@ function activityMessage(item) {
 function reasoningMessage(item) {
   return {
     id: item.id, role: "reasoning", text: item.text,
+    runId: typeof item.runId === "string" && item.runId ? item.runId : null,
     streaming: item.streaming === true,
     createdAt: item.startedAt ?? item.updatedAt,
   };
@@ -293,14 +331,19 @@ export function detail(snapshot, context = {}) {
   const queued = queuedReplies(p);
   const queuedIds = new Set(queued.map((q) => q.messageId));
   const withdrawn = withdrawnMessageIds(p);
-  const messages = (p.messages ?? []).filter((m) => !withdrawn.has(m.id)).map((m) => ({
-    id: m.id,
-    role: m.role,
-    text: m.text,
-    createdAt: m.createdAt,
-    streaming: m.streaming,
-    ...(queuedIds.has(m.id) ? { queued: true } : {}),
-  }));
+  const messages = (p.messages ?? []).filter((m) => !withdrawn.has(m.id)).map((m) => {
+    const attachments = normalizeAttachments(m.attachments);
+    return {
+      id: m.id,
+      role: m.role,
+      text: m.text,
+      runId: typeof m.runId === "string" && m.runId ? m.runId : null,
+      createdAt: m.createdAt,
+      streaming: m.streaming,
+      ...(attachments ? { attachments } : {}),
+      ...(queuedIds.has(m.id) ? { queued: true } : {}),
+    };
+  });
   const items = p.visibleTurnItems?.map((v) => v.item) ?? p.turnItems ?? [];
   const byRequest = new Map(
     [...(p.turnItems ?? []), ...items]

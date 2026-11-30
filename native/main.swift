@@ -221,6 +221,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "threadSettings.options","threadSettings.update",
         "changes",
         "pr.checks", "pr.watch",
+        "attachment.image",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
         guard Host.pageOperations.contains(method) else {

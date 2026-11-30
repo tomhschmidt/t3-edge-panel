@@ -4,15 +4,26 @@ const readingPositions = new Map();
 function nearLatest(scroller) {
   return !scroller.hasNewer && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 22;
 }
+function detailsKey(d) {
+  if (d.dataset.workGroupId) return "wg:" + d.dataset.workGroupId;
+  const id = d.closest("article")?.dataset.messageId;
+  return id != null ? "msg:" + id : null;
+}
 function rememberReading(scroller, threadKey) {
   if (!scroller || !threadKey || !scroller.querySelector("article")) return;
   const latest = nearLatest(scroller);
   const edge = scroller.getBoundingClientRect().top;
   let anchor = null;
   if (!latest) {
-    for (const node of scroller.querySelectorAll("article[data-message-id]")) {
+    for (const node of scroller.querySelectorAll("article[data-message-id], details.work-group[data-work-group-id]")) {
       const rect = node.getBoundingClientRect();
-      if (rect.bottom > edge) { anchor = {id:node.dataset.messageId, offset:rect.top-edge}; break; }
+      if (rect.height <= 0 && rect.width <= 0) continue;
+      if (rect.bottom > edge) {
+        anchor = node.dataset.workGroupId
+          ? { workGroupId: node.dataset.workGroupId, offset: rect.top - edge }
+          : { id: node.dataset.messageId, offset: rect.top - edge };
+        break;
+      }
     }
   }
   readingPositions.set(threadKey, {
@@ -20,7 +31,7 @@ function rememberReading(scroller, threadKey) {
     first:scroller.querySelector("article")?.dataset.messageId,
     pageSize:scroller.hasNewer ? scroller.articles.length : transcriptPageSize,
     partialTail:scroller.transcriptPage.start > 0 && !scroller.hasNewer && scroller.articles.length < transcriptPageSize,
-    open:new Set([...scroller.querySelectorAll("details[open]")].map(d => d.closest("article")?.dataset.messageId)),
+    open:new Set([...scroller.querySelectorAll("details[open]")].map(detailsKey).filter(Boolean)),
   });
 }
 function messageArticle(t, m) {
@@ -33,11 +44,14 @@ function messageArticle(t, m) {
     article.classList.add("tool-message", "reasoning-message");
     article.append(reasoningActivity(t, m));
   } else {
-    const labels = {user:"You", assistant:"Agent", agent:"Agent", system:"System"};
+    if (m.role === "user") article.classList.add("msg-user");
+    else if (m.role === "assistant" || m.role === "agent") article.classList.add("msg-assistant");
+    else if (m.role === "system") article.classList.add("msg-system");
     if (m.queued) article.classList.add("queued-message");
     if (m.streaming && m.role !== "user") liveSync(article).classList.add("streaming");
-    article.append(el("div", "label " + (m.role === "assistant" ? "agent" : ""), (labels[m.role] || m.role || "Update") + (m.queued ? " · Queued, not sent" : "")),
-      panelMarkdown.render(m.text || ""));
+    article.append(PanelTimelinePolish.messageHeader(m), panelMarkdown.render(m.text || ""));
+    const attachments = PanelTimelinePolish.renderAttachments(t, m);
+    if (attachments) article.append(attachments);
   }
   return article;
 }
@@ -96,9 +110,17 @@ function updateTimeline(scroller, thread, detail) {
   });
   const hasNewer = start + page.length < total;
   const activity = hasNewer || !detail ? null : agentActivity(thread, detail);
-  scroller.transcriptPage = {start, warning, emptyText, activity, rows:new Map(entries)};
+  const grouped = PanelTimelinePolish.buildNodes(entries, {
+    thread, detail, hasNewer, previousGroups: previous?.workGroups,
+  });
+  scroller.transcriptPage = {
+    start, warning, emptyText, activity,
+    groupSignature: grouped.signature,
+    workGroups: grouped.workGroups,
+    rows: new Map(entries),
+  };
   if (!request && previous && previous.start === start && previous.warning === warning && previous.emptyText === emptyText &&
-      previous.activity === activity &&
+      previous.activity === activity && previous.groupSignature === grouped.signature &&
       previous.rows.size === entries.length && scroller.hasNewer === hasNewer &&
       entries.every(([, value], i) => scroller.articles[i] === value.node)) return;
   scroller.hasNewer = hasNewer;
@@ -110,7 +132,7 @@ function updateTimeline(scroller, thread, detail) {
   const nodes = [];
   if (warning) nodes.push(el("p","row-error",warning));
   if (start) nodes.push(btn("Earlier messages", () => turn(Math.max(0, start - transcriptPageSize),"end",Math.min(start,transcriptPageSize)),"pill"));
-  nodes.push(...scroller.articles);
+  nodes.push(...grouped.nodes);
   if (hasNewer) nodes.push(btn("Newer messages", () => turn(start + page.length,"start"),"pill"));
   if (!total) nodes.push(empty(emptyText));
   if (activity) nodes.push(typingIndicator(scroller, activity));
@@ -132,13 +154,19 @@ function restoreReading(scroller, threadKey) {
   const saved = readingPositions.get(threadKey);
   const align = scroller.restorePosition;
   scroller.restorePosition = "";
-  for (const d of scroller.querySelectorAll("details")) d.open = Boolean(saved?.open.has(d.closest("article")?.dataset.messageId));
+  for (const d of scroller.querySelectorAll("details")) {
+    const k = detailsKey(d);
+    if (k) d.open = Boolean(saved?.open.has(k));
+  }
   if (align === "start") scroller.scrollTop = 0;
   else if (align === "end" || !saved || saved.latest) scroller.scrollTop = scroller.scrollHeight;
   else {
     scroller.scrollTop = saved.top;
     if (saved.anchor) {
-      const a = scroller.querySelector('[data-message-id="' + CSS.escape(saved.anchor.id) + '"]');
+      const sel = saved.anchor.workGroupId
+        ? '[data-work-group-id="' + CSS.escape(saved.anchor.workGroupId) + '"]'
+        : '[data-message-id="' + CSS.escape(saved.anchor.id) + '"]';
+      const a = scroller.querySelector(sel);
       if (a) scroller.scrollTop += a.getBoundingClientRect().top - scroller.getBoundingClientRect().top - saved.anchor.offset;
     }
   }
