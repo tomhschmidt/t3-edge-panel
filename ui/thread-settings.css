@@ -134,10 +134,12 @@
 
 /* Modal dialog: wide 2-column layout for 2560x720 and 1280x360 touchscreens */
 .ts-dialog {
-  width: min(64rem, 94vw);
-  max-height: 94vh;
-  padding: .55rem .8rem;
-  gap: .42rem;
+  width: var(--modal-w-lg);
+  max-height: var(--modal-max-h);
+  padding: var(--modal-pad);
+  border-radius: var(--r-lg);
+  gap: .45rem;
+  overflow: hidden;
 }
 .ts-head {
   display: flex;
@@ -148,7 +150,7 @@
   flex: none;
 }
 .ts-head h2 {
-  font-size: 1.15rem;
+  font-size: var(--modal-title);
   flex: none;
 }
 .ts-subtitle {
@@ -278,6 +280,15 @@
 .ts-dialog .modal-foot svg {
   width: 1rem;
   height: 1rem;
+}
+.ts-save:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--sub) 84%, var(--bg));
+  border-color: color-mix(in srgb, var(--line) 88%, transparent);
+  background: color-mix(in srgb, var(--cell) 72%, var(--raised));
+}
+.ts-save:disabled svg {
+  color: color-mix(in srgb, var(--sub) 72%, var(--bg));
 }
 .ts-save:enabled {
   background: var(--blue);

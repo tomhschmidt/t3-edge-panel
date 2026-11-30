@@ -119,10 +119,12 @@
   display: none;
 }
 .cc-dialog {
-  width: min(64rem, 94vw);
-  max-height: 92vh;
-  padding: .55rem .8rem;
+  width: var(--modal-w-lg);
+  max-height: var(--modal-max-h);
+  padding: var(--modal-pad);
+  border-radius: var(--r-lg);
   gap: .45rem;
+  overflow: hidden;
 }
 
 .cc-head {
@@ -134,7 +136,7 @@
   flex: none;
 }
 .cc-head h2 {
-  font-size: 1.15rem;
+  font-size: var(--modal-title);
   flex: none;
 }
 .cc-subtitle {
