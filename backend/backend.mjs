@@ -22,6 +22,7 @@ import { makeCheckpoints } from "./checkpoints.mjs";
 import { makePullRequestOperations } from "./pull-requests.mjs";
 import { makeAttachments } from "./attachments.mjs";
 import { makeComposerHelpers } from "./composer-helpers.mjs";
+import { makeWorkspaceTools } from "./workspace-tools.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -289,6 +290,7 @@ async function connect(e) {
   if (e.standby) return e.standby;
   e.standby = (async () => {
     await refreshShell(e);
+    if (envs.get(e.id) !== e) throw new Error("Environment was removed.");
     const sock = await Socket.connect(e, (closed) => {
       if (e.socket !== closed) return;
       e.socket = null;
@@ -297,9 +299,14 @@ async function connect(e) {
       e.commandOutputStreaming = undefined;
       e.unsubscribe = null;
       composerHelpers.clearSuggestion(e);
+      if (envs.get(e.id) !== e) return;
       setOffline(e);
       ensureLater(e);
     });
+    if (envs.get(e.id) !== e) {
+      sock.socket.close();
+      throw new Error("Environment was removed.");
+    }
     e.socket = sock;
     // Catalog hydration is independent of shell readiness. Only labels and the
     // provider driver are retained; machine configuration stays in this process.
@@ -327,7 +334,7 @@ async function connect(e) {
     return sock;
   })()
     .catch((err) => {
-      setOffline(e, err);
+      if (envs.get(e.id) === e) setOffline(e, err);
       throw err;
     })
     .finally(() => {
@@ -464,6 +471,43 @@ async function pair(a) {
   await store();
   await connect(e);
   return { id: e.id, name: e.name, online: true };
+}
+async function unpair(a) {
+  const e = scoped(a);
+  if (e.cacheTimer) {
+    clearTimeout(e.cacheTimer);
+    e.cacheTimer = null;
+  }
+  if (selected?.env === e) {
+    try {
+      e.unsubscribe?.();
+    } catch {}
+    e.unsubscribe = null;
+    selected = null;
+  }
+  if (viewing?.env === e) {
+    clearTimeout(viewing.timer);
+    viewing = null;
+  }
+  composerHelpers.clearSuggestion(e);
+  envs.delete(e.id);
+  e.online = false;
+  e.cookie = null;
+  e.usage = null;
+  const sock = e.socket;
+  e.socket = null;
+  if (sock) {
+    try {
+      sock.socket.close();
+    } catch {}
+  }
+  threadChanges.clear();
+  try {
+    await credential("delete", tokenKey(e.id));
+  } catch {}
+  await store();
+  changed();
+  return { ok: true };
 }
 async function projection(e, id) {
   const snap = await json(
@@ -838,6 +882,7 @@ const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorize
 const threadSettings = makeThreadSettings({ scoped, connect, projection, authorizedThread, applyThread });
 const pullRequests = makePullRequestOperations({ scoped, connect, projection, authorizedThread, applyThread });
 const attachments = makeAttachments({ scoped, connect, projection, getCookie });
+const workspaceTools = makeWorkspaceTools({ scoped, connect, projection, authorizedThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -869,6 +914,8 @@ async function operation(op, a) {
       }) } : state();
     case "pair":
       return pair(a);
+    case "unpair":
+      return unpair(a);
     case "thread":
       return getThread(a);
     case "toolDetail": {
@@ -896,6 +943,16 @@ async function operation(op, a) {
       return attachments.image(a);
     case "composer.commands":
       return composerHelpers.commands(a);
+    case "files.list":
+      return workspaceTools.list(a);
+    case "files.read":
+      return workspaceTools.read(a);
+    case "git.status":
+      return workspaceTools.gitStatus(a);
+    case "git.pull":
+      return workspaceTools.gitPull(a);
+    case "git.action":
+      return workspaceTools.gitAction(a);
     case "projectIcon": {
       const e = scoped(a);
       if (

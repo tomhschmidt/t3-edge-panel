@@ -48,13 +48,18 @@
   gap: .24rem;
   min-width: 0;
   max-width: 48%;
-  padding: .08rem .38rem;
-  border-radius: .26rem;
-  border: 1px solid var(--line);
+  min-height: max(30px, 1.35rem);
+  padding: .1rem .44rem;
+  border-radius: .28rem;
+  border: 1px solid color-mix(in srgb, var(--blue) 32%, var(--line));
   background: var(--cell);
-  color: var(--sub);
+  color: var(--fg);
   font: 500 max(11px, .68rem)/1.2 Menlo, monospace;
   white-space: nowrap;
+}
+.branch-chip:disabled {
+  color: var(--sub);
+  border-color: var(--line);
 }
 .branch-chip svg {
   width: .78rem;

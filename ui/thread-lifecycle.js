@@ -172,6 +172,16 @@ const PanelLifecycle = (() => {
       );
       forkBtn.dataset.action = "fork";
 
+      const filesBtn = btn(
+        "Files & Git",
+        runAndClose(() => {
+          if (typeof PanelWorkspaceTools !== "undefined") PanelWorkspaceTools.openFiles(t);
+        }),
+        "pill lifecycle-action",
+        "projects",
+      );
+      filesBtn.dataset.action = "workspace-tools";
+
       const archiveBtn = btn(
         "Archive thread",
         guarded(() => renderArchiveConfirm()),
@@ -180,7 +190,7 @@ const PanelLifecycle = (() => {
       );
       archiveBtn.dataset.action = "archive";
 
-      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, archiveBtn);
+      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, filesBtn, archiveBtn);
       const cpCount = typeof PanelCheckpoints !== "undefined" ? PanelCheckpoints.count(t) : 0;
       if (cpCount > 0) {
         const checkpointsBtn = btn(

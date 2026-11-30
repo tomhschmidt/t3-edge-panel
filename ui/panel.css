@@ -498,6 +498,17 @@ p {
   justify-content: space-between;
   gap: 0.5rem;
 }
+.host-info {
+  flex: 1;
+  min-width: 0;
+}
+.section .host-row .host-remove,
+.host-remove {
+  flex: none;
+  min-height: max(44px, 2.3rem);
+  padding: 0.25rem 0.65rem;
+  font-size: max(12px, 0.82rem);
+}
 .host-row .meta {
   font-size: 0.7rem;
   overflow-wrap: anywhere;

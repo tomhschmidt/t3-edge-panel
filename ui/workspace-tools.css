@@ -1,0 +1,650 @@
+/* Workspace Tools: Full-screen touch view for Read-Only Project File Explorer and Git Working-Tree Status & Quick Actions. */
+.wt-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Top bar */
+.wt-topbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.32rem 0.65rem;
+  min-height: max(48px, 2.3rem);
+}
+.wt-title-box {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.04rem;
+}
+.wt-title {
+  font-size: max(15px, 1.05rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-context {
+  color: var(--sub);
+  font: 500 max(11px, 0.66rem)/1.15 Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-tabs {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.wt-tab,
+.wt-back {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  min-height: max(44px, 2.15rem);
+  padding: 0.2rem 0.7rem;
+  font-size: max(13px, 0.82rem);
+  white-space: nowrap;
+}
+.wt-tab svg,
+.wt-back svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+.wt-tab.active {
+  color: var(--fg);
+  border-color: var(--blue);
+  background: var(--bg);
+}
+.wt-tab.active svg {
+  color: var(--blue);
+}
+
+/* Split-pane body */
+.wt-split {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(14rem, 29%) minmax(0, 1fr);
+  gap: 0.28rem;
+  overflow: hidden;
+}
+.wt-git-split {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+/* Left pane: Files browser */
+.wt-files-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+  padding: 0.32rem 0.4rem;
+  overflow: hidden;
+}
+.wt-rail-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.wt-breadcrumbs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.14rem;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.wt-crumb {
+  flex: none;
+  min-height: max(36px, 1.75rem);
+  padding: 0.12rem 0.36rem;
+  border-radius: 0.25rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sub);
+  font: 600 max(12px, 0.74rem)/1.1 Menlo, monospace;
+}
+.wt-crumb:active {
+  background: var(--raised);
+}
+.wt-crumb.current {
+  color: var(--fg);
+  border-color: var(--line);
+  background: var(--raised);
+}
+.wt-crumb-sep {
+  flex: none;
+  color: var(--sub);
+  opacity: 0.6;
+  font: 600 max(12px, 0.72rem) Menlo, monospace;
+}
+.wt-up-btn {
+  flex: none;
+  min-height: max(40px, 1.85rem);
+  padding: 0.14rem 0.5rem;
+  font: 600 max(12px, 0.74rem)/1 Menlo, monospace;
+  white-space: nowrap;
+}
+.wt-entries {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.wt-entry {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: max(44px, 2.2rem);
+  padding: 0.22rem 0.52rem;
+  text-align: left;
+  color: var(--fg);
+}
+.wt-entry svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  color: var(--sub);
+}
+.wt-entry.is-dir svg:first-child {
+  color: var(--blue);
+}
+.wt-entry.is-ignored {
+  opacity: 0.65;
+}
+.wt-entry.selected {
+  background: var(--raised);
+  border-color: var(--blue);
+}
+.wt-entry-name {
+  flex: 1;
+  min-width: 0;
+  font-size: max(13px, 0.82rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-entry-chev {
+  margin-left: auto;
+  opacity: 0.6;
+}
+.wt-note {
+  color: var(--sub);
+  font-size: max(12px, 0.7rem);
+  padding: 0.2rem 0.35rem;
+}
+
+/* Right pane: Read-only file viewer */
+.wt-viewer-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.28rem;
+  overflow: hidden;
+}
+.wt-file-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.28rem 0.55rem;
+}
+.wt-file-head-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+.wt-file-path {
+  display: flex;
+  min-width: 0;
+  font: 600 max(13px, 0.84rem)/1.2 Menlo, monospace;
+  white-space: nowrap;
+}
+.wt-file-dir {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sub);
+  font-weight: 500;
+}
+.wt-file-name {
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+.wt-file-meta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+}
+.wt-tag {
+  flex: none;
+  padding: 0.06rem 0.32rem;
+  border: 1px solid var(--line);
+  border-radius: 0.22rem;
+  color: var(--sub);
+  font: 600 max(11px, 0.64rem)/1.1 Menlo, monospace;
+}
+.wt-tag.warn {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+}
+.wt-file-head-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+.wt-viewer-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.26rem;
+  min-height: max(44px, 2rem);
+  padding: 0.16rem 0.55rem;
+  font-size: max(12px, 0.76rem);
+  white-space: nowrap;
+}
+.wt-viewer-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.wt-viewer-btn[aria-pressed="true"] {
+  color: var(--fg);
+  border-color: var(--blue);
+}
+.wt-notice-band {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.28rem;
+  font-size: max(12px, 0.72rem);
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 12%, var(--cell));
+}
+.wt-notice-band.error {
+  color: #f38ba8;
+  background: color-mix(in srgb, #f38ba8 12%, var(--cell));
+}
+.wt-notice-band strong {
+  flex: none;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: max(11px, 0.64rem);
+}
+.wt-code-scroll {
+  flex: 1;
+  min-height: 0;
+  border-radius: 0.34rem;
+  background: var(--bg);
+  font: max(12px, 0.78rem)/1.45 Menlo, monospace;
+  user-select: text;
+}
+.wt-lines {
+  width: max-content;
+  min-width: 100%;
+  padding: 0.25rem 0 0.45rem;
+}
+.wt-code-scroll.wrap .wt-lines {
+  width: auto;
+}
+.wt-row {
+  display: flex;
+  min-height: 1.45em;
+}
+.wt-num {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: calc(var(--digits, 3) * 1ch + 1.4ch);
+  padding: 0 0.7ch 0 0.4ch;
+  text-align: right;
+  color: var(--sub);
+  background: #0e121b;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wt-code {
+  flex: 1;
+  padding: 0 1.2ch 0 0.7ch;
+  white-space: pre;
+  color: var(--fg);
+}
+.wt-code-scroll.wrap .wt-code {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wt-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 4.5rem;
+  padding: 0.75rem;
+  text-align: center;
+  color: var(--sub);
+  font-size: max(13px, 0.84rem);
+}
+.wt-empty strong {
+  color: var(--fg);
+  font-size: max(14px, 0.92rem);
+}
+
+/* Git tab */
+.wt-git-left,
+.wt-git-right {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  padding: 0.4rem 0.5rem;
+  overflow: hidden;
+}
+.wt-git-right {
+  overflow-y: auto;
+}
+.wt-git-summary {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.26rem;
+  padding: 0.45rem 0.65rem;
+}
+.wt-git-branch-line {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  min-width: 0;
+}
+.wt-git-branch-line svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--blue);
+  flex: none;
+}
+.wt-git-branch {
+  font: 700 max(14px, 0.92rem)/1.2 Menlo, monospace;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-git-syncing {
+  margin-left: auto;
+  color: var(--sub);
+  font-size: max(11px, 0.68rem);
+}
+.wt-git-upstream {
+  color: var(--sub);
+  font: 500 max(11px, 0.68rem)/1.2 Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-git-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+}
+.wt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.4rem;
+  border-radius: 0.24rem;
+  border: 1px solid var(--line);
+  font: 600 max(11px, 0.68rem)/1.2 Menlo, monospace;
+  white-space: nowrap;
+}
+.wt-pill.ahead {
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 50%, var(--line));
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.wt-pill.behind {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 50%, var(--line));
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.wt-pill.clean {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.wt-pill.dirty {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
+}
+.wt-git-diffstat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  font: 600 max(11px, 0.68rem)/1.1 Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.wt-git-files {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.wt-git-file {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: max(44px, 2.25rem);
+  padding: 0.2rem 0.5rem;
+  text-align: left;
+  color: var(--fg);
+}
+.wt-git-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 0.22rem;
+  font: 700 max(11px, 0.64rem)/1 Menlo, monospace;
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 16%, transparent);
+}
+.wt-git-mark.added,
+.wt-git-mark.untracked {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 16%, transparent);
+}
+.wt-git-mark.deleted,
+.wt-git-mark.conflicted {
+  color: #f38ba8;
+  background: color-mix(in srgb, #f38ba8 16%, transparent);
+}
+.wt-git-mark.renamed,
+.wt-git-mark.copied,
+.wt-git-mark.staged {
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+}
+.wt-git-file-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.04rem;
+}
+.wt-git-file-name {
+  font-size: max(13px, 0.82rem);
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-git-file-dir {
+  color: var(--sub);
+  font: 500 max(11px, 0.64rem)/1.15 Menlo, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Git quick actions right pane */
+.wt-guard-note {
+  flex: none;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.3rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: color-mix(in srgb, var(--amber) 10%, var(--bg));
+  color: var(--amber);
+  font-size: max(12px, 0.76rem);
+}
+.wt-git-banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--line);
+  font-size: max(12px, 0.76rem);
+}
+.wt-git-banner.ok {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 50%, var(--line));
+  background: color-mix(in srgb, var(--green) 10%, var(--bg));
+}
+.wt-git-banner.error {
+  color: #f38ba8;
+  border-color: color-mix(in srgb, #f38ba8 50%, var(--line));
+  background: color-mix(in srgb, #f38ba8 10%, var(--bg));
+}
+.wt-git-banner.working {
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 50%, var(--line));
+  background: color-mix(in srgb, var(--blue) 10%, var(--bg));
+}
+.wt-git-banner-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wt-banner-link {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: max(40px, 1.9rem);
+  padding: 0.14rem 0.5rem;
+  font-size: max(12px, 0.74rem);
+}
+.wt-banner-link svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+.wt-commit-box {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.4rem 0.55rem;
+}
+.wt-commit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.wt-commit-label {
+  color: var(--sub);
+  font-size: max(11px, 0.68rem);
+  font-weight: 600;
+}
+.wt-commit-clear {
+  flex: none;
+  min-height: max(32px, 1.5rem);
+  padding: 0.1rem 0.45rem;
+  font-size: max(11px, 0.68rem);
+}
+.wt-commit-field {
+  width: 100%;
+  min-height: max(44px, 2.2rem);
+  padding: 0.35rem 0.55rem;
+  text-align: left;
+  color: var(--sub);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.3rem;
+  font-size: max(13px, 0.8rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-commit-field.has-text {
+  color: var(--fg);
+}
+.wt-git-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.32rem;
+}
+.wt-git-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: max(44px, 2.45rem);
+  padding: 0.24rem 0.55rem;
+  font-size: max(13px, 0.82rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wt-git-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+}
+.wt-git-btn.confirming {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 14%, var(--raised));
+  border-color: var(--amber);
+}

@@ -158,20 +158,26 @@ const PanelPullRequests = (() => {
     return pill;
   }
 
-  // Compact Branch + optional Worktree indicator in the thread title card header.
+  // Interactive Branch + optional Worktree button in the thread title card header.
   function branchChip(t) {
     if (!t?.branch) return null;
-    const chip = el("span", "branch-chip" + (t.isWorktree ? " is-worktree" : ""));
+    const isOnline = online(t);
+    const chip = el("button", "branch-chip" + (t.isWorktree ? " is-worktree" : ""));
+    chip.type = "button";
     chip.id = "branch-chip";
+    chip.disabled = state.busy || !isOnline;
     chip.append(icon("branch"), el("span", "branch-name", t.branch));
     if (t.isWorktree) {
       const wt = el("span", "worktree-tag", "WT");
       wt.setAttribute("aria-hidden", "true");
       chip.append(wt);
     }
-    const labelText = "Branch " + t.branch + (t.isWorktree ? " (worktree)" : "");
+    const labelText = "Branch " + t.branch + (t.isWorktree ? " (worktree)" : "") + (isOnline ? " · Open Git & Files" : "");
     chip.title = labelText;
     chip.setAttribute("aria-label", labelText);
+    chip.onclick = () => {
+      if (typeof PanelWorkspaceTools !== "undefined") PanelWorkspaceTools.openGit(t);
+    };
     return chip;
   }
 
