@@ -7,6 +7,7 @@ import { triageFields } from "./triage.mjs";
 import { subagentNeedsApproval } from "./subagent-controls.mjs";
 import { failureFields, limitNoticeItemIds } from "./limit-recovery.mjs";
 import { threadChanges } from "./changes.mjs";
+import { threadGitSummary } from "./pull-requests.mjs";
 import { backgroundLabel, detailWorkingStatus, shellWorkingStatus } from "./working-status.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
@@ -173,6 +174,8 @@ export function threadRow(t, env, projects) {
     ...triageFields(t),
     // Why the latest run stopped, and its usage-limit recovery (limit-recovery.mjs).
     ...failureFields(t),
+    // Git branch, worktree indicator, linked pull requests and linked issues (pull-requests.mjs).
+    ...threadGitSummary(t),
   };
 }
 const optionsDefault = [

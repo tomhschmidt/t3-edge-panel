@@ -82,7 +82,9 @@ function threadButton(t, depth) {
   // T3's Limited and Failed states take a ready row's place (limit-recovery.js).
   const chip = unread ? line("state done", dot(), el("span", "", "Done")) : PanelLimitRecovery.chip(t) || statusChip(t);
   const background = backgroundBadge(t);
-  const meta = line("row-metadata", model, background ? line("row-status", background, chip) : chip);
+  const prPill = PanelPullRequests.rowBadge(t);
+  const statusItems = [prPill, background, chip].filter(Boolean);
+  const meta = line("row-metadata", model, statusItems.length > 1 ? line("row-status", ...statusItems) : chip);
   if ((depth || t.parentThreadId) && chip.matches(".working.live")) liveSync(b).classList.add("live-agent");
   if (unread) b.classList.add("unread");
   if (state.tab === "attention" && t.updatedAt) {

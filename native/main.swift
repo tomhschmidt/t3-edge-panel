@@ -217,6 +217,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "stopSubagent",
         "limitRecovery.set",
         "changes",
+        "pr.checks", "pr.watch",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
         guard Host.pageOperations.contains(method) else {

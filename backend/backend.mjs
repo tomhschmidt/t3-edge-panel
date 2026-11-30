@@ -16,6 +16,7 @@ import { makeLimitRecovery } from "./limit-recovery.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { makeChanges } from "./changes.mjs";
+import { makePullRequestOperations } from "./pull-requests.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -729,12 +730,15 @@ function visit(a) {
   return { status: evaluateVisit(viewing) };
 }
 const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
-// Apply settle and snooze fields from a fresh projection; the shell stream echoes them later.
+// Apply settle, snooze, limit-recovery, git and PR fields from a fresh projection; the shell stream echoes them later.
 function applyThread(e, threadId, thread) {
   const t = e.shell.get(threadId);
   if (!t || !thread || Date.parse(thread.updatedAt) < Date.parse(t.updatedAt)) return;
   const next = { ...t };
-  for (const field of ["settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt", "limitRecovery"])
+  for (const field of [
+    "settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt", "limitRecovery",
+    "branch", "worktreePath", "pullRequests", "linkedPullRequest", "branchPullRequest", "issues",
+  ])
     if (thread[field] !== undefined) next[field] = thread[field];
   e.shell.set(threadId, next);
   e.rows.set(threadId, threadRow(next, e, e.projects));
@@ -742,6 +746,7 @@ function applyThread(e, threadId, thread) {
 }
 const triage = makeTriage({ scoped, connect, projection, authorizedThread, applyThread });
 const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorizedThread, applyThread });
+const pullRequests = makePullRequestOperations({ scoped, connect, projection, authorizedThread, applyThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -792,6 +797,10 @@ async function operation(op, a) {
       return commandOutput.stop(a);
     case "changes":
       return threadChanges.changes(a);
+    case "pr.checks":
+      return pullRequests.checks(a);
+    case "pr.watch":
+      return pullRequests.watch(a);
     case "projectIcon": {
       const e = scoped(a);
       if (
