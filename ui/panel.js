@@ -541,8 +541,8 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.plan, d.proposedPlan, d.error, d.activeRunId]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.plan, old?.proposedPlan, old?.error, old?.activeRunId])
+      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.plan, d.proposedPlan, d.error, d.activeRunId, d.contextUsage, d.goal]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.plan, old?.proposedPlan, old?.error, old?.activeRunId, old?.contextUsage, old?.goal])
     )
       render();
     if (k === state.selected && state.page === "question") Questions.sync();
@@ -795,7 +795,7 @@ function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
   const origin = line("thread-origin", project, ...[PanelPullRequests.branchChip(t)].filter(Boolean), el("span", "title-host", env(t)?.name || t.environmentId));
   const model = PanelThreadSettings.control(t);
-  const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
+  const status = line("title-status", ...[PanelContextUsage.goalChip(t), PanelContextUsage.usageChip(t), backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
   return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelPullRequests.prChip(t), PanelPullRequests.issueChip(t), PanelChanges.entry(t), PanelTriage.control(t), PanelLifecycle.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
@@ -843,13 +843,36 @@ function currentApproval(t, request) {
   return actual;
 }
 
-async function answer(t, request, choice) {
+const approvalDecisionOrder = {
+  cancel: 0,
+  decline: 1,
+  accept: 2,
+  acceptForSession: 3,
+  acceptAlways: 4,
+};
+const approvalFallbackLabels = {
+  cancel: "Cancel",
+  decline: "Deny",
+  accept: "Allow once",
+  acceptForSession: "Allow for session",
+  acceptAlways: "Always allow",
+};
+const approvalActionNotices = {
+  cancel: "Cancelled",
+  decline: "Denied",
+  accept: "Allowed once",
+  acceptForSession: "Allowed for session",
+  acceptAlways: "Always allowed",
+};
+
+async function answer(t, request, choice, feedback = "") {
   if (state.busy) return;
   const latest = currentApproval(t, request);
   if (!latest || !latest.options?.some(o => o.id === choice.id)) {
     notification("This request changed. Review the current request.");
     return;
   }
+  const trimmedFeedback = typeof feedback === "string" ? feedback.trim().slice(0, 2000) : "";
   state.busy = true;
   render();
   let delivered = false;
@@ -857,6 +880,7 @@ async function answer(t, request, choice) {
     await rpc("approval", {
       ...SubagentControls.approvalTarget(t, latest), requestId: latest.id, decision: choice.id,
       ...(latest.revision ? {expectedRevision: latest.revision} : {}),
+      ...(trimmedFeedback ? {feedback: trimmedFeedback} : {}),
     });
     delivered = true;
     const scope = key(t);
@@ -870,7 +894,7 @@ async function answer(t, request, choice) {
     render();
     if (delivered && state.selected === key(t) && state.page === "live") {
       const next = pendingApprovals(t)[0];
-      const action = choice.id === "decline" ? "Denied" : "Allowed once";
+      const action = approvalActionNotices[choice.id] || choice.label || "Responded";
       notification(action + " · " + request.title + (next ? ". Next: " + next.title : "."), 4000, key(t));
       if (next) document.querySelector('.approval-entry[data-request-id="' + CSS.escape(next.id) + '"]')?.focus({preventScroll:true});
     }
@@ -878,7 +902,7 @@ async function answer(t, request, choice) {
   }
 }
 
-function inspectApproval(t, request, index, count) {
+function inspectApproval(t, request, index, count, initialFeedback = "") {
   if (!request?.id || state.busy) return;
   const dialog = el("dialog", "approval-dialog");
   dialog.id = "approval-inspector";
@@ -908,26 +932,119 @@ function inspectApproval(t, request, index, count) {
   const description = typeof request.detail === "string" ? request.detail : JSON.stringify(request.detail || {}, null, 2);
   const body = el("pre", "approval-body", description);
   body.tabIndex = 0;
+
+  const options = (request.options || []).filter(o => Object.hasOwn(approvalDecisionOrder, o.id));
+  options.sort((a, b) => approvalDecisionOrder[a.id] - approvalDecisionOrder[b.id]);
+
+  // Surface option warnings clearly above the decision bar.
+  const warnings = options.filter(o => typeof o.warning === "string" && o.warning.trim());
+  let warningBox = null;
+  if (warnings.length) {
+    warningBox = el("div", "approval-warnings");
+    for (const opt of warnings) {
+      const item = el("div", "approval-warning-item");
+      item.append(
+        el("strong", "", (opt.label || approvalFallbackLabels[opt.id]) + ": "),
+        document.createTextNode(opt.warning.trim()),
+      );
+      warningBox.append(item);
+    }
+  }
+
+  // Optional note/feedback editor (touchscreen keyboard or inline textarea).
+  let feedbackText = typeof initialFeedback === "string" ? initialFeedback.slice(0, 2000) : "";
+  let feedbackBox = null;
+  if (options.length) {
+    let feedbackOpen = Boolean(feedbackText);
+    feedbackBox = el("div", "approval-feedback-box");
+    const toggleBtn = btn(
+      feedbackOpen ? "Hide note" : "Add note",
+      () => {
+        feedbackOpen = !feedbackOpen;
+        editor.hidden = !feedbackOpen;
+        toggleBtn.querySelector("span").textContent = feedbackOpen ? "Hide note" : feedbackText.trim() ? "Edit note" : "Add note";
+        if (feedbackOpen) input.focus({preventScroll:true});
+      },
+      "pill approval-feedback-toggle",
+      "keyboard",
+    );
+    toggleBtn.id = "approval-feedback-toggle";
+    toggleBtn.setAttribute("aria-expanded", String(feedbackOpen));
+    const input = el("textarea", "approval-feedback-input");
+    input.id = "approval-feedback-input";
+    input.rows = 2;
+    input.maxLength = 2000;
+    input.value = feedbackText;
+    input.placeholder = "Optional note for the agent (e.g. why you denied or what to do instead)…";
+    input.setAttribute("aria-label", "Approval feedback note");
+    const counter = el("span", "approval-feedback-count", feedbackText.length + " / 2000");
+    const clearBtn = btn("Clear", () => {
+      feedbackText = "";
+      input.value = "";
+      counter.textContent = "0 / 2000";
+      clearBtn.hidden = true;
+    }, "pill", "no");
+    clearBtn.id = "approval-feedback-clear";
+    clearBtn.hidden = !feedbackText;
+    input.oninput = () => {
+      feedbackText = input.value.slice(0, 2000);
+      counter.textContent = feedbackText.length + " / 2000";
+      clearBtn.hidden = !feedbackText;
+    };
+    const keyboardBtn = btn("Keyboard", () => {
+      const currentText = feedbackText;
+      dialog.close();
+      openKeyboard("Approval note", currentText, (v) => {
+        state.page = "live";
+        render();
+        const pending = pendingApprovals(t);
+        const at = pending.findIndex(r => r.id === request.id && JSON.stringify(r) === JSON.stringify(request));
+        if (at >= 0) inspectApproval(t, pending[at], at, pending.length, v);
+        else notification((request.title || "This request") + " is no longer current.", 4000, key(t));
+      });
+    }, "pill", "keyboard");
+    keyboardBtn.id = "approval-feedback-keyboard";
+    const editor = el("div", "approval-feedback-editor");
+    editor.hidden = !feedbackOpen;
+    editor.append(input, line("approval-feedback-actions", keyboardBtn, clearBtn, counter));
+    const syncToggleAria = () => toggleBtn.setAttribute("aria-expanded", String(!editor.hidden));
+    const prevClick = toggleBtn.onclick;
+    toggleBtn.onclick = () => { prevClick(); syncToggleAria(); };
+    feedbackBox.append(toggleBtn, editor);
+  }
+
   const controls = line("approval-controls");
   const back = btn("Back", () => dialog.close());
   back.autofocus = true;
   controls.append(back);
-  const options = (request.options || []).filter(o => o.id === "decline" || o.id === "accept");
-  options.sort((a, b) => Number(a.id === "accept") - Number(b.id === "accept"));
   for (const option of options) {
-    const label = option.label || (option.id === "accept" ? "Allow once" : "Deny");
+    const label = option.label || approvalFallbackLabels[option.id] || option.id;
+    const isAllow = option.id === "accept" || option.id === "acceptForSession" || option.id === "acceptAlways";
+    const variantCls =
+      option.id === "acceptForSession"
+        ? "approval-allow approval-session"
+        : option.id === "acceptAlways"
+          ? "approval-allow approval-always"
+          : option.id === "accept"
+            ? "approval-allow"
+            : option.id === "cancel"
+              ? "approval-deny approval-cancel"
+              : "approval-deny";
     const decision = btn(label, () => {
+      const note = feedbackText.trim();
       dialog.close();
-      answer(t, request, option);
-    }, "pill approval-decision " + (option.id === "accept" ? "approval-allow" : "approval-deny"), option.id === "accept" ? "ok" : "no", !online(t));
+      answer(t, request, option, note);
+    }, "pill approval-decision " + variantCls, isAllow ? "ok" : "no", !online(t));
+    decision.dataset.decision = option.id;
     decision.setAttribute("aria-label", label + " · " + head.textContent);
+    if (option.warning) decision.title = option.warning;
     controls.append(decision);
   }
   if (!options.length) controls.append(btn("Full workspace", () => { dialog.close(); workspace(t); }, "pill primary", null, !online(t)));
   const offline = el("p","approval-offline", (env(t)?.name || t.environmentId) + " is offline. Reconnect to decide.");
   offline.setAttribute("role","status");
   offline.hidden = online(t);
-  dialog.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head, body, offline, controls);
+  dialog.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head, body, ...[warningBox, feedbackBox].filter(Boolean), offline, controls);
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
   // A refresh that replaces or changes this request must invalidate the open decision.
   dialog.checkRequest = () => {
@@ -2195,6 +2312,7 @@ function render() {
   PanelCommandOutput.sync(state.page === "live" ? current() : null, dashboardAwake());
   PanelUnread.sync();
   PanelPullRequests.sync();
+  PanelContextUsage.sync();
 }
 window.addEventListener("panel-native", (event) => {
   const d = event.detail || {};

@@ -9,6 +9,7 @@ import { failureFields, limitNoticeItemIds } from "./limit-recovery.mjs";
 import { threadChanges } from "./changes.mjs";
 import { threadGitSummary } from "./pull-requests.mjs";
 import { backgroundLabel, detailWorkingStatus, shellWorkingStatus } from "./working-status.mjs";
+import { contextUsageSummary, goalSummary } from "./context-usage.mjs";
 // Protocol names, fields and default approval choices follow pingdotgg/t3code v0.1.13.
 const inFlight = new Set([
   "preparing",
@@ -197,6 +198,8 @@ export function threadRow(t, env, projects) {
     ...failureFields(t),
     // Git branch, worktree indicator, linked pull requests and linked issues (pull-requests.mjs).
     ...threadGitSummary(t),
+    // Goal tracking summary when a goal is active or recorded (context-usage.mjs).
+    goal: goalSummary(t),
   };
 }
 const optionsDefault = [
@@ -212,6 +215,13 @@ const approvalKinds = new Set([
   "file-change",
   "permission",
   "mcp-elicitation",
+]);
+const validApprovalDecisions = new Set([
+  "accept",
+  "acceptForSession",
+  "acceptAlways",
+  "decline",
+  "cancel",
 ]);
 const fullAccessNotes = {
   ask_rule:
@@ -341,7 +351,10 @@ export function detail(snapshot, context = {}) {
         .filter(Boolean)
         .join("\n");
       // T3's full workspace renders named control characters and specialized
-      // requests. Only expose one-time decisions for fully readable actions here.
+      // requests. Only expose decisions for fully readable actions here.
+      const optionLabels = (i?.options ?? [])
+        .map((o) => (typeof o?.label === "string" ? o.label : ""))
+        .join("\n");
       const editable =
         approvalKinds.has(r.kind) &&
         i?.requestKind === r.kind &&
@@ -350,18 +363,29 @@ export function detail(snapshot, context = {}) {
         (!i.fullAccessOverride ||
           Object.hasOwn(fullAccessNotes, i.fullAccessOverride)) &&
         !/[\x00-\x08\x0b-\x1f\x7f-\x9f\p{Cf}\p{Zl}\p{Zp}]/u.test(
-          requestDetails,
+          requestDetails + "\n" + optionLabels,
         );
       const options = editable
-        ? (i.options ?? optionsDefault).filter((o) =>
-            ["accept", "decline"].includes(o.decision),
+        ? (i.options ?? optionsDefault).filter(
+            (o) =>
+              o &&
+              typeof o === "object" &&
+              validApprovalDecisions.has(o.decision) &&
+              typeof o.label === "string" &&
+              o.label.trim(),
           )
         : [];
       const request = {
         id: r.id,
         title: i?.title ?? r.kind.replaceAll("_", " "),
         detail: requestDetails || "Inspect the request in Full workspace.",
-        options: options.map((o) => ({ id: o.decision, label: o.label })),
+        options: options.map((o) => ({
+          id: o.decision,
+          label: o.label.trim(),
+          ...(typeof o.warning === "string" && o.warning.trim()
+            ? { warning: o.warning.trim() }
+            : {}),
+        })),
         kind: r.kind,
       };
       const revision = createHash("sha256").update(JSON.stringify(request)).digest("hex");
@@ -380,6 +404,12 @@ export function detail(snapshot, context = {}) {
   const session =
     providerThread?.providerSessionId &&
     p.providerSessions?.find((s) => s.id === providerThread.providerSessionId);
+  const goalSource =
+    p.thread?.goal !== undefined
+      ? p.thread
+      : providerThread && providerThread.goal !== undefined
+        ? providerThread
+        : context.shell;
   return {
     messages,
     approvals,
@@ -394,5 +424,8 @@ export function detail(snapshot, context = {}) {
     changes: threadChanges(p),
     // The thread view's phrase; the shell adds what only it knows (working-status.mjs).
     working: detailWorkingStatus(p, context.shell, context.providers),
+    // Active context window usage and goal status (context-usage.mjs).
+    contextUsage: contextUsageSummary(p),
+    goal: goalSummary(goalSource),
   };
 }

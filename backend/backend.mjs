@@ -624,8 +624,19 @@ async function approve(a) {
     throw new Error(
       "This decision is unavailable; inspect the request in Full workspace.",
     );
+  let feedback = "";
+  if (a.feedback !== undefined && a.feedback !== null) {
+    if (typeof a.feedback !== "string")
+      throw new Error("Approval feedback must be text.");
+    feedback = a.feedback.trim();
+    if (feedback.length > 2000)
+      throw new Error("Approval feedback must be 2000 characters or fewer.");
+  }
+  const hashInput = feedback
+    ? [e.id, a.threadId, a.requestId, a.decision, feedback]
+    : [e.id, a.threadId, a.requestId, a.decision];
   const id = createHash("sha256")
-    .update(JSON.stringify([e.id, a.threadId, a.requestId, a.decision]))
+    .update(JSON.stringify(hashInput))
     .digest("hex");
   await sock.call("orchestration.dispatchCommand", {
     type: "runtime-request.respond",
@@ -633,6 +644,7 @@ async function approve(a) {
     threadId: a.threadId,
     requestId: a.requestId,
     decision: a.decision,
+    ...(feedback ? { feedback } : {}),
   });
   return { ok: true };
 }
@@ -759,6 +771,7 @@ function applyThread(e, threadId, thread) {
     "linkedPullRequest",
     "branchPullRequest",
     "issues",
+    "goal",
     "updatedAt",
   ])
     if (thread[field] !== undefined) next[field] = thread[field];
