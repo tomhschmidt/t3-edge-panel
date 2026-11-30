@@ -200,15 +200,6 @@ const PanelContextUsage = (() => {
     sec.append(hero);
 
     const grid = el("div", "cu-grid");
-    grid.append(
-      metricCard(
-        usage.maxTokens != null ? "Used / Max" : "Used",
-        usage.maxTokens != null
-          ? formatTokens(usage.usedTokens) + " / " + formatTokens(usage.maxTokens)
-          : formatTokens(usage.usedTokens),
-        exactText,
-      ),
-    );
     const tokenRows = [
       ["Input", usage.inputTokens],
       ["Cached", usage.cachedInputTokens],
@@ -224,7 +215,7 @@ const PanelContextUsage = (() => {
     if (typeof usage.toolUses === "number") {
       grid.append(metricCard("Tool uses", numFmt.format(usage.toolUses)));
     }
-    sec.append(grid);
+    if (grid.childElementCount) sec.append(grid);
     return sec;
   }
 
@@ -321,9 +312,11 @@ const PanelContextUsage = (() => {
     );
     dialog.append(head);
 
-    const body = el("div", "cu-body scroll");
-    const sections =
-      openState.focus === "goal"
+    const hasBoth = Boolean(usage && goal);
+    const body = el("div", "cu-body scroll" + (hasBoth ? " has-both" : ""));
+    const sections = hasBoth
+      ? [renderUsageSection(usage), renderGoalSection(goal)]
+      : openState.focus === "goal"
         ? [goal ? renderGoalSection(goal) : null, usage ? renderUsageSection(usage) : null]
         : [usage ? renderUsageSection(usage) : null, goal ? renderGoalSection(goal) : null];
     body.append(...sections.filter(Boolean));
@@ -335,12 +328,13 @@ const PanelContextUsage = (() => {
         if (performance.now() - openState.openedAt < settleMs) return;
         closeSheet();
       },
-      "pill primary",
+      "pill",
     );
     dialog.append(line("modal-foot cu-foot", closeBtn));
 
     wrap.replaceChildren(dialog);
     body.scrollTop = prevScrollTop;
+    syncScrollFade(body);
   }
 
   function sync() {

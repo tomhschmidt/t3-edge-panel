@@ -94,9 +94,10 @@
 
 /* Context Usage & Goal Modal */
 .cu-dialog {
-  width: min(44rem, 94vw);
-  max-height: calc(100dvh - 0.6rem);
-  padding: .68rem .85rem;
+  width: var(--modal-w-lg);
+  max-height: var(--modal-max-h);
+  padding: var(--modal-pad);
+  border-radius: var(--r-lg);
   gap: .5rem;
   overflow: hidden;
 }
@@ -109,7 +110,7 @@
   min-width: 0;
 }
 .cu-title {
-  font-size: clamp(15px, 1.2rem, 24px);
+  font-size: var(--modal-title);
   color: var(--fg);
   flex: none;
 }
@@ -127,7 +128,18 @@
   display: flex;
   flex-direction: column;
   gap: .6rem;
-  padding-right: .1rem;
+  padding: 0 .1rem .55rem 0;
+}
+@media (min-aspect-ratio: 16/9) {
+  .cu-body.has-both {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: .7rem;
+    align-items: start;
+  }
+  .cu-body.has-both .cu-usage-section .cu-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .cu-section {
   display: flex;
@@ -135,7 +147,7 @@
   gap: .45rem;
   padding: .55rem .65rem;
   border: 1px solid var(--line);
-  border-radius: .38rem;
+  border-radius: var(--r-md);
   background: var(--cell);
 }
 .cu-section-head {
@@ -187,7 +199,7 @@
 }
 .cu-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr));
   gap: .35rem;
 }
 .cu-metric {
@@ -245,17 +257,14 @@
   min-height: max(44px, 2.4rem);
 }
 
-/* Rich Approval Inspector: multi-option wrapping, warnings, and optional feedback note */
-.approval-dialog {
-  width: min(46rem, 94vw);
-}
+/* Rich Approval Inspector: warnings, optional feedback note, and decision variants */
 .approval-warnings {
   flex: none;
   display: flex;
   flex-direction: column;
   gap: .22rem;
   padding: .4rem .58rem;
-  border-radius: .32rem;
+  border-radius: var(--r-md);
   border: 1px solid color-mix(in srgb, var(--amber) 48%, var(--line));
   background: color-mix(in srgb, var(--amber) 11%, var(--cell));
   font-size: max(11px, .76rem);
@@ -296,12 +305,12 @@
 }
 .approval-feedback-input {
   width: 100%;
-  min-height: max(44px, 2.6rem);
+  min-height: max(44px, 2.2rem);
   max-height: 5.5rem;
   resize: vertical;
-  padding: .42rem .58rem;
+  padding: .38rem .55rem;
   border: 1px solid var(--line);
-  border-radius: .34rem;
+  border-radius: var(--r-md);
   background: var(--bg);
   color: var(--fg);
   font-size: max(12px, .84rem);
@@ -331,16 +340,6 @@
   font: 500 max(11px, .68rem)/1 Menlo, monospace;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
-}
-.approval-controls {
-  flex-wrap: wrap;
-  gap: .45rem;
-}
-.approval-controls > button {
-  min-height: max(44px, 2.4rem);
-}
-.approval-allow {
-  margin-left: 0;
 }
 .approval-session {
   border-color: color-mix(in srgb, var(--blue) 68%, var(--line));

@@ -166,7 +166,12 @@ const PanelCheckpoints = (() => {
             diffstat(cp),
           );
           const previewLine = el("span", "checkpoint-preview", cp.preview || "Captured turn checkpoint");
-          row.append(headLine, previewLine);
+          const rowMain = el("div", "checkpoint-row-main");
+          rowMain.append(headLine, previewLine);
+          const cta = el("span", "checkpoint-row-cta");
+          cta.setAttribute("aria-hidden", "true");
+          cta.append(el("span", "checkpoint-restore-hint", "Restore"), icon("chevronRight"));
+          row.append(rowMain, cta);
           row.setAttribute(
             "aria-label",
             "Turn " + cp.turn + (cp.preview ? ": " + cp.preview : "") +
@@ -266,7 +271,7 @@ const PanelCheckpoints = (() => {
       const confirmBtn = btn(
         rollingBack ? "Rolling back…" : "Roll back to Turn " + latest.turn,
         guarded(() => executeRollback(latest)),
-        "pill warn checkpoint-confirm",
+        "pill primary checkpoint-confirm",
         "undo",
         rollingBack || state.busy || !isOnline || activeRun,
       );

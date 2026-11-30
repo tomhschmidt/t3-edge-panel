@@ -147,29 +147,52 @@
 
 /* PR Inspector Modal / Sheet */
 .pr-dialog {
-  width: min(52rem, 95vw);
-  max-height: calc(100dvh - 0.6rem);
-  padding: .62rem .78rem;
-  gap: .45rem;
+  width: var(--modal-w-lg);
+  max-height: var(--modal-max-h);
+  padding: var(--modal-pad);
+  border-radius: var(--r-lg);
+  gap: .42rem;
   overflow: hidden;
 }
 
-.pr-tabs {
+.pr-modal-head {
   flex: none;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-width: 0;
+}
+.pr-modal-head h2 {
+  font-size: var(--modal-title);
+  flex: none;
+  margin: 0;
+}
+.pr-modal-sub {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 max(11px, .74rem)/1.2 Menlo, monospace;
+  color: var(--sub);
+}
+
+.pr-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: .3rem;
   overflow-x: auto;
-  padding-bottom: .1rem;
 }
 .pr-tab {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: .3rem;
-  min-height: max(44px, 2rem);
-  padding: .2rem .6rem;
-  font: 600 max(12px, .78rem)/1.1 Menlo, monospace;
+  min-height: max(44px, 1.9rem);
+  padding: .18rem .56rem;
+  font: 600 max(12px, .76rem)/1.1 Menlo, monospace;
   color: var(--sub);
   white-space: nowrap;
 }
@@ -204,7 +227,7 @@
 .pr-badge {
   flex: none;
   padding: .08rem .42rem;
-  border-radius: .24rem;
+  border-radius: var(--r-sm);
   border: 1px solid color-mix(in srgb, var(--pr-accent) 55%, var(--line));
   background: color-mix(in srgb, var(--pr-accent) 16%, transparent);
   color: var(--pr-accent);
@@ -212,6 +235,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
+}
+.pr-badge.pr-state-open {
+  --pr-accent: var(--green);
 }
 .pr-head-num {
   flex: none;
@@ -253,7 +279,9 @@
 }
 
 .pr-title {
-  font-size: clamp(14px, 1.15rem, 24px);
+  margin: 0;
+  font-size: clamp(14px, 1.06rem, 22px);
+  font-weight: 700;
   line-height: 1.22;
   color: var(--fg);
   overflow: hidden;
@@ -334,10 +362,12 @@
 .pr-body {
   flex: 1;
   min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: .55rem;
-  padding: .1rem .1rem .1rem 0;
+  padding: .1rem .15rem 1rem 0;
 }
 
 .pr-section-head {

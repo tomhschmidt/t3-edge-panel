@@ -135,7 +135,7 @@ const PanelLifecycle = (() => {
       const pinBtn = btn(
         pinned ? "Unpin thread" : "Pin thread",
         runAndClose(() => dispatchPin(t, !pinned)),
-        "pill lifecycle-action" + (pinned ? " active" : ""),
+        "pill lifecycle-action",
         "pin",
       );
       pinBtn.dataset.action = "pin";
@@ -193,12 +193,12 @@ const PanelLifecycle = (() => {
       const archiveBtn = btn(
         "Archive thread",
         guarded(() => renderArchiveConfirm()),
-        "pill lifecycle-action warn",
+        "pill lifecycle-action lifecycle-danger",
         "archive",
       );
       archiveBtn.dataset.action = "archive";
 
-      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, filesBtn, findBtn, archiveBtn);
+      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, filesBtn, findBtn);
       const cpCount = typeof PanelCheckpoints !== "undefined" ? PanelCheckpoints.count(t) : 0;
       if (cpCount > 0) {
         const checkpointsBtn = btn(
@@ -212,6 +212,7 @@ const PanelLifecycle = (() => {
         checkpointsBtn.setAttribute("aria-label", "Checkpoints & rollback (" + cpCount + ")");
         grid.append(checkpointsBtn);
       }
+      grid.append(archiveBtn);
       const cancel = btn("Cancel", runAndClose(), "pill");
       const dialog = section(
         "dialog lifecycle-dialog",
@@ -231,7 +232,7 @@ const PanelLifecycle = (() => {
       const confirm = btn(
         "Confirm archive",
         runAndClose(() => dispatchArchive(t)),
-        "pill warn",
+        "pill lifecycle-danger",
         "archive",
       );
       confirm.dataset.action = "confirm-archive";

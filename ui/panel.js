@@ -47,6 +47,7 @@ const paths = {
   attention: "M12 3 2 21h20zM12 9v5m0 2v1",
   latest: "M12 4v15m-6-6 6 6 6-6",
   agents: "M4 4v11q0 3 3 3h4M4 8h6m4-3h6v6h-6zM14 15h6v6h-6z",
+  chevronLeft: "m15 6-6 6 6 6",
   chevronRight: "m9 6 6 6-6 6",
   chevronDown: "m6 9 6 6 6-6",
   mic: "M8 12V6a4 4 0 1 1 8 0v6a4 4 0 0 1-8 0Zm-3-2v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8",
@@ -126,6 +127,16 @@ function line(cls, ...kids) {
 }
 function label(s) {
   return el("div", "label", s);
+}
+function syncScrollFade(node) {
+  if (!node) return;
+  const update = () => {
+    const remaining = node.scrollHeight - node.clientHeight - node.scrollTop;
+    node.classList.toggle("scroll-fade-bottom", remaining > 4);
+  };
+  node.addEventListener("scroll", update, { passive: true });
+  update();
+  requestAnimationFrame(update);
 }
 function empty(s, action) {
   return line("empty", el("span", "", s), ...(action ? [action] : []));
@@ -916,7 +927,7 @@ async function answer(t, request, choice, feedback = "") {
 
 function inspectApproval(t, request, index, count, initialFeedback = "") {
   if (!request?.id || state.busy) return;
-  const dialog = el("dialog", "approval-dialog");
+  const dialog = el("dialog", "approval-dialog approval-inspector-dialog");
   dialog.id = "approval-inspector";
   const head = el("h2", "", request.title || "Approval request");
   head.id = "approval-title";
@@ -934,8 +945,8 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
     dialog.remove();
     inspectApproval(t, next, at + direction, pending.length);
   };
-  const previous = btn("‹", () => pageRequest(-1), "approval-step", null, index === 0);
-  const next = btn("›", () => pageRequest(1), "approval-step", null, index === count - 1);
+  const previous = btn("", () => pageRequest(-1), "approval-step", "chevronLeft", index === 0);
+  const next = btn("", () => pageRequest(1), "approval-step", "chevronRight", index === count - 1);
   previous.setAttribute("aria-label", "Previous request");
   next.setAttribute("aria-label", "Next request");
   const pager = line("approval-pagination", previous, position, next);
@@ -975,10 +986,14 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
         feedbackOpen = !feedbackOpen;
         editor.hidden = !feedbackOpen;
         toggleBtn.querySelector("span").textContent = feedbackOpen ? "Hide note" : feedbackText.trim() ? "Edit note" : "Add note";
-        if (feedbackOpen) input.focus({preventScroll:true});
+        if (feedbackOpen) {
+          input.focus({preventScroll:true});
+          editor.scrollIntoView({block:"nearest"});
+        }
+        requestAnimationFrame(() => main.dispatchEvent(new Event("scroll")));
       },
       "pill approval-feedback-toggle",
-      "keyboard",
+      "detail",
     );
     toggleBtn.id = "approval-feedback-toggle";
     toggleBtn.setAttribute("aria-expanded", String(feedbackOpen));
@@ -1026,7 +1041,7 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   }
 
   const controls = line("approval-controls");
-  const back = btn("Back", () => dialog.close());
+  const back = btn("Back", () => dialog.close(), "pill approval-back");
   back.autofocus = true;
   controls.append(back);
   for (const option of options) {
@@ -1056,7 +1071,9 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   const offline = el("p","approval-offline", (env(t)?.name || t.environmentId) + " is offline. Reconnect to decide.");
   offline.setAttribute("role","status");
   offline.hidden = online(t);
-  dialog.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head, body, ...[warningBox, feedbackBox].filter(Boolean), offline, controls);
+  const main = el("div", "approval-main scroll");
+  main.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head, body, ...[warningBox, feedbackBox].filter(Boolean), offline);
+  dialog.append(main, controls);
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
   // A refresh that replaces or changes this request must invalidate the open decision.
   dialog.checkRequest = () => {
@@ -1076,6 +1093,7 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   };
   document.body.append(dialog);
   dialog.showModal();
+  syncScrollFade(main);
 }
 
 // Keep single-item RPC results in memory only. A changing projection revision

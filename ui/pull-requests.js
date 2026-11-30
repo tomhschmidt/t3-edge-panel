@@ -66,6 +66,13 @@ const PanelPullRequests = (() => {
     return "Open";
   }
 
+  function stateBadgeClass(pr) {
+    if (pr.state === "merged") return "pr-tone-merged";
+    if (pr.state === "closed") return "pr-tone-closed";
+    if (pr.isDraft) return "pr-tone-draft";
+    return "pr-state-open";
+  }
+
   function shortStatusText(pr, cachedChecks) {
     if (pr.state === "merged") return "Merged";
     if (pr.state === "closed") return "Closed";
@@ -544,9 +551,10 @@ const PanelPullRequests = (() => {
 
     const dialog = section("dialog pr-dialog");
 
-    // Multi-PR switcher bar (e.g. stacked PRs).
+    // Multi-PR switcher bar (e.g. stacked PRs) sits cleanly in the modal header.
+    let tabs = null;
     if (prs.length > 1) {
-      const tabs = el("div", "pr-tabs");
+      tabs = el("div", "pr-tabs");
       tabs.setAttribute("role", "tablist");
       tabs.setAttribute("aria-label", "Linked pull requests");
       for (const item of prs) {
@@ -566,7 +574,6 @@ const PanelPullRequests = (() => {
         };
         tabs.append(tab);
       }
-      dialog.append(tabs);
     }
 
     const body = el("div", "pr-body scroll");
@@ -598,11 +605,18 @@ const PanelPullRequests = (() => {
       };
       wrap.setAttribute("aria-label", "Pull request #" + pr.number + ": " + title);
 
+      const modalHead = line(
+        "pr-modal-head",
+        el("h2", "", "Pull request"),
+        ...(tabs ? [tabs] : []),
+        ...(pr.repository ? [el("span", "pr-modal-sub", pr.repository)] : []),
+      );
+      dialog.append(modalHead);
+
       const headTop = line(
         "pr-head-top",
-        el("span", "pr-badge pr-tone-" + prTone(effectivePr), stateBadgeText(effectivePr)),
+        el("span", "pr-badge " + stateBadgeClass(effectivePr), stateBadgeText(effectivePr)),
         el("span", "pr-head-num", "#" + pr.number),
-        el("span", "pr-head-repo", pr.repository),
       );
       if (pr.watching) {
         const watchPill = line(
@@ -620,7 +634,7 @@ const PanelPullRequests = (() => {
         headTop.append(el("span", "pr-stack-pill", stackText));
       }
 
-      const heading = el("h2", "pr-title", title);
+      const heading = el("h3", "pr-title", title);
 
       const meta = line("pr-meta-row");
       if (headBranch || baseBranch) {
@@ -677,7 +691,7 @@ const PanelPullRequests = (() => {
           const unwatchBtn = btn(
             openState.watchingBusy ? "Updating…" : "Unwatch PR",
             () => toggleWatch(t, pr, false),
-            "pill warn pr-watch-btn",
+            "pill pr-watch-btn",
             "eye",
             disabled,
           );
@@ -715,9 +729,12 @@ const PanelPullRequests = (() => {
     } else {
       // Issues-only sheet when thread has multiple linked issues and no PRs.
       wrap.setAttribute("aria-label", "Linked issues");
-      const header = el("div", "pr-head");
-      header.append(el("h2", "pr-title", "Linked issues"));
-      dialog.append(header);
+      const modalHead = line(
+        "pr-modal-head",
+        el("h2", "", "Linked issues"),
+        ...(t.title ? [el("span", "pr-modal-sub", t.title)] : []),
+      );
+      dialog.append(modalHead);
       body.append(renderIssuesSection(issues));
       dialog.append(body);
       const foot = line(
@@ -725,13 +742,14 @@ const PanelPullRequests = (() => {
         btn("Close", () => {
           if (performance.now() - openState.openedAt < settleMs) return;
           closeSheet();
-        }, "pill primary"),
+        }, "pill"),
       );
       dialog.append(foot);
     }
 
     wrap.replaceChildren(dialog);
     body.scrollTop = prevScrollTop;
+    syncScrollFade(body);
   }
 
   function sync() {

@@ -68,7 +68,7 @@ const SubagentControls = (() => {
       close();
       fn?.();
     };
-    const cancel = btn("Cancel", guarded(), "pill primary");
+    const cancel = btn("Cancel", guarded(), "pill");
     const stop = btn("Stop", guarded(() => dispatch(t, o)), "pill warn", "stop");
     wrap.onclick = event => {
       if (event.target === wrap) guarded()();
