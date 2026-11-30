@@ -1,0 +1,281 @@
+/* Live thread settings: compact interactive model/mode badges in the title card and
+   review side pane, plus a wide touchscreen modal fitting 2560x720 and 1280x360. */
+
+.thread-settings-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  padding: .08rem .42rem .08rem .28rem;
+  margin: -.08rem 0 -.08rem -.28rem;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: .3rem;
+  background: var(--cell);
+  color: var(--sub);
+  font-size: .72rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.thread-settings-chip::after {
+  content: "";
+  flex: none;
+  width: .3rem;
+  height: .3rem;
+  margin-left: .08rem;
+  border: solid var(--sub);
+  border-width: 0 1.4px 1.4px 0;
+  transform: translateY(-.07rem) rotate(45deg);
+}
+.thread-settings-chip:active {
+  background: #263147;
+  border-color: var(--blue);
+}
+.thread-settings-inert {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.ts-model-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+  font-weight: 500;
+}
+.thread-settings-inert .ts-model-name {
+  color: var(--sub);
+}
+
+.ts-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: .04rem .3rem;
+  border-radius: .24rem;
+  font-size: max(10px, .62rem);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ts-badge-opt {
+  color: var(--sub);
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+}
+.ts-badge-plan {
+  color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--violet) 42%, transparent);
+}
+.ts-badge-mode {
+  color: var(--sub);
+  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
+  background: transparent;
+}
+.ts-badge-mode[data-mode="approval-required"] {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 45%, transparent);
+}
+.ts-badge-mode[data-mode="full-access"] {
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 40%, transparent);
+}
+
+/* Review side pane trigger */
+.review-settings-chip {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .22rem;
+  width: 100%;
+  min-height: max(44px, 2.2rem);
+  padding: .3rem .48rem;
+  text-align: left;
+  color: var(--fg);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: .38rem;
+  overflow: hidden;
+}
+.review-settings-inert {
+  opacity: .8;
+  border-color: color-mix(in srgb, var(--line) 60%, transparent);
+}
+.review-settings-top {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  width: 100%;
+  min-width: 0;
+  font-size: max(12px, .74rem);
+}
+.review-settings-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .22rem;
+  max-width: 100%;
+}
+
+/* Modal dialog: wide 2-column layout for 2560x720 and 1280x360 touchscreens */
+.ts-dialog {
+  width: min(64rem, 94vw);
+  max-height: 94vh;
+  padding: .55rem .8rem;
+  gap: .42rem;
+}
+.ts-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  min-width: 0;
+  flex: none;
+}
+.ts-head h2 {
+  font-size: 1.15rem;
+  flex: none;
+}
+.ts-subtitle {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sub);
+  font-size: max(12px, .76rem);
+}
+.ts-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: .45rem .85rem;
+  align-content: start;
+  padding-right: .15rem;
+}
+.ts-body-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ts-col {
+  display: flex;
+  flex-direction: column;
+  gap: .42rem;
+  min-width: 0;
+}
+.ts-group {
+  display: flex;
+  flex-direction: column;
+  gap: .22rem;
+  min-width: 0;
+}
+.ts-group > .label {
+  font-size: max(11px, .68rem);
+}
+.ts-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .28rem;
+  min-width: 0;
+}
+.ts-choice {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-height: max(44px, 2.2rem);
+  padding: .24rem .62rem;
+  font-size: max(13px, .82rem);
+  color: var(--sub);
+  background: var(--cell);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.ts-choice[aria-pressed="true"] {
+  color: var(--fg);
+  background: #1d2842;
+  border-color: var(--blue);
+}
+.ts-toggle {
+  justify-content: space-between;
+  min-width: 9rem;
+}
+.ts-toggle small {
+  font-size: max(11px, .7rem);
+  font-weight: 700;
+  color: var(--sub);
+}
+.ts-toggle[aria-pressed="true"] small {
+  color: var(--blue);
+}
+.ts-options {
+  display: flex;
+  flex-direction: column;
+  gap: .38rem;
+  min-width: 0;
+}
+.ts-option-row {
+  display: flex;
+  flex-direction: column;
+  gap: .2rem;
+  min-width: 0;
+}
+.ts-option-label {
+  font-size: max(12px, .74rem);
+  font-weight: 600;
+  color: var(--sub);
+}
+.ts-status,
+.ts-muted {
+  color: var(--sub);
+  font-size: max(13px, .86rem);
+  margin: .2rem 0;
+}
+.ts-error {
+  font-size: max(13px, .82rem);
+  margin: 0;
+  flex: none;
+}
+.ts-retry-row {
+  display: flex;
+  gap: .4rem;
+}
+.ts-retry-row .pill {
+  min-height: max(44px, 2.4rem);
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.ts-retry-row svg {
+  width: 1rem;
+  height: 1rem;
+}
+.ts-dialog .modal-foot {
+  flex: none;
+}
+.ts-dialog .modal-foot button {
+  min-height: max(44px, 2.5rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+}
+.ts-dialog .modal-foot svg {
+  width: 1rem;
+  height: 1rem;
+}
+.ts-save:enabled {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--bg);
+}
+.ts-save:enabled svg {
+  color: inherit;
+}

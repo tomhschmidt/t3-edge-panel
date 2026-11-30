@@ -4,10 +4,10 @@ import { link, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { threadRow } from "./model.mjs";
 
-const runtimeModes = ["approval-required", "auto-accept-edits", "auto", "full-access"];
+export const runtimeModes = ["approval-required", "auto-accept-edits", "auto", "full-access"];
 const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-function modelOptions(descriptors = []) {
+export function modelOptions(descriptors = []) {
   return descriptors.filter(d => d?.id && ["select", "boolean"].includes(d.type)).map(d => ({
     id: d.id, label: d.label || d.id, type: d.type,
     ...(d.currentValue !== undefined ? {currentValue: d.currentValue} : {}),
@@ -17,7 +17,7 @@ function modelOptions(descriptors = []) {
   }));
 }
 
-function validOptions(input, descriptors) {
+export function validOptions(input, descriptors) {
   const seen = new Set();
   return Array.isArray(input) && input.every(o => {
     const d = descriptors.find(item => item.id === o?.id);
@@ -27,9 +27,9 @@ function validOptions(input, descriptors) {
   });
 }
 
-function providersFor(config, project) {
+export function providersFor(config, project) {
   const settings = config.settings || {};
-  const overrides = settings.projectSettingsOverrides?.[project.id]?.providerInstances;
+  const overrides = project?.id ? settings.projectSettingsOverrides?.[project.id]?.providerInstances : undefined;
   const policy = config.managedPolicy?.limits;
   const result = [];
   for (const p of config.providers || []) {
@@ -41,7 +41,8 @@ function providersFor(config, project) {
     const healthySubs = new Set((p.subProviders || []).filter(s => !s.unavailableReason).map(s => s.name));
     const warning = p.status === "warning" && (healthySubs.size || p.auth?.status === "authenticated");
     if (p.status !== "ready" && !warning && !p.modelsRetained) continue;
-    const snapshot = p.workspaceSnapshots?.find(s => s.cwd === project.workspaceRoot);
+    const snapshot = p.workspaceSnapshots?.find(s =>
+      (project?.cwd && s.cwd === project.cwd) || (project?.workspaceRoot && s.cwd === project.workspaceRoot));
     const hidden = settings.providerModelPreferences?.[p.instanceId]?.hiddenModels || [];
     const models = (snapshot?.models || p.models || [])
       .filter(m => m.slug && (!hidden.includes(m.slug) || m.isCustom) && (!m.subProvider || !p.subProviders || healthySubs.has(m.subProvider)))

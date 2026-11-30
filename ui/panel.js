@@ -763,7 +763,7 @@ function listRail() {
 function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
-  const model = line("title-model", T3Identity.modelIcon(t), el("span", "", [t.providerLabel, t.modelLabel].filter((v,i,a) => v && a.indexOf(v) === i).join(" · ") || "Model unknown"));
+  const model = PanelThreadSettings.control(t);
   const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
   return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelChanges.entry(t), PanelTriage.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
@@ -1783,6 +1783,7 @@ function review() {
             ? "Next turn"
             : "Selected thread",
     ),
+    ...[PanelThreadSettings.reviewControl(t)].filter(Boolean),
   );
   if (d.uncertain) {
     side.append(

@@ -216,6 +216,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "triage.settle","triage.unsettle","triage.snooze","triage.unsnooze",
         "stopSubagent",
         "limitRecovery.set",
+        "threadSettings.options","threadSettings.update",
         "changes",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {

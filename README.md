@@ -37,6 +37,10 @@ When a run stops on a provider usage limit, the thread shows **Limited** in the 
 
 When a run fails for another reason, the list shows **Failed** until you open the thread, and a one-line notice under the conversation gives T3's error. Tap **Show full error** to read all of it, or the close button to hide it until the panel closes.
 
+## Live thread settings
+
+The thread title card and the review screen’s side pane show the thread’s active model, non-default model options, **Plan** mode pill, and permission level. Tap the model strip on any online writable thread to switch provider, model, model options (such as reasoning effort or fast mode), **Default** / **Plan** interaction mode (when supported by the provider), and runtime permissions (**Approval required**, **Auto-accept edits**, **Auto**, or **Full access**, filtered by the host’s checkout limits). Only changed settings are dispatched to T3. Read-only subagents and offline threads show their settings without editing controls.
+
 ## Start a thread
 
 Tap **New thread** in the thread rail. Choose an environment and project, then review the model, its options, permissions, and workspace. For Git projects, **New worktree** lets you choose a base ref. **Dictate** records with T3 voice and returns the transcript to the first message. **Keyboard** opens the touch keyboard.
@@ -53,7 +57,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,triage,unread,usage-limits,working-status}.mjs
+node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-settings,triage,unread,usage-limits,working-status}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -96,7 +100,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -123,6 +127,7 @@ python3 verification/subagents/check.py
 python3 verification/subagent-controls/check.py
 python3 verification/changes/check.py
 python3 verification/working-status/check.py
+python3 verification/thread-settings/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

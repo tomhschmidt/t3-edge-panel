@@ -13,6 +13,7 @@ import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { makeTriage } from "./triage.mjs";
 import { makeLimitRecovery } from "./limit-recovery.mjs";
+import { makeThreadSettings } from "./thread-settings.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { makeChanges } from "./changes.mjs";
@@ -729,12 +730,24 @@ function visit(a) {
   return { status: evaluateVisit(viewing) };
 }
 const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
-// Apply settle and snooze fields from a fresh projection; the shell stream echoes them later.
+// Apply thread fields from a fresh projection; the shell stream echoes them later.
 function applyThread(e, threadId, thread) {
   const t = e.shell.get(threadId);
   if (!t || !thread || Date.parse(thread.updatedAt) < Date.parse(t.updatedAt)) return;
   const next = { ...t };
-  for (const field of ["settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt", "limitRecovery"])
+  for (const field of [
+    "settledOverride",
+    "settledAt",
+    "unsettledAt",
+    "snoozedUntil",
+    "snoozedAt",
+    "pinnedAt",
+    "limitRecovery",
+    "modelSelection",
+    "providerInstanceId",
+    "runtimeMode",
+    "interactionMode",
+  ])
     if (thread[field] !== undefined) next[field] = thread[field];
   e.shell.set(threadId, next);
   e.rows.set(threadId, threadRow(next, e, e.projects));
@@ -742,6 +755,7 @@ function applyThread(e, threadId, thread) {
 }
 const triage = makeTriage({ scoped, connect, projection, authorizedThread, applyThread });
 const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorizedThread, applyThread });
+const threadSettings = makeThreadSettings({ scoped, connect, projection, authorizedThread, applyThread });
 async function operation(op, a) {
   await initializedPromise;
   switch (op) {
@@ -824,6 +838,10 @@ async function operation(op, a) {
       return triage[op.slice("triage.".length)](a);
     case "limitRecovery.set":
       return limitRecovery(a);
+    case "threadSettings.options":
+      return threadSettings.options(a);
+    case "threadSettings.update":
+      return threadSettings.update(a);
     case "answerQuestion":
     case "dismissQuestion":
       return questions[op](a);

@@ -96,6 +96,22 @@ export function subagentActive(t, parent) {
     Boolean(parent.activeRunId || inFlight.has(parent.status) || inFlight.has(parent.activityRunStatus))
   );
 }
+export function normalizeModelOptions(raw) {
+  const entries = Array.isArray(raw)
+    ? raw.map((o) => (o && typeof o === "object" ? [o.id, o.value] : null)).filter(Boolean)
+    : raw && typeof raw === "object"
+      ? Object.entries(raw)
+      : [];
+  const seen = new Set();
+  const list = [];
+  for (const [id, value] of entries) {
+    if (typeof id !== "string" || !id || seen.has(id)) continue;
+    if (typeof value !== "string" && typeof value !== "boolean") continue;
+    seen.add(id);
+    list.push({ id, value });
+  }
+  return list.sort((a, b) => a.id.localeCompare(b.id));
+}
 export function threadRow(t, env, projects) {
   const project = projects.get(t.projectId);
   const selected = t.modelSelection ?? {};
@@ -158,6 +174,9 @@ export function threadRow(t, env, projects) {
       (sameProvider && cached.modelId === model ? cached.modelLabel : null) ??
       model ??
       null,
+    modelOptions: normalizeModelOptions(selected.options),
+    runtimeMode: t.runtimeMode ?? null,
+    interactionMode: t.interactionMode ?? "default",
     activeRunId: t.activeRunId,
     background: backgroundWork(t.pendingBackgroundTasks),
     // What the agent is doing and since when (working-status.mjs); the page ticks the time.
