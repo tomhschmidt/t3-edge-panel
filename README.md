@@ -34,6 +34,7 @@ For any online top-level thread, tap **⋯** beside **Settle** in its title card
 - **Rename thread** opens the touchscreen keyboard to edit the title; **Regenerate title** asks T3 to generate a new title from the conversation.
 - **Mark unread** marks the latest completed run unseen so the row shows **Done** until you open it again.
 - **Fork thread** branches a new thread from the latest stable point and opens it immediately.
+- **Files & Git** opens the full-screen read-only project file explorer and Git working-tree tools for the thread (even on non-Git projects).
 - **Archive thread** asks for a second tap to confirm, then moves the thread off the active list into the **Archived** shelf at the end of **All threads**. Expanding **Archived** loads archived top-level threads on demand; tap one to confirm **Unarchive thread** and jump back into it.
 
 Read-only subagents and offline threads hide these actions.
@@ -75,14 +76,14 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,attachments,changes,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs
+node --test backend/tests/{activity,attachments,changes,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status,workspace-tools}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
 
 ## Pairing and voice
 
-On the panel, tap Environments and enter a pairing link from the T3 host’s Sharing & access settings. Sessions are stored in the macOS Keychain. The panel uses the native T3 server interface for thread lists, conversation history, replies, and approval decisions. The workspace view uses the web client supplied by that same host.
+On the panel, tap Environments and enter a pairing link from the T3 host’s Sharing & access settings. Sessions are stored in the macOS Keychain. To unpair a host, tap **Remove** on its row and confirm; the panel closes its connection, removes it from the environment list, and deletes its saved session token from Keychain. The panel uses the native T3 server interface for thread lists, conversation history, replies, and approval decisions. The workspace view uses the web client supplied by that same host.
 
 For an SSH-connected host, the optional ssh-routes.json file under ~/Library/Application Support/T3 Edge Panel/ contains a JSON array of objects with target, localPort, and remotePort. Configure the target in SSH and verify its host key before launching the panel. Pair the forwarded loopback address in the panel.
 
@@ -108,7 +109,7 @@ When the agent keeps a task list, **Tasks** beside the thread title shows how ma
 
 When the thread's turns have changed files, **Changes** beside the thread title shows how many files they changed and the lines they added and removed. Tap it to review the changes, read-only. The file list is on the left; tap a file to see its diff, with added and removed lines coloured and numbered. Swipe a diff sideways for long lines, or tap **Enable line wrapping**. **All turns** shows what the whole thread changed; **Select diff** also lists each turn that changed files, as in T3's review. Until you open it, the button adds up each turn's own counts, so a line changed in two turns counts twice; once All turns has loaded, it shows the net counts. Large files wait for **Load diff**, and binary files aren't shown. If T3 cut a very large diff short, the view says so. The view refreshes when a turn records new changes. Subagents' changes can be reviewed too.
 
-Threads on a Git branch show a compact branch badge in the title header (marked **WT** for a worktree without exposing local paths). Linked pull requests show a status pill in the thread list and a **PR** button beside the thread title; tap it to inspect PR metadata, switch across stacked PRs, view live CI checks (falling back to the last known status on older servers), toggle **Watch checks** / **Watch merge** / **Unwatch PR** on open PRs, and open checks, PRs or linked issues in your browser. Linked issues also appear beside the thread title.
+Threads on a Git branch show an interactive branch button in the title header (marked **WT** for a worktree without exposing local paths); tap it to open **Workspace Tools** on the **Git** tab (or open **Files & Git** from **Thread actions (`⋯`)** on any online thread). **Files** lets you navigate project directories with breadcrumbs and inspect files read-only with line numbers, line wrapping, one-tap **Copy**, and binary/truncation notices (all filesystem paths stay on the backend). **Git** shows the live branch, upstream, ahead/behind counts, and working-tree changed files, with an optional touchscreen-keyboard commit message and two-tap confirmed **Pull**, **Commit**, **Push**, **Commit & Push**, and **Commit, Push & PR** actions (disabled on read-only subagents or while offline). Linked pull requests show a status pill in the thread list and a **PR** button beside the thread title; tap it to inspect PR metadata, switch across stacked PRs, view live CI checks (falling back to the last known status on older servers), toggle **Watch checks** / **Watch merge** / **Unwatch PR** on open PRs, and open checks, PRs or linked issues in your browser. Linked issues also appear beside the thread title.
 
 When an agent in plan mode finishes a plan, it appears under **Proposed plan** beside the conversation. Tap it to read the whole plan; the section list on the left jumps to each heading. **Implement plan** asks for a second tap, then takes the thread out of plan mode and asks the agent to carry out the plan. T3’s own clients have no such button; the panel sends the plan as a message linked to it, which marks the plan implemented in T3. **Dictate feedback** or **Type feedback** sends an ordinary reply, and the thread stays in plan mode so the agent can revise the plan. To copy, download or save the plan to a file, use Full workspace. Plans that are very long or contain content the panel can’t show faithfully open in Full workspace instead.
 
@@ -122,7 +123,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,attachments,changes,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,attachments,changes,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status,workspace-tools}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -155,6 +156,7 @@ python3 verification/thread-lifecycle/check.py
 python3 verification/timeline-polish/check.py
 python3 verification/context-usage/check.py
 python3 verification/composer-helpers/check.py
+python3 verification/workspace-tools/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

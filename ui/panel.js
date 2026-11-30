@@ -31,6 +31,7 @@ const state = {
   setupUrl: "",
   setupToken: "",
   pairing: false,
+  unpairing: "",
   listPositions: new Map(),
   expandedFamilies: new Set(),
   // Expanded Snoozed and Settled shelves under All threads.
@@ -469,7 +470,7 @@ async function refresh() {
     )
       render();
     const t = current();
-    if (t && ["live", "review", "question", "plan", "changes"].includes(state.page) && !state.busy)
+    if (t && ["live", "review", "question", "plan", "changes", "files"].includes(state.page) && !state.busy)
       refreshDetail(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
@@ -2137,6 +2138,38 @@ async function sendDraft(t, expectedRunId = null) {
     render();
   }
 }
+async function unpairEnvironment(e) {
+  if (!e || state.unpairing) return;
+  state.unpairing = e.id;
+  if (state.page === "setup") render();
+  try {
+    await rpc("unpair", { environmentId: e.id });
+    state.envs = state.envs.filter((item) => item.id !== e.id);
+    state.threads = state.threads.filter((item) => item.environmentId !== e.id);
+    for (const k of [...state.histories.keys()]) {
+      try {
+        if (JSON.parse(k)[0] === e.id) state.histories.delete(k);
+      } catch {}
+    }
+    if (state.host === e.id) state.host = "";
+    if (state.selected) {
+      try {
+        if (JSON.parse(state.selected)[0] === e.id) {
+          const next = state.threads[0] || null;
+          setTarget(next);
+        }
+      } catch {}
+    }
+    persistNavigation();
+    notification("Environment removed.");
+  } catch (error) {
+    notification(err(error), 6000);
+  } finally {
+    state.unpairing = "";
+    render();
+    scheduleRefresh();
+  }
+}
 function setup() {
   const hosts = section("inset section", label("T3 environments"));
   const list = line("scroll");
@@ -2151,16 +2184,37 @@ function setup() {
       ),
     );
     const last = e.asOf ? new Date(e.asOf).toLocaleString() : "";
+    const removing = state.unpairing === e.id;
+    const removeBtn = btn(
+      removing ? "Removing…" : "Remove",
+      () =>
+        modal(
+          "Remove environment?",
+          "Remove " +
+            (e.name || e.id) +
+            " from T3 Edge Panel? Its saved session token will be deleted from Keychain.",
+          [
+            ["Cancel"],
+            ["Remove", () => unpairEnvironment(e), true],
+          ],
+        ),
+      "pill warn host-remove",
+      null,
+      Boolean(state.unpairing),
+    );
+    removeBtn.dataset.envId = e.id;
+    removeBtn.setAttribute("aria-label", "Remove " + (e.name || e.id));
     const row = section(
       "host-row",
       section(
-        "",
+        "host-info",
         title,
         ...(e.error ? [el("p", "row-error", e.error)] : []),
         ...(!e.online && last
           ? [el("div", "meta", "Last updated " + last)]
           : []),
       ),
+      removeBtn,
     );
     list.append(row);
   }
@@ -2300,6 +2354,9 @@ function render() {
       break;
     case "changes":
       PanelChanges.render();
+      break;
+    case "files":
+      PanelWorkspaceTools.render();
       break;
     case "setup":
       setup();

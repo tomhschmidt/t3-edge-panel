@@ -223,6 +223,9 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "pr.checks", "pr.watch",
         "attachment.image",
         "composer.commands",
+        "files.list", "files.read",
+        "git.status", "git.pull", "git.action",
+        "unpair",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
         guard Host.pageOperations.contains(method) else {
@@ -236,7 +239,13 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                     self?.granted[grant.environment] = grant
                     done(.success(grant.publicInfo))
                 } catch { done(.failure(error)) }
-            } else { done(result) }
+            } else {
+                if method == "unpair", case .success = result, let id = args["environmentId"] as? String {
+                    self?.granted.removeValue(forKey: id)
+                    self?.stores.removeValue(forKey: id)
+                }
+                done(result)
+            }
         }
     }
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

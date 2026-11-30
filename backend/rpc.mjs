@@ -68,8 +68,13 @@ export class Socket {
             const rejection = new Rejected(
               "T3 declined " + call.method + " (" + (failure?._tag ?? "request failed") + ").",
             );
-            // The server's own reason, when it sends one (OrchestratorDispatchError.cause).
+            // The server's own reason, when it sends one (OrchestratorDispatchError.cause or GitCommandError.reason).
             if (typeof failure?.cause === "string") rejection.reason = failure.cause;
+            else if (typeof failure?.reason === "string") rejection.reason = failure.reason;
+            if (typeof failure?._tag === "string") rejection.tag = failure._tag;
+            if (typeof failure?.failure === "string") rejection.failure = failure.failure;
+            if (typeof failure?.detail === "string") rejection.detail = failure.detail;
+            if (typeof failure?.message === "string") rejection.serverMessage = failure.message;
             if (call.method === "orchestration.launchThread") {
               // ws.ts checks these before committing the first message. Other launch errors
               // can wrap a failed projection read *after* commit, so reconcile before retry.
@@ -138,14 +143,43 @@ export class Socket {
       throw new ConnectionLost("The T3 stream is disconnected.");
     this.socket.send(JSON.stringify(data));
   }
-  call(method, payload) {
+  call(method, payload, { timeoutMs = 15000 } = {}) {
     const id = randomUUID();
     return new Promise((done, fail) => {
       const timer = setTimeout(() => {
         this.calls.delete(id);
         fail(new ConnectionLost("T3 has not acknowledged this command."));
-      }, 15000);
+      }, timeoutMs);
       this.calls.set(id, { method, done, fail, timer });
+      try {
+        this.write({ _tag: "Request", id, tag: method, payload, headers: [] });
+      } catch (e) {
+        this.calls.delete(id);
+        clearTimeout(timer);
+        fail(e);
+      }
+    });
+  }
+  collect(method, payload, { timeoutMs = 60000 } = {}) {
+    const id = randomUUID();
+    const chunks = [];
+    return new Promise((done, fail) => {
+      const timer = setTimeout(() => {
+        this.calls.delete(id);
+        if (this.socket.readyState === 1) {
+          try {
+            this.write({ _tag: "Interrupt", requestId: id });
+          } catch {}
+        }
+        fail(new ConnectionLost("T3 did not finish this command in time."));
+      }, timeoutMs);
+      this.calls.set(id, {
+        method,
+        chunk: (value) => chunks.push(value),
+        done: (value) => done({ value, chunks }),
+        fail,
+        timer,
+      });
       try {
         this.write({ _tag: "Request", id, tag: method, payload, headers: [] });
       } catch (e) {
