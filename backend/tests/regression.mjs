@@ -54,7 +54,10 @@ test("approval prompt shows context and limits decisions to actionable requests"
     "Starts a process",
   ])
     assert.ok(shown.detail.includes(s), s);
-  assert.deepEqual(shown.options, [{ id: "accept", label: "Allow once" }]);
+  assert.deepEqual(shown.options, [
+    { id: "accept", label: "Allow once", warning: "Starts a process" },
+    { id: "acceptAlways", label: "Always" },
+  ]);
   for (const args of [
     [{ prompt: "" }],
     [{ prompt: "bad\u202e" }],

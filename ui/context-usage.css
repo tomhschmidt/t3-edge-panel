@@ -1,0 +1,362 @@
+/* Context window usage ring chip, thread goal pill, breakdown modal,
+   and rich multi-option approval controls with optional feedback note. */
+
+/* Tone accents matching T3 Code: normal blue/muted (<75%), amber (>=75%), red (>=90%). */
+.cu-tone-normal { --cu-accent: var(--blue); }
+.cu-tone-warning { --cu-accent: var(--amber); }
+.cu-tone-critical { --cu-accent: #f38ba8; }
+
+.goal-tone-active { --goal-accent: var(--violet); }
+.goal-tone-complete { --goal-accent: var(--green); }
+.goal-tone-paused { --goal-accent: var(--sub); }
+.goal-tone-warn { --goal-accent: var(--amber); }
+
+/* Title card compact touch chips inside .title-status */
+.cu-chip,
+.goal-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .28rem;
+  min-width: 44px;
+  min-height: max(44px, 1.5rem);
+  padding: .16rem .48rem;
+  border-radius: .32rem;
+  font-size: max(12px, .72rem);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.cu-chip {
+  color: var(--cu-accent);
+  border-color: color-mix(in srgb, var(--cu-accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--cu-accent) 10%, var(--cell));
+  font-variant-numeric: tabular-nums;
+}
+.cu-chip:active {
+  background: color-mix(in srgb, var(--cu-accent) 20%, var(--cell));
+  border-color: var(--cu-accent);
+}
+.cu-chip-label {
+  font-family: Menlo, monospace;
+}
+
+.cu-ring {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  transform: rotate(-90deg);
+}
+.cu-ring-lg {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+.cu-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--line) 85%, transparent);
+  stroke-width: 2.6;
+}
+.cu-ring-fill {
+  fill: none;
+  stroke: var(--cu-accent);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset .2s ease;
+}
+
+.goal-chip {
+  flex: 0 1 auto;
+  min-width: 44px;
+  max-width: 11.5rem;
+  color: var(--goal-accent);
+  border-color: color-mix(in srgb, var(--goal-accent) 48%, var(--line));
+  background: color-mix(in srgb, var(--goal-accent) 10%, var(--cell));
+}
+.goal-chip:active {
+  background: color-mix(in srgb, var(--goal-accent) 20%, var(--cell));
+  border-color: var(--goal-accent);
+}
+.goal-chip .dot {
+  color: var(--goal-accent);
+}
+.goal-chip.live .dot {
+  animation: live-breathe 2.4s ease-in-out infinite;
+  animation-delay: var(--live-sync, 0ms);
+}
+.goal-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Context Usage & Goal Modal */
+.cu-dialog {
+  width: min(44rem, 94vw);
+  max-height: calc(100dvh - 0.6rem);
+  padding: .68rem .85rem;
+  gap: .5rem;
+  overflow: hidden;
+}
+.cu-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  min-width: 0;
+}
+.cu-title {
+  font-size: clamp(15px, 1.2rem, 24px);
+  color: var(--fg);
+  flex: none;
+}
+.cu-thread-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: max(11px, .74rem);
+  color: var(--sub);
+}
+.cu-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+  padding-right: .1rem;
+}
+.cu-section {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .55rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .38rem;
+  background: var(--cell);
+}
+.cu-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+.cu-percent-badge,
+.goal-status-badge {
+  flex: none;
+  padding: .08rem .42rem;
+  border-radius: .24rem;
+  font-size: max(11px, .68rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cu-percent-badge {
+  color: var(--cu-accent);
+  border: 1px solid color-mix(in srgb, var(--cu-accent) 52%, var(--line));
+  background: color-mix(in srgb, var(--cu-accent) 14%, transparent);
+  font-family: Menlo, monospace;
+}
+.goal-status-badge {
+  color: var(--goal-accent);
+  border: 1px solid color-mix(in srgb, var(--goal-accent) 52%, var(--line));
+  background: color-mix(in srgb, var(--goal-accent) 14%, transparent);
+}
+.cu-hero {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.cu-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: .12rem;
+  min-width: 0;
+}
+.cu-hero-primary {
+  font: 700 clamp(14px, 1.08rem, 22px)/1.2 Menlo, monospace;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.cu-hero-sub {
+  font-size: max(11px, .72rem);
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.cu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr));
+  gap: .35rem;
+}
+.cu-metric {
+  display: flex;
+  flex-direction: column;
+  gap: .1rem;
+  padding: .36rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: .3rem;
+  background: var(--raised);
+  min-width: 0;
+}
+.cu-metric-label {
+  font-size: max(10px, .64rem);
+  font-weight: 600;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.cu-metric-value {
+  font: 600 max(12px, .84rem)/1.2 Menlo, monospace;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.goal-objective {
+  color: var(--fg);
+  font-size: max(12px, .88rem);
+  line-height: 1.38;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.goal-last-check {
+  display: flex;
+  flex-direction: column;
+  gap: .14rem;
+  padding: .38rem .52rem;
+  border-radius: .3rem;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: var(--raised);
+}
+.goal-last-check-text {
+  color: var(--sub);
+  font-size: max(11px, .78rem);
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cu-foot {
+  flex: none;
+}
+.cu-foot button {
+  min-height: max(44px, 2.4rem);
+}
+
+/* Rich Approval Inspector: multi-option wrapping, warnings, and optional feedback note */
+.approval-dialog {
+  width: min(46rem, 94vw);
+}
+.approval-warnings {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: .22rem;
+  padding: .4rem .58rem;
+  border-radius: .32rem;
+  border: 1px solid color-mix(in srgb, var(--amber) 48%, var(--line));
+  background: color-mix(in srgb, var(--amber) 11%, var(--cell));
+  font-size: max(11px, .76rem);
+  line-height: 1.3;
+  color: var(--amber);
+}
+.approval-warning-item strong {
+  color: var(--fg);
+}
+.approval-feedback-box {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+.approval-feedback-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: max(44px, 2.1rem);
+  padding: .22rem .6rem;
+  font-size: max(12px, .8rem);
+  color: var(--sub);
+}
+.approval-feedback-toggle svg {
+  width: .95rem;
+  height: .95rem;
+  flex: none;
+}
+.approval-feedback-editor {
+  display: flex;
+  flex-direction: column;
+  gap: .3rem;
+}
+.approval-feedback-editor[hidden] {
+  display: none;
+}
+.approval-feedback-input {
+  width: 100%;
+  min-height: max(44px, 2.6rem);
+  max-height: 5.5rem;
+  resize: vertical;
+  padding: .42rem .58rem;
+  border: 1px solid var(--line);
+  border-radius: .34rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: max(12px, .84rem);
+  line-height: 1.32;
+}
+.approval-feedback-actions {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  flex-wrap: wrap;
+}
+.approval-feedback-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-height: max(44px, 2rem);
+  padding: .18rem .55rem;
+  font-size: max(12px, .78rem);
+}
+.approval-feedback-actions svg {
+  width: .9rem;
+  height: .9rem;
+  flex: none;
+}
+.approval-feedback-count {
+  margin-left: auto;
+  font: 500 max(11px, .68rem)/1 Menlo, monospace;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.approval-controls {
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.approval-controls > button {
+  min-height: max(44px, 2.4rem);
+}
+.approval-allow {
+  margin-left: 0;
+}
+.approval-session {
+  border-color: color-mix(in srgb, var(--blue) 68%, var(--line));
+}
+.approval-session svg {
+  color: var(--blue);
+}
+.approval-always {
+  border-color: color-mix(in srgb, var(--violet) 68%, var(--line));
+}
+.approval-always svg {
+  color: var(--violet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-chip.live .dot {
+    animation: none !important;
+  }
+}
