@@ -374,6 +374,7 @@ function setTarget(t) {
   state.undo = [];
   state.caret = null;
   QueuedReplies.stopEditing();
+  PanelSearch.onThreadChanged(next);
 }
 function selectThread(t) {
   selectionMessage = "";
@@ -550,6 +551,7 @@ async function refreshDetail(t = current()) {
         JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.plan, old?.proposedPlan, old?.error, old?.activeRunId, old?.contextUsage, old?.goal, old?.promptSuggestion])
     )
       render();
+    if (k === state.selected && state.page === "live") PanelSearch.consumePendingJump(k);
     if (k === state.selected && state.page === "question") Questions.sync();
     if (k === state.selected && state.page === "plan") ProposedPlan.sync();
     if (
@@ -576,6 +578,7 @@ async function refreshDetail(t = current()) {
   }
 }
 function listRail() {
+  PanelSearch.syncThreadSearch();
   const scoped = scopedThreads();
   const count = state.envs.filter((e) => e.online).length;
   const hb = btn(
@@ -703,7 +706,7 @@ function listRail() {
       list.append(item);
       continue;
     }
-    const item = line("thread-item", PanelTriage.decorate(threadButton(row.thread, row.depth), row.thread));
+    const item = line("thread-item", PanelSearch.decorateRow(PanelTriage.decorate(threadButton(row.thread, row.depth), row.thread), row.thread));
     if (row.depth) item.style.setProperty("--depth", Math.min(row.depth, 2));
     if (row.children || row.previous) {
       // The count covers active subagents; a family with only finished ones shows the bare glyph.
@@ -745,10 +748,11 @@ function listRail() {
     const time = t => Date.parse(kind === "snoozed" ? t.snoozedUntil : t.settledAt || t.updatedAt) || 0;
     const shelf = visible.filter(t => PanelTriage.section(t) === kind)
       .sort((a, b) => kind === "snoozed" ? time(a) - time(b) : time(b) - time(a));
-    if (!shelf.length) continue;
+    const olderRemaining = kind === "settled" ? PanelSearch.olderSettledRemaining() : 0;
+    if (!shelf.length && !olderRemaining) continue;
     const open = state.shelves.has(kind);
     const name = kind === "snoozed" ? "Snoozed" : "Settled";
-    const toggle = btn(name + " · " + shelf.filter(t => !t.readOnly).length, () => {
+    const toggle = btn(name + " · " + shelf.filter(t => !t.readOnly).length + (olderRemaining > 0 ? "+" : ""), () => {
       if (!state.shelves.delete(kind)) state.shelves.add(kind);
       persistNavigation();
       render();
@@ -758,6 +762,7 @@ function listRail() {
     list.append(toggle);
     appendRows(open ? threadFamilies(shelf, state.expandedFamilies, state.selected)
       : shelf.filter(t => key(t) === state.selected).map(thread => ({thread, depth:0})));
+    if (kind === "settled" && open) PanelSearch.appendOlderSettledControl(list);
   }
   const recoveredHere = state.tab === "drafts" ? scopedRecovery : [];
   for (const d of recoveredHere) {
@@ -767,7 +772,8 @@ function listRail() {
     b.onclick = () => panelDraftRecovery.open(d);
     list.append(b);
   }
-  if (!visible.length && !recoveredHere.length)
+  PanelSearch.appendMessageMatches(list, visible);
+  if (!visible.length && !recoveredHere.length && !PanelSearch.hasRailResultsOrLoading())
     list.append(
       empty(
         state.loading
@@ -1271,6 +1277,7 @@ function live(conversation) {
     jump.hidden = true;
     conv.append(timeline, jump);
   }
+  PanelSearch.placeFindBar(conv, t);
   updateTimeline(timeline, t, d);
   PanelLimitRecovery.place(conv, t);
   PanelComposerHelpers.place(conv, t, d);
@@ -2390,6 +2397,7 @@ function render() {
   }
   const newHistory = document.getElementById("history");
   if (newHistory?.restorePosition) restoreReading(newHistory, state.selected);
+  PanelSearch.syncHighlight();
   PanelCommandOutput.sync(state.page === "live" ? current() : null, dashboardAwake());
   PanelUnread.sync();
   PanelPullRequests.sync();

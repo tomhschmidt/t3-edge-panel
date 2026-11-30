@@ -182,6 +182,14 @@ const PanelLifecycle = (() => {
       );
       filesBtn.dataset.action = "workspace-tools";
 
+      const findBtn = btn(
+        "Find in thread",
+        runAndClose(() => PanelSearch.openInThread(t)),
+        "pill lifecycle-action",
+        "search",
+      );
+      findBtn.dataset.action = "find";
+
       const archiveBtn = btn(
         "Archive thread",
         guarded(() => renderArchiveConfirm()),
@@ -190,7 +198,7 @@ const PanelLifecycle = (() => {
       );
       archiveBtn.dataset.action = "archive";
 
-      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, filesBtn, archiveBtn);
+      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, filesBtn, findBtn, archiveBtn);
       const cpCount = typeof PanelCheckpoints !== "undefined" ? PanelCheckpoints.count(t) : 0;
       if (cpCount > 0) {
         const checkpointsBtn = btn(

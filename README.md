@@ -35,8 +35,11 @@ For any online top-level thread, tap **⋯** beside **Settle** in its title card
 - **Mark unread** marks the latest completed run unseen so the row shows **Done** until you open it again.
 - **Fork thread** branches a new thread from the latest stable point and opens it immediately.
 - **Files & Git** opens the full-screen read-only project file explorer and Git working-tree tools for the thread (even on non-Git projects).
+- **Find in thread** opens a compact inline find bar below the title card (`orchestration.searchThread`, falling back to local transcript matching on older servers) with **Prev (`‹`)** / **Next (`›`)** controls that jump across paginated history and highlight the matched message.
 - **Archive thread** asks for a second tap to confirm, then moves the thread off the active list into the **Archived** shelf at the end of **All threads**. Expanding **Archived** loads archived top-level threads on demand; tap one to confirm **Unarchive thread** and jump back into it.
 - **Checkpoints & rollback** (shown with its ready count when the thread has captured checkpoints) lists rollbackable turns newest-first with prompt previews and file diffstats. Selecting a checkpoint opens a two-tap confirmation where you choose **Restore files & conversation** or **Conversation only**; rollback stays disabled while a run is active.
+
+In the thread rail, opening the search filter and entering 2+ characters runs server-side full-text search (`orchestration.searchThreads`) across online paired hosts, showing inline message-snippet matches and a **Message matches** section (including older settled threads) that jumps straight to the matched message on tap. When a host holds older settled threads beyond the initial shell snapshot, expanding **Settled** in **All threads** shows **Load older settled threads** (`orchestration.getOlderSettledThreads`) to page them in on demand.
 
 Read-only subagents and offline threads hide these actions.
 
@@ -77,7 +80,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,attachments,changes,checkpoints,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status,workspace-tools}.mjs
+node --test backend/tests/{activity,attachments,changes,checkpoints,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,search,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status,workspace-tools}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -124,7 +127,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,attachments,changes,checkpoints,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status,workspace-tools}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,attachments,changes,checkpoints,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,search,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status,workspace-tools}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -159,6 +162,7 @@ python3 verification/context-usage/check.py
 python3 verification/composer-helpers/check.py
 python3 verification/checkpoints/check.py
 python3 verification/workspace-tools/check.py
+python3 verification/search/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

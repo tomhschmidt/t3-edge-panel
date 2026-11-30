@@ -227,6 +227,7 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "files.list", "files.read",
         "git.status", "git.pull", "git.action",
         "unpair",
+        "search.threads", "search.thread", "threads.olderSettled",
     ]
     private func rpc(_ method: String, args: Fields, then done: @escaping (Result<Any,Error>) -> Void) {
         guard Host.pageOperations.contains(method) else {

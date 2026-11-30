@@ -23,6 +23,7 @@ import { makePullRequestOperations } from "./pull-requests.mjs";
 import { makeAttachments } from "./attachments.mjs";
 import { makeComposerHelpers } from "./composer-helpers.mjs";
 import { makeWorkspaceTools } from "./workspace-tools.mjs";
+import { makeSearchOperations, normalizeOlderSettled } from "./search.mjs";
 import { providerCatalog, projectIcon } from "./identity.mjs";
 
 import { createUsageLimits, resolveHostUsage, serverUsageReadings } from "./usage-limits.mjs";
@@ -59,6 +60,7 @@ const subagents = makeSubagentControls({scoped, connect, projection, authorizedT
 const threadChanges = makeChanges({scoped, connect});
 const checkpoints = makeCheckpoints({scoped, connect, projection, authorizedThread});
 const composerHelpers = makeComposerHelpers({scoped, connect, projection, changed});
+const search = makeSearchOperations({ scoped, connect, projection, environments: envs, changed });
 const voice = makeVoiceOperations({
   environments: envs,
   connect,
@@ -129,6 +131,7 @@ function environment(host) {
     cookie: null,
     usage: null,
     promptSuggestion: null,
+    olderSettled: null,
   };
 }
 function store() {
@@ -177,6 +180,8 @@ function acceptShell(e, snap) {
   e.rows = new Map(
     [...e.shell].map(([id, t]) => [id, threadRow(t, e, e.projects)]),
   );
+  e.olderSettled = normalizeOlderSettled(snap.olderSettled);
+  search?.resetEnvironment(e);
   e.streamSeq = snap.snapshotSequence;
   e.asOf = now();
   e.error = null;
@@ -399,12 +404,13 @@ function state() {
   for (const e of envs.values()) ensureLater(e);
   return {
     environments: [...envs.values()].map(
-      ({ id, name, online, asOf, error }) => ({
+      ({ id, name, online, asOf, error, olderSettled }) => ({
         id,
         name,
         online,
         asOf,
         error,
+        olderSettledCount: online ? (olderSettled?.totalCount ?? 0) : 0,
       }),
     ),
     threads: [...envs.values()]
@@ -490,6 +496,7 @@ async function unpair(a) {
     viewing = null;
   }
   composerHelpers.clearSuggestion(e);
+  search?.resetEnvironment(e);
   envs.delete(e.id);
   e.online = false;
   e.cookie = null;
@@ -523,6 +530,7 @@ async function getThread(a) {
   const generation = ++selectionGeneration;
   const sock = await connect(e);
   const snap = await projection(e, a.threadId);
+  if (!e.shell.has(a.threadId)) search.promoteThread(e, a.threadId, snap);
   if (
     generation === selectionGeneration &&
     (selected?.env !== e || selected.id !== a.threadId || !e.unsubscribe)
@@ -953,6 +961,10 @@ async function operation(op, a) {
       return workspaceTools.gitPull(a);
     case "git.action":
       return workspaceTools.gitAction(a);
+    case "search.threads":
+    case "search.thread":
+    case "threads.olderSettled":
+      return search[op](a);
     case "projectIcon": {
       const e = scoped(a);
       if (
