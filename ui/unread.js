@@ -4,13 +4,17 @@
 // thread on screen. Rows read here stay clear until T3 echoes the new watermark.
 const PanelUnread = (() => {
   const seen = new Map();
+  const markedUnread = new Set();
   let opened = "", sent = "", viewing = false;
   function read(t) {
     const at = seen.get(key(t));
     return Boolean(at) && Date.parse(at) >= Date.parse(t.updatedAt);
   }
   function isUnread(t) {
-    return Boolean(t?.unread) && online(t) && key(t) !== state.selected && !read(t);
+    if (!t?.unread || !online(t)) return false;
+    const k = key(t);
+    if (markedUnread.has(k)) return true;
+    return k !== state.selected && !read(t);
   }
   function stop() {
     if (!viewing) return;
@@ -26,6 +30,10 @@ const PanelUnread = (() => {
       return;
     }
     const k = key(t);
+    if (markedUnread.has(k)) {
+      if (!t.unread) markedUnread.delete(k);
+      else return;
+    }
     seen.set(k, t.updatedAt);
     const open = opened !== k;
     const signature = JSON.stringify([k, t.updatedAt, t.unread]);
@@ -41,8 +49,23 @@ const PanelUnread = (() => {
   }
   // A tap on a thread is a new open, even when it was already selected.
   function open(t) {
-    if (t) seen.set(key(t), t.updatedAt);
+    if (t) {
+      const k = key(t);
+      markedUnread.delete(k);
+      seen.set(k, t.updatedAt);
+    }
     opened = "";
   }
-  return {isUnread, sync, open};
+  // Manual mark-unread clears the local read watermark and holds auto-visit until the next open.
+  function markUnread(t) {
+    if (!t) return;
+    const k = key(t);
+    seen.delete(k);
+    markedUnread.add(k);
+    if (k === state.selected) {
+      opened = k;
+      sent = JSON.stringify([k, t.updatedAt, true]);
+    }
+  }
+  return {isUnread, sync, open, markUnread};
 })();

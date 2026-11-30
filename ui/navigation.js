@@ -51,8 +51,16 @@ function visibleThreads() {
   const rows = scopedThreads().filter(matchesTab);
   if (state.tab === "attention")
     rows.sort((a,b) => (Date.parse(a.updatedAt) || Infinity) - (Date.parse(b.updatedAt) || Infinity));
-  // Shelved threads come after the active list.
-  if (shelved()) return [...rows.filter(t => !parked(t)), ...rows.filter(parked)];
+  // Shelved threads come after the active list; pinned active threads sort first.
+  if (shelved()) {
+    const active = rows.filter(t => !parked(t));
+    const {pinned, rest} = PanelLifecycle.partitionPinned(active, true);
+    return [...pinned, ...rest, ...rows.filter(parked)];
+  }
+  if (state.tab === "working" && !state.filter.trim()) {
+    const {pinned, rest} = PanelLifecycle.partitionPinned(rows, false);
+    return [...pinned, ...rest];
+  }
   return rows;
 }
 function updateView(changes) {

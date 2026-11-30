@@ -12,6 +12,7 @@ import { makeQueuedOperations } from "./queued.mjs";
 import { makeVoiceOperations } from "./speech.mjs";
 import { makeInterrupt } from "./interrupt.mjs";
 import { makeTriage } from "./triage.mjs";
+import { makeThreadLifecycle, normalizeArchived } from "./thread-lifecycle.mjs";
 import { makeLimitRecovery } from "./limit-recovery.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
@@ -729,18 +730,63 @@ function visit(a) {
   return { status: evaluateVisit(viewing) };
 }
 const interrupt = makeInterrupt({ scoped, connect, projection, authorizedThread });
-// Apply settle and snooze fields from a fresh projection; the shell stream echoes them later.
+// Apply lifecycle, triage and metadata fields from a fresh projection; the shell stream echoes them later.
 function applyThread(e, threadId, thread) {
   const t = e.shell.get(threadId);
   if (!t || !thread || Date.parse(thread.updatedAt) < Date.parse(t.updatedAt)) return;
   const next = { ...t };
-  for (const field of ["settledOverride", "settledAt", "unsettledAt", "snoozedUntil", "snoozedAt", "pinnedAt", "limitRecovery"])
+  for (const field of [
+    "title",
+    "settledOverride",
+    "settledAt",
+    "unsettledAt",
+    "snoozedUntil",
+    "snoozedAt",
+    "pinnedAt",
+    "pinOrderKey",
+    "lastVisitedAt",
+    "titleRegeneration",
+    "limitRecovery",
+    "updatedAt",
+  ])
     if (thread[field] !== undefined) next[field] = thread[field];
   e.shell.set(threadId, next);
   e.rows.set(threadId, threadRow(next, e, e.projects));
   changed();
 }
+function acceptArchived(e, snap) {
+  return normalizeArchived(e, snap);
+}
+function onMarkedUnread(e, threadId) {
+  if (viewing?.env === e && viewing.threadId === threadId) {
+    clearTimeout(viewing.timer);
+    viewing.timer = null;
+    viewing.openId = null;
+    const updatedAt = e.shell.get(threadId)?.updatedAt;
+    if (updatedAt) viewing.sent = updatedAt;
+  }
+}
+function removeThread(e, threadId) {
+  const parentId = e.shell.get(threadId)?.lineage?.parentThreadId;
+  e.shell.delete(threadId);
+  e.rows.delete(threadId);
+  refreshChildren(e, threadId);
+  refreshAncestors(e, parentId);
+  changed();
+}
 const triage = makeTriage({ scoped, connect, projection, authorizedThread, applyThread });
+const threadLifecycle = makeThreadLifecycle({
+  scoped,
+  connect,
+  projection,
+  authorizedThread,
+  applyThread,
+  acceptArchived,
+  changed,
+  environments: envs,
+  onMarkedUnread,
+  removeThread,
+});
 const limitRecovery = makeLimitRecovery({ scoped, connect, projection, authorizedThread, applyThread });
 async function operation(op, a) {
   await initializedPromise;
@@ -822,6 +868,14 @@ async function operation(op, a) {
     case "triage.snooze":
     case "triage.unsnooze":
       return triage[op.slice("triage.".length)](a);
+    case "thread.pin":
+    case "thread.rename":
+    case "thread.markUnread":
+    case "thread.fork":
+    case "thread.archive":
+    case "thread.unarchive":
+    case "threads.archived":
+      return threadLifecycle[op](a);
     case "limitRecovery.set":
       return limitRecovery(a);
     case "answerQuestion":
