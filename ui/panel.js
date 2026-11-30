@@ -78,6 +78,8 @@ const paths = {
   external: "M14 4h6v6M10 14 20 4M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6",
   file: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Zm0 0v6h6",
   image: "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm5 5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm13 6-5-5-4 4-2-2-5 5",
+  commands: "M16 4 8 20M4 9l3 3-3 3M20 9l-3 3 3 3",
+  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z",
 };
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -543,8 +545,8 @@ async function refreshDetail(t = current()) {
     if (
       k === state.selected &&
       state.page === "live" &&
-      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.plan, d.proposedPlan, d.error, d.activeRunId, d.contextUsage, d.goal]) !==
-        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.plan, old?.proposedPlan, old?.error, old?.activeRunId, old?.contextUsage, old?.goal])
+      JSON.stringify([d.messages, d.approvals, d.questions, d.queued, d.plan, d.proposedPlan, d.error, d.activeRunId, d.contextUsage, d.goal, d.promptSuggestion]) !==
+        JSON.stringify([old?.messages, old?.approvals, old?.questions, old?.queued, old?.plan, old?.proposedPlan, old?.error, old?.activeRunId, old?.contextUsage, old?.goal, old?.promptSuggestion])
     )
       render();
     if (k === state.selected && state.page === "question") Questions.sync();
@@ -1269,6 +1271,7 @@ function live(conversation) {
   }
   updateTimeline(timeline, t, d);
   PanelLimitRecovery.place(conv, t);
+  PanelComposerHelpers.place(conv, t, d);
   const a = section("cell actions");
   if (waiting) a.classList.add("approval-rail");
   if (questions.length) a.append(...Questions.rail(t, questions));
@@ -1886,6 +1889,24 @@ function review() {
   input.onpointerup = () => rememberCaret(input);
   const tools = line(
     "editor-tools",
+    PanelComposerHelpers.commandsButton({
+      environmentId: t?.environmentId,
+      threadId: t?.id,
+      projectId: t?.projectId,
+      instanceId: t?.provider,
+      title: t?.title || "Reply",
+      disabled: !t || !online(t) || t.readOnly || state.busy || d.uncertain,
+      beforeOpen: () => rememberCaret(input),
+      onInsert: ({ kind, name }) => {
+        if (!t || state.busy || draft().uncertain) return;
+        const next = PanelComposerHelpers.insertToken(draft().text, state.caret, kind, name);
+        editDraft(next.text);
+        state.caret = next.caret;
+        render();
+        const field = document.getElementById("draft");
+        if (field) field.setSelectionRange(...next.caret);
+      },
+    }),
     act(
       "Edit with keyboard",
       "keyboard",
