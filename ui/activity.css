@@ -36,14 +36,15 @@
 .tool-status { font-weight:650; color:var(--sub); }
 .tool-completed,.tool-succeeded { color:var(--green); }
 .tool-failed { color:#f3a0a0; }
-.tool-running,.tool-waiting,.tool-pending { color:var(--amber); }
+.tool-running { color:var(--violet); }
+.tool-waiting,.tool-pending { color:var(--amber); }
 .tool-time { color:var(--sub); font-variant-numeric:tabular-nums; }
 .tool-excerpt { display:block; color:var(--sub); font:.79rem/1.4 Menlo,monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tool-raw { margin:.28rem 0 0; user-select:text; }
 
 .tool-status { display:inline-flex; align-items:center; gap:.16rem; }
 .tool-status svg { width:.8rem; height:.8rem; flex:none; }
-.tool-copy { padding:.24rem .6rem; min-height:1.7rem; margin-top:.25rem; font-size:.75rem; }
+.tool-copy { padding:.24rem .6rem; min-height:max(44px, 1.7rem); min-width:44px; margin-top:.25rem; font-size:.75rem; }
 
 .approval-pagination { display:flex; align-items:center; gap:.35rem; }
 .approval-pagination[hidden] { display:none; }
@@ -54,7 +55,7 @@
 .tool-activity[open] .tool-excerpt { display:none; }
 .approval-entry::after,.tool-summary::before { color:var(--fg); width:.43rem; height:.43rem; border-width:2px 2px 0 0; }
 
-.tool-load-controls:not([hidden]) { display:flex; align-items:center; gap:.65rem; padding:.3rem .2rem .3rem .85rem; }
+.tool-load-controls:not([hidden]) { display:flex; align-items:center; gap:.65rem; padding:.3rem .2rem .3rem 1.25rem; }
 .tool-load-status { color:var(--sub); font-size:.86rem; }
 .approval-step { min-width:44px; min-height:44px; }
 .approval-offline { color:var(--amber); font-size:.88rem; font-weight:600; }
@@ -63,8 +64,18 @@
    grouped without separators, with a faded chevron (WorkLog.tsx:63-83, text-sm
    text-secondary-label truncate; TimelineWorkEntryRow.tsx:593-600,690-697). */
 .msg.tool-message + .msg.tool-message { border-top: 0; padding-top: 0; margin-top: .1rem; }
-.tool-summary { padding: .3rem 0 .3rem .85rem; }
-.tool-summary::before { color: var(--sub); opacity: .7; top: .62rem; }
+.tool-summary { padding: .3rem 0 .3rem 1.25rem; }
+.tool-summary::before {
+  left: .22rem;
+  top: .69rem;
+  width: .42rem;
+  height: .42rem;
+  border-width: 1.8px 1.8px 0 0;
+  color: var(--sub);
+  opacity: .72;
+  transition: transform .12s ease;
+}
+.tool-activity[open] > .tool-summary::before { top: .61rem; transform: rotate(135deg); }
 .tool-head { align-items: center; }
 .tool-message .tool-title { flex: 1 1 auto; color: var(--sub); font-size: .86rem; font-weight: 400; line-height: 1.4;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
@@ -72,5 +83,5 @@
 .tool-excerpt { font-size: .72rem; opacity: .75; }
 .tool-raw { color: var(--sub); font-size: .78rem; max-height: 20rem; overflow: auto; overscroll-behavior: contain; }
 /* An open thought shows its full trace at reading size, in a bounded scroller (WorkLog.tsx:178-187). */
-.reasoning-activity .reasoning-trace { margin: .15rem 0 .35rem .85rem; max-height: 24rem; overflow: auto; overscroll-behavior: contain;
+.reasoning-activity .reasoning-trace { margin: .15rem 0 .35rem 1.25rem; max-height: 24rem; overflow: auto; overscroll-behavior: contain;
   font-size: .94rem; }

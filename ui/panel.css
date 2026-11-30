@@ -7,7 +7,8 @@
   --bg: #0b0e14;
   --cell: #11151f;
   --raised: #161b28;
-  --line: #2a3350;
+  --line: #364264;
+  --line-subtle: #252f49;
   --fg: #e6e9ef;
   --sub: #a1aac4;
   --blue: #7aa2f7;
@@ -129,7 +130,7 @@ p {
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: var(--blue);
+  color: var(--sub);
   text-transform: uppercase;
 }
 .meta,
@@ -143,9 +144,9 @@ p {
 .host-status {
   background: none;
   border: 0;
-  font:
-    0.75rem Menlo,
-    monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   min-height: 2rem;
   color: var(--sub);
   display: flex;
@@ -275,9 +276,12 @@ p {
 }
 .msg + .msg,
 .request + .request {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-subtle);
   padding-top: 0.7rem;
   margin-top: 0.75rem;
+}
+.msg .label {
+  color: var(--fg);
 }
 .msg .agent,
 .voice-label {
@@ -295,6 +299,8 @@ p {
 .code {
   padding: 0.6rem;
   background: var(--bg);
+  border: 1px solid var(--line-subtle);
+  border-radius: 0.34rem;
   font:
     0.89rem/1.35 Menlo,
     monospace;
@@ -396,6 +402,10 @@ p {
 .title-row h1 {
   flex: 1;
 }
+.view-head .meta {
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-weight: 500;
+}
 .title-row .meta {
   max-width: 45%;
   overflow: hidden;
@@ -433,11 +443,20 @@ p {
   gap: 0.45rem;
 }
 .review-side .state {
-  font-size: 1.1rem;
-  margin: 0.4rem;
+  font-size: 1.05rem;
+  line-height: 1.2;
+  gap: 0.38rem;
+  margin: 0.25rem 0.4rem 0.15rem;
+  align-items: center;
+}
+.review-side .state .dot {
+  width: 0.44rem;
+  height: 0.44rem;
+  transform: translateY(-0.04em);
 }
 .review-side > .meta {
   margin: 0 0.4rem;
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
 }
 .review-side > .hero {
   flex: 1.25;
@@ -491,7 +510,7 @@ p {
   padding: 0.85rem;
 }
 .host-row {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-subtle);
   padding: 0.5rem 0;
   display: flex;
   align-items: center;
@@ -829,13 +848,14 @@ p {
 .cell.actions > .rail-footer > .action {
   flex: 1;
   flex-direction: row;
-  gap: .25rem;
+  gap: .32rem;
   min-height: max(44px, 2.25rem);
-  padding: .24rem;
-  font-size: max(13px, .76rem);
-  line-height: 1.15;
+  padding: .3rem .42rem;
+  font-size: max(12px, .7rem);
+  line-height: 1.18;
+  text-align: left;
 }
-.cell.actions > .rail-footer > .action svg { width: 1em; height: 1em; }
+.cell.actions > .rail-footer > .action svg { width: 1.12em; height: 1.12em; }
 /* Below the 2x EDGE scale the 11px floor makes "Gemini 70%" wider than a third of the rail:
    the figure sits under the provider name instead of colliding with the next cell. */
 @media (max-width: 1800px) {

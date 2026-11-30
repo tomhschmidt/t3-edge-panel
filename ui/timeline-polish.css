@@ -28,9 +28,10 @@
   white-space: nowrap;
 }
 .msg-copy {
-  min-height: 1.75rem;
-  padding: 0.16rem 0.55rem;
-  font-size: 0.72rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.14rem 0.55rem;
+  font-size: max(12px, 0.72rem);
   font-weight: 600;
   color: var(--sub);
   background: transparent;
@@ -281,7 +282,7 @@
 .msg + .work-group,
 .work-group + .msg,
 .work-group + .work-group {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--line-subtle, var(--line));
   padding-top: 0.5rem;
   margin-top: 0.55rem;
 }
@@ -292,7 +293,7 @@
 .work-group-summary {
   display: block;
   position: relative;
-  padding: 0.34rem 0.4rem 0.34rem 1.05rem;
+  padding: 0.34rem 0.4rem 0.34rem 1.25rem;
   min-height: 2.1rem;
   border-radius: 0.34rem;
   cursor: pointer;
@@ -305,7 +306,7 @@
 .work-group-summary::before {
   content: "";
   position: absolute;
-  left: 0.25rem;
+  left: 0.22rem;
   top: 50%;
   width: 0.42rem;
   height: 0.42rem;

@@ -257,8 +257,8 @@
 .cc-item-head {
   width: 100%;
   display: flex;
-  align-items: center;
-  gap: .35rem;
+  align-items: baseline;
+  gap: .38rem;
   min-width: 0;
 }
 
@@ -269,6 +269,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   min-width: 0;
+}
+
+.cc-item[data-kind="skill"]:has(.cc-item-token) .cc-item-name {
+  font: 600 max(13px, .88rem)/1.2 "Helvetica Neue", Helvetica, sans-serif;
 }
 
 .cc-item-token,
@@ -284,6 +288,7 @@
 
 .cc-kind-badge {
   margin-left: auto;
+  align-self: center;
   flex: none;
   padding: .06rem .34rem;
   border-radius: .24rem;

@@ -1950,19 +1950,16 @@ function review() {
     return;
   }
   if (state.voiceError?.key === state.selected) side.append(el("p", "error", state.voiceError.text));
+  const deliveryNote = d.uncertain
+    ? "Delivery unconfirmed"
+    : !online(t)
+      ? "Reconnect before sending"
+      : isBusy(t)
+        ? "Next turn"
+        : "";
   side.append(
     t ? statusChip(t) : el("p", "error", "Thread unavailable"),
-    el(
-      "span",
-      "meta",
-      d.uncertain
-        ? "Delivery unconfirmed"
-        : !online(t)
-          ? "Reconnect before sending"
-          : isBusy(t)
-            ? "Next turn"
-            : "Selected thread",
-    ),
+    ...(deliveryNote ? [el("span", "meta", deliveryNote)] : []),
     ...[PanelThreadSettings.reviewControl(t)].filter(Boolean),
   );
   if (d.uncertain) {

@@ -111,11 +111,12 @@
 }
 .md-code-bar {
   background: var(--cell);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-subtle, var(--line));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 0.25rem 0 0.65rem;
+  min-height: 44px;
+  padding: 0 0.2rem 0 0.65rem;
   color: var(--sub);
 }
 .md-code-bar span {
@@ -124,20 +125,20 @@
   white-space: nowrap;
 }
 .md-copy {
-  min-height: 2.15rem;
-  min-width: 3.7rem;
-  padding: 0.2rem 0.55rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.15rem 0.55rem;
   background: none;
   border: 0;
   color: var(--blue);
   font:
-    600 0.81rem "Helvetica Neue",
+    600 max(13px, 0.78rem)/1 "Helvetica Neue",
     Helvetica,
     sans-serif;
 }
 .markdown-body pre {
   margin: 0;
-  padding: 0.64rem 0.7rem;
+  padding: 0.56rem 0.7rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   white-space: pre;

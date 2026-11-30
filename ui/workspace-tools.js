@@ -926,12 +926,20 @@ const PanelWorkspaceTools = (() => {
     if (codeEl) {
       codeEl.scrollTop = s.codeTop;
       codeEl.scrollLeft = s.codeLeft;
+      const updateCodeFade = () => {
+        codeEl.classList.toggle(
+          "can-scroll-down",
+          codeEl.scrollTop + codeEl.clientHeight < codeEl.scrollHeight - 4,
+        );
+      };
+      updateCodeFade();
       codeEl.addEventListener(
         "scroll",
         () => {
           if (session !== s) return;
           s.codeTop = codeEl.scrollTop;
           s.codeLeft = codeEl.scrollLeft;
+          updateCodeFade();
         },
         { passive: true },
       );
