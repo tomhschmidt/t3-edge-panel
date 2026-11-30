@@ -561,6 +561,7 @@ async function refreshDetail(t = current()) {
       refreshReview();
     if (k === state.selected) QueuedReplies.sync(t);
     if (k === state.selected) PanelChanges.sync(t);
+    if (k === state.selected && typeof PanelCheckpoints !== "undefined") PanelCheckpoints.sync(t);
   } catch (e) {
     if (wake !== wakeGeneration || !dashboardAwake()) return;
     const old = state.histories.get(k) || { messages: [], approvals: [] };

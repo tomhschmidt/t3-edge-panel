@@ -154,6 +154,39 @@ const QueuedReplies = (() => {
       scheduleRefresh();
     }
   }
+  async function reorder(t, item, direction) {
+    const pending = items(t);
+    const at = pending.findIndex(v => v.runId === item.runId);
+    if (!t || state.busy || !online(t) || t.readOnly || at < 0) return;
+    if (direction < 0 && at <= 0) return;
+    if (direction > 0 && at >= pending.length - 1) return;
+    const beforeRunId = direction < 0
+      ? pending[at - 1].runId
+      : (at + 2 < pending.length ? pending[at + 2].runId : null);
+    state.busy = true;
+    render();
+    document.getElementById("queued-inspector")?.checkQueue();
+    try {
+      const r = await rpc("queued.reorder", { ...target(t), runId: item.runId, beforeRunId });
+      if (r?.status === "reordered") {
+        const detail = state.histories.get(key(t));
+        if (detail && Array.isArray(r.queued)) detail.queued = r.queued;
+        notification(direction < 0 ? "Moved up in queue." : "Moved down in queue.", 3500, key(t));
+      } else if (r?.error) {
+        notification(r.error, 6000, key(t));
+      } else {
+        notification("Reorder unconfirmed. Check the queue before trying again.", 6000, key(t));
+      }
+    } catch (e) {
+      notification("Reorder unconfirmed. " + err(e), 6000, key(t));
+    } finally {
+      state.busy = false;
+      await refreshDetail(t);
+      render();
+      document.getElementById("queued-inspector")?.checkQueue();
+      scheduleRefresh();
+    }
+  }
   function inspect(t, runId) {
     const all = items(t);
     let item = all.find(v => v.runId === runId) || all[0];
@@ -163,6 +196,16 @@ const QueuedReplies = (() => {
     const head = el("h2", "", "Queued reply");
     head.id = "queued-title";
     dialog.setAttribute("aria-labelledby", head.id);
+    const moveUp = btn("↑", () => reorder(t, item, -1), "pill queued-move");
+    moveUp.setAttribute("aria-label", "Move up");
+    moveUp.title = "Move up";
+    moveUp.dataset.action = "move-up";
+    const moveDown = btn("↓", () => reorder(t, item, 1), "pill queued-move");
+    moveDown.setAttribute("aria-label", "Move down");
+    moveDown.title = "Move down";
+    moveDown.dataset.action = "move-down";
+    const reorderControls = line("queued-reorder", moveUp, moveDown);
+    const headRow = line("queued-head-row", head, reorderControls);
     const kicker = el("span", "approval-kicker queued-kicker");
     const scope = line("approval-scope", kicker, el("span", "", [env(t)?.name || t.environmentId, t.project, t.title].filter(Boolean).join(" / ")));
     const previous = btn("‹", () => step(-1), "approval-step");
@@ -205,6 +248,10 @@ const QueuedReplies = (() => {
       from.textContent = senders[item.from] || "Queued";
       body.textContent = item.text;
       const offline = !online(t);
+      const canReorder = pending.length >= 2 && !t.readOnly;
+      reorderControls.hidden = !canReorder;
+      moveUp.disabled = offline || state.busy || at <= 0;
+      moveDown.disabled = offline || state.busy || at === pending.length - 1;
       note.hidden = !offline && item.editable;
       note.textContent = offline ? (env(t)?.name || t.environmentId) + " is offline. Reconnect to change the queue."
         : item.from === "guest" ? "A guest’s reply can be removed but not rewritten."
@@ -226,6 +273,8 @@ const QueuedReplies = (() => {
     }
     function confirmSend() {
       if (!online(t) || !item.sendMode) return;
+      moveUp.disabled = true;
+      moveDown.disabled = true;
       note.hidden = false;
       note.textContent = sendPrompts[item.sendMode] +
         (item.sendMode === "start" && items(t).some(v => v.held) ? " The rest of the queue resumes after it." : "");
@@ -235,12 +284,14 @@ const QueuedReplies = (() => {
     // A second, separate tap keeps a mis-touch on the EDGE from discarding a reply.
     function confirmRemove() {
       if (!online(t)) return;
+      moveUp.disabled = true;
+      moveDown.disabled = true;
       note.hidden = false;
       note.textContent = "Remove this reply from the queue? It will not be sent.";
       controls.replaceChildren(keep, confirm);
       keep.focus({preventScroll:true});
     }
-    dialog.append(scope, head, hold, from, body, note, controls);
+    dialog.append(scope, headRow, hold, from, body, note, controls);
     dialog.addEventListener("close", () => dialog.remove(), {once:true});
     dialog.checkQueue = () => {
       const pending = items(t);
@@ -297,5 +348,5 @@ const QueuedReplies = (() => {
         act("Back to Vardek", "back", backToVardek, "", state.busy),
       ));
   }
-  return {editing, draftFor, stopEditing, rail, sync, save, reviewSide, inspect, resumeQueue, sendNow};
+  return {editing, draftFor, stopEditing, rail, sync, save, reviewSide, inspect, resumeQueue, sendNow, reorder};
 })();

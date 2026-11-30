@@ -10,7 +10,7 @@ If the reply starts before you save, the panel says so. When the thread has no d
 
 After Stop, the queue is paused and the Queued replies entry says **Queue paused**. Nothing starts until you tap **Resume queue** in the queued reply view. T3 then sends the queued replies in order. If T3 can’t resume yet, for example after a usage limit, the panel shows its reason.
 
-**Send now** sends one queued reply ahead of the queue, as in T3. While the agent is working on a run that accepts steering, the reply goes into the current turn. A queued slash command moves to the front of the queue instead. When no run is active, Send now starts a turn with that reply and resumes the rest of the queue after it. Send now asks for a second tap, and it’s bound to the run you saw. If that run ended or another one started, the panel asks you to review the queue. Send now isn’t offered for a run that can’t be steered, or for a reply that starts a fresh session.
+**Send now** sends one queued reply ahead of the queue, as in T3. While the agent is working on a run that accepts steering, the reply goes into the current turn. A queued slash command moves to the front of the queue instead. When no run is active, Send now starts a turn with that reply and resumes the rest of the queue after it. Send now asks for a second tap, and it’s bound to the run you saw. If that run ended or another one started, the panel asks you to review the queue. Send now isn’t offered for a run that can’t be steered, or for a reply that starts a fresh session. When two or more replies are queued on a writable thread, **↑** and **↓** reorder the selected reply up or down in the queue.
 
 ## Usage limits
 
@@ -35,6 +35,7 @@ For any online top-level thread, tap **⋯** beside **Settle** in its title card
 - **Mark unread** marks the latest completed run unseen so the row shows **Done** until you open it again.
 - **Fork thread** branches a new thread from the latest stable point and opens it immediately.
 - **Archive thread** asks for a second tap to confirm, then moves the thread off the active list into the **Archived** shelf at the end of **All threads**. Expanding **Archived** loads archived top-level threads on demand; tap one to confirm **Unarchive thread** and jump back into it.
+- **Checkpoints & rollback** (shown with its ready count when the thread has captured checkpoints) lists rollbackable turns newest-first with prompt previews and file diffstats. Selecting a checkpoint opens a two-tap confirmation where you choose **Restore files & conversation** or **Conversation only**; rollback stays disabled while a run is active.
 
 Read-only subagents and offline threads hide these actions.
 
@@ -75,7 +76,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,attachments,changes,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs
+node --test backend/tests/{activity,attachments,changes,checkpoints,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -122,7 +123,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,attachments,changes,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,attachments,changes,checkpoints,command-output,composer-helpers,context-usage,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,pull-requests,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -155,6 +156,7 @@ python3 verification/thread-lifecycle/check.py
 python3 verification/timeline-polish/check.py
 python3 verification/context-usage/check.py
 python3 verification/composer-helpers/check.py
+python3 verification/checkpoints/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

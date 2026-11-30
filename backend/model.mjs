@@ -7,6 +7,7 @@ import { triageFields } from "./triage.mjs";
 import { subagentNeedsApproval } from "./subagent-controls.mjs";
 import { failureFields, limitNoticeItemIds } from "./limit-recovery.mjs";
 import { threadChanges } from "./changes.mjs";
+import { threadCheckpoints } from "./checkpoints.mjs";
 import { threadGitSummary } from "./pull-requests.mjs";
 import { backgroundLabel, detailWorkingStatus, shellWorkingStatus } from "./working-status.mjs";
 import { contextUsageSummary, goalSummary } from "./context-usage.mjs";
@@ -465,6 +466,7 @@ export function detail(snapshot, context = {}) {
     queued,
     plan: currentPlan(p),
     changes: threadChanges(p),
+    checkpoints: threadCheckpoints(p),
     // The thread view's phrase; the shell adds what only it knows (working-status.mjs).
     working: detailWorkingStatus(p, context.shell, context.providers),
     // Active context window usage and goal status (context-usage.mjs).

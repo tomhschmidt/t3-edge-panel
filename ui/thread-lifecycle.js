@@ -181,6 +181,19 @@ const PanelLifecycle = (() => {
       archiveBtn.dataset.action = "archive";
 
       grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, archiveBtn);
+      const cpCount = typeof PanelCheckpoints !== "undefined" ? PanelCheckpoints.count(t) : 0;
+      if (cpCount > 0) {
+        const checkpointsBtn = btn(
+          "Checkpoints & rollback",
+          runAndClose(() => PanelCheckpoints.open(t)),
+          "pill lifecycle-action lifecycle-checkpoints",
+          "undo",
+        );
+        checkpointsBtn.dataset.action = "checkpoints";
+        checkpointsBtn.append(el("span", "checkpoint-action-count", String(cpCount)));
+        checkpointsBtn.setAttribute("aria-label", "Checkpoints & rollback (" + cpCount + ")");
+        grid.append(checkpointsBtn);
+      }
       const cancel = btn("Cancel", runAndClose(), "pill");
       const dialog = section(
         "dialog lifecycle-dialog",

@@ -18,6 +18,7 @@ import { makeThreadSettings } from "./thread-settings.mjs";
 import { makeCommandOutput } from "./command-output.mjs";
 import { makeSubagentControls, subagentLineage } from "./subagent-controls.mjs";
 import { makeChanges } from "./changes.mjs";
+import { makeCheckpoints } from "./checkpoints.mjs";
 import { makePullRequestOperations } from "./pull-requests.mjs";
 import { makeAttachments } from "./attachments.mjs";
 import { makeComposerHelpers } from "./composer-helpers.mjs";
@@ -55,6 +56,7 @@ const queuedReplies = makeQueuedOperations({scoped, connect, projection, authori
 const commandOutput = makeCommandOutput({scoped, connect, output});
 const subagents = makeSubagentControls({scoped, connect, projection, authorizedThread, detail});
 const threadChanges = makeChanges({scoped, connect});
+const checkpoints = makeCheckpoints({scoped, connect, projection, authorizedThread});
 const composerHelpers = makeComposerHelpers({scoped, connect, projection, changed});
 const voice = makeVoiceOperations({
   environments: envs,
@@ -910,7 +912,10 @@ async function operation(op, a) {
     case "queued.edit":
     case "queued.resume":
     case "queued.sendNow":
+    case "queued.reorder":
       return queuedReplies[op](a);
+    case "checkpoint.rollback":
+      return checkpoints[op](a);
     case "approval":
       return approve(a);
     case "visit":

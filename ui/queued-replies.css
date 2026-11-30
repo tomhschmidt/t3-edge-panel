@@ -15,3 +15,12 @@
 .queued-hold[hidden] { display:none; }
 .queued-hold-text { color:var(--amber); font-size:.88rem; font-weight:600; }
 .queued-hold .queued-resume { flex:none; min-height:44px; }
+/* Queue reorder controls sit inline beside the dialog heading without expanding dialog height. */
+.queued-head-row { display:flex; flex:none; align-items:center; justify-content:space-between; gap:.5rem; }
+.queued-head-row h2 { min-width:0; }
+.queued-reorder { display:flex; flex:none; align-items:center; gap:.32rem; }
+.queued-reorder[hidden] { display:none; }
+.queued-move { min-width:44px; min-height:44px; padding:0 .55rem; font-size:1.1rem; line-height:1; display:inline-grid; place-items:center; color:var(--fg); }
+@media (max-height: 440px) {
+  .queued-dialog[open] { padding:.65rem .85rem; gap:.38rem; }
+}

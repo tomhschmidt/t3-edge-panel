@@ -22,7 +22,8 @@ import { ConnectionLost, Rejected } from "./rpc.mjs";
 // - canSendNow, canPromoteToSteer and promoteSkipsCompaction match deriveThreadQueueWorkflowState
 //   (packages/client-runtime/src/state/threadWorkflows.ts); a fresh-context message can only skip a
 //   compaction, never steer.
-// - T3 0.1.13's clients never dispatch queued-run.reorder, so the panel doesn't either.
+// - Reorder dispatches queued-run.reorder ({ runId, beforeRunId }) where beforeRunId is another
+//   user queued run id to move before, or null to move to the end of the queue.
 
 function queuedRunsInOrder(p) {
   const automatic = new Set(
@@ -391,5 +392,92 @@ export function makeQueuedOperations({ scoped, connect, projection, authorizedTh
     });
   }
 
-  return { "queued.cancel": cancel, "queued.edit": edit, "queued.resume": resume, "queued.sendNow": sendNow };
+  // Reorder moves a queued user reply before another queued run, or to the end (beforeRunId: null).
+  async function reorder(a) {
+    const e = validate(a);
+    const beforeRunId = a.beforeRunId ?? null;
+    if (beforeRunId !== null && (typeof beforeRunId !== "string" || !beforeRunId || beforeRunId.length > 512))
+      throw new Error("Select a valid target queue position.");
+    if (beforeRunId === a.runId)
+      return { status: "rejected", error: "Choose a different position in the queue." };
+    const flightKey = "reorder:" + createHash("sha256")
+      .update(JSON.stringify([e.id, a.threadId, a.runId, beforeRunId]))
+      .digest("hex");
+    return once(flightKey, async () => {
+      const sock = await connect(e);
+      const { p, item } = await current(e, a);
+      const list = queuedReplies(p);
+      if (!item) {
+        const outcome = runOutcome(p, a.runId);
+        if (outcome === "started")
+          return { status: "already_started", error: outcomeErrors.started };
+        return {
+          status: "rejected",
+          error: outcomeErrors[outcome] ?? outcomeErrors.missing,
+        };
+      }
+      if (beforeRunId !== null && !list.some((q) => q.runId === beforeRunId)) {
+        return { status: "rejected", error: "The target queued reply is no longer in the queue." };
+      }
+      const order = list.map((q) => q.runId);
+      const without = order.filter((id) => id !== a.runId);
+      const insertAt = beforeRunId === null ? without.length : without.indexOf(beforeRunId);
+      const expectedOrder = [...without.slice(0, insertAt), a.runId, ...without.slice(insertAt)];
+      if (JSON.stringify(order) === JSON.stringify(expectedOrder)) {
+        return { status: "reordered", queued: list };
+      }
+      const hash = createHash("sha256")
+        .update(JSON.stringify([e.id, a.threadId, a.runId, beforeRunId, order]))
+        .digest("hex");
+      const settled = ({ p: after }) => {
+        const outcome = runOutcome(after, a.runId);
+        if (outcome === "started")
+          return { status: "already_started", error: outcomeErrors.started };
+        if (outcome !== "queued")
+          return { status: "rejected", error: outcomeErrors[outcome] ?? outcomeErrors.missing };
+        const afterQueued = queuedReplies(after);
+        const afterOrder = afterQueued.map((q) => q.runId);
+        const idx = afterOrder.indexOf(a.runId);
+        if (idx === -1) return null;
+        const placed = beforeRunId === null
+          ? idx === afterOrder.length - 1
+          : afterOrder[idx + 1] === beforeRunId;
+        return placed ? { status: "reordered", queued: afterQueued } : null;
+      };
+      try {
+        await sock.call("orchestration.dispatchCommand", {
+          type: "queued-run.reorder",
+          commandId: "edge-queue-reorder-" + hash,
+          threadId: a.threadId,
+          runId: a.runId,
+          beforeRunId,
+        });
+      } catch (err) {
+        if (!(err instanceof ConnectionLost) && !(err instanceof Rejected)) throw err;
+        const after = await reconcile(e, a, settled);
+        if (after) return after;
+        if (err instanceof Rejected) {
+          const reason = typeof err.reason === "string" ? err.reason.trim().slice(0, 300) : "";
+          return {
+            status: "rejected",
+            error: "Could not reorder queue." + (reason ? " " + reason : ""),
+          };
+        }
+        return { status: "unknown" };
+      }
+      const after = await reconcile(e, a, ({ p: next }) => {
+        const res = settled({ p: next });
+        return res ?? { status: "reordered", queued: queuedReplies(next) };
+      });
+      return after ?? { status: "reordered", queued: list };
+    });
+  }
+
+  return {
+    "queued.cancel": cancel,
+    "queued.edit": edit,
+    "queued.resume": resume,
+    "queued.sendNow": sendNow,
+    "queued.reorder": reorder,
+  };
 }
