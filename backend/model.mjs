@@ -158,6 +158,8 @@ export function threadRow(t, env, projects) {
     state,
     updatedAt: t.updatedAt,
     pinned: Boolean(t.pinnedAt),
+    pinnedAt: t.pinnedAt ?? null,
+    pinOrderKey: t.pinOrderKey ?? null,
     readOnly: subagent,
     parentThreadId: t.lineage?.parentThreadId ?? null,
     provider,

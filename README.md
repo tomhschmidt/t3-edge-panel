@@ -26,6 +26,18 @@ When you're done with a thread, tap **Settle** beside its title, then **Settle t
 
 A snoozed thread returns at its wake time. It returns sooner if it asks for approval, asks a new question, or fails. Sending a message brings back a settled or snoozed thread, as in T3. To bring one back yourself, tap its **Settled** or **Snoozed** chip, then **Un-settle thread** or **Wake thread**. T3 won't settle a thread that is still running or waiting on an approval. It won't snooze one with a pending approval. The panel shows T3's reason. Subagents can't be settled or snoozed here.
 
+## Thread organization and lifecycle
+
+For any online top-level thread, tap **⋯** beside **Settle** in its title card to open **Thread actions**:
+
+- **Pin thread** / **Unpin thread** keeps a thread at the top of **All threads** and **Working** under **Pinned** (ordered by T3's pin order, with subagent families attached to their pinned parent) and marks its row with a pin icon.
+- **Rename thread** opens the touchscreen keyboard to edit the title; **Regenerate title** asks T3 to generate a new title from the conversation.
+- **Mark unread** marks the latest completed run unseen so the row shows **Done** until you open it again.
+- **Fork thread** branches a new thread from the latest stable point and opens it immediately.
+- **Archive thread** asks for a second tap to confirm, then moves the thread off the active list into the **Archived** shelf at the end of **All threads**. Expanding **Archived** loads archived top-level threads on demand; tap one to confirm **Unarchive thread** and jump back into it.
+
+Read-only subagents and offline threads hide these actions.
+
 ## Subagents
 
 When a subagent asks for approval, its parent thread shows **Needs input**, and the request appears under **Pending approvals** in the parent, marked **Approval from** and the subagent’s name. Allow or deny it there, or in the subagent’s own view. Either way the decision goes to the subagent, as in T3. Subagents that run inside the provider, such as Claude’s Task agents, ask on their parent’s own thread. A subagent’s view stays read-only otherwise.
@@ -57,7 +69,7 @@ Use Apple silicon, Xcode Command Line Tools, and a standalone arm64 Node 22.18.0
 
 ```sh
 ./tools/build-app.sh "$PWD/build/T3 Edge Panel.app"
-node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-settings,triage,unread,usage-limits,working-status}.mjs
+node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs
 ```
 
 The build script looks for the pinned Node distribution under nvm, then on PATH. Set `PANEL_NODE_RUNTIME` to its `bin/node` for another install location. The build script signs the app locally. To install on another Mac, quit any old panel, copy the built app to /Applications, and add an Open action pointing to T3 Edge Panel.app in the Vardek Macro Pad. The bundled configure-vardek.py script targets the Coding profile and coding-apps macro pad from this setup.
@@ -100,7 +112,7 @@ Back to Vardek detaches the existing WebKit view before hiding the panel. Reopen
 
 The Swift host is in `native/`, the T3 connector is in `backend/`, and the touch interface is in `ui/`. The approved design and mockup are in `docs/design/`. The custom Coding services widget and reference layout are in `vardek/`. The reference layout shows the Coding profile and its actions. Use `tools/configure-vardek.py` to add the launcher to an existing Coding profile.
 
-Run `node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
+Run `node --test backend/tests/{activity,changes,command-output,creation,interrupt,limit-recovery,native-allowlist,plan,proposed-plan,questions,queued,regression,subagent-controls,subagents,thread-lifecycle,thread-settings,triage,unread,usage-limits,working-status}.mjs` for the isolated connector tests. For WebKit acceptance tests, install Python Playwright and its WebKit browser, then run:
 
 ```sh
 python3 verification/edge-acceptance/check.py webkit
@@ -128,6 +140,7 @@ python3 verification/subagent-controls/check.py
 python3 verification/changes/check.py
 python3 verification/working-status/check.py
 python3 verification/thread-settings/check.py
+python3 verification/thread-lifecycle/check.py
 ```
 
 The JavaScript browser tests accept `PANEL_PLAYWRIGHT` (module name or absolute path to Playwright) and `PANEL_BROWSER` (path to a Chromium executable).

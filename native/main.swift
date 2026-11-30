@@ -214,6 +214,8 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         "interrupt","visit","answerQuestion","dismissQuestion","implementPlan",
         "queued.cancel","queued.edit","queued.resume","queued.sendNow",
         "triage.settle","triage.unsettle","triage.snooze","triage.unsnooze",
+        "thread.pin","thread.rename","thread.markUnread","thread.fork",
+        "thread.archive","thread.unarchive","threads.archived",
         "stopSubagent",
         "limitRecovery.set",
         "threadSettings.options","threadSettings.update",

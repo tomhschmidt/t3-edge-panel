@@ -64,6 +64,13 @@ const paths = {
   detail: "M3 5h18M3 12h18M3 19h13",
   settle: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12l3 3 5-6",
   snooze: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2",
+  more: "M5 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M17 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+  pin: "M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16h14v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1Z",
+  rename: "M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z",
+  regenerate: "M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M16 16h5v5",
+  unread: "M4 6h16v12H4zM4 7l8 6 8-6",
+  fork: "M6 3v12M18 9a3 3 0 1 0 0-6a3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6a3 3 0 0 0 0 6ZM18 9a9 9 0 0 1-9 9",
+  archive: "M3 4h18v4H3zM5 8v12h14V8M10 12h4",
 };
 function el(tag, cls, text) {
   const n = document.createElement(tag);
@@ -669,7 +676,6 @@ function listRail() {
   list.dataset.view = JSON.stringify([state.tab, state.filter, state.host, state.project]);
   const visible = visibleThreads();
   const grouped = shelved();
-  const rows = grouped ? threadFamilies(visible.filter(t => !parked(t)), state.expandedFamilies, state.selected) : visible.map(thread => ({thread, depth:0}));
   const flip = id => () => {
     if (!state.expandedFamilies.delete(id)) state.expandedFamilies.add(id);
     render();
@@ -702,7 +708,26 @@ function listRail() {
     }
     list.append(item);
   } };
-  appendRows(rows);
+  if (grouped) {
+    const active = visible.filter(t => !parked(t));
+    const {pinned, rest} = PanelLifecycle.partitionPinned(active, true);
+    if (pinned.length) {
+      list.append(PanelLifecycle.pinnedHeading());
+      appendRows(threadFamilies(pinned, state.expandedFamilies, state.selected));
+      if (rest.length) list.append(el("div", "pinned-divider"));
+    }
+    appendRows(threadFamilies(rest, state.expandedFamilies, state.selected));
+  } else if (state.tab === "working" && !state.filter.trim()) {
+    const {pinned, rest} = PanelLifecycle.partitionPinned(visible, false);
+    if (pinned.length) {
+      list.append(PanelLifecycle.pinnedHeading());
+      appendRows(pinned.map(thread => ({thread, depth:0})));
+      if (rest.length) list.append(el("div", "pinned-divider"));
+    }
+    appendRows(rest.map(thread => ({thread, depth:0})));
+  } else {
+    appendRows(visible.map(thread => ({thread, depth:0})));
+  }
   // T3's Snoozed and Settled shelves: collapsed by default, but the open thread stays listed
   // (Sidebar.tsx:542-547). Snoozed wakes soonest first; Settled is newest first (Sidebar.tsx:746-753).
   if (grouped) for (const kind of ["snoozed", "settled"]) {
@@ -757,6 +782,7 @@ function listRail() {
         ),
       ),
     );
+  if (grouped) PanelLifecycle.appendArchivedShelf(list);
   rail.append(list);
   return rail;
 }
@@ -765,7 +791,7 @@ function titleCard(t) {
   const origin = line("thread-origin", project, el("span", "title-host", env(t)?.name || t.environmentId));
   const model = PanelThreadSettings.control(t);
   const status = line("title-status", ...[backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
-  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelChanges.entry(t), PanelTriage.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
+  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelChanges.entry(t), PanelTriage.control(t), PanelLifecycle.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();

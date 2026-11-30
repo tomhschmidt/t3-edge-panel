@@ -74,6 +74,14 @@ function threadButton(t, depth) {
   b.setAttribute("aria-pressed", String(key(t) === state.selected));
   const name = el("strong", "thread-name", t.title || "Untitled thread");
   const project = line("row-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
+  const pinned = typeof PanelLifecycle !== "undefined" && PanelLifecycle.isPinned(t);
+  if (pinned) {
+    const pin = el("span", "pin-indicator");
+    pin.append(icon("pin"));
+    pin.title = "Pinned";
+    pin.setAttribute("aria-label", "Pinned");
+    project.append(pin);
+  }
   if (hasDraft(t)) project.append(el("span", "draft-indicator", "Draft"));
   project.append(el("span", "row-origin", env(t)?.name || t.environmentId));
   const model = line("row-model", T3Identity.modelIcon(t), el("span", "", t.modelLabel || t.providerLabel || "Model unknown"));
@@ -85,6 +93,7 @@ function threadButton(t, depth) {
   const meta = line("row-metadata", model, background ? line("row-status", background, chip) : chip);
   if ((depth || t.parentThreadId) && chip.matches(".working.live")) liveSync(b).classList.add("live-agent");
   if (unread) b.classList.add("unread");
+  if (pinned) b.classList.add("pinned");
   if (state.tab === "attention" && t.updatedAt) {
     const minutes = Math.floor((Date.now() - Date.parse(t.updatedAt)) / 60000);
     if (Number.isFinite(minutes) && minutes >= 0) {
@@ -93,7 +102,7 @@ function threadButton(t, depth) {
     }
   }
   b.append(project, name, meta);
-  b.title = [unread && "Unread", t.title, t.project, env(t)?.name, t.modelLabel].filter(Boolean).join(" · ");
+  b.title = [pinned && "Pinned", unread && "Unread", t.title, t.project, env(t)?.name, t.modelLabel].filter(Boolean).join(" · ");
   b.onclick = () => {
     selectThread(t);
     if (state.tab === "drafts") openReview(t);
