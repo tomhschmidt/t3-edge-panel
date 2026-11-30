@@ -371,7 +371,7 @@ const PanelThreadSettings = (() => {
         const inherited = d.currentValue ?? d.options?.find((v) => v.isDefault)?.id;
         const inheritedLabel = d.options?.find((v) => v.id === inherited)?.label;
         const defBtn = btn(
-          inheritedLabel ? "Default (" + inheritedLabel + ")" : "Default",
+          inheritedLabel ? "Inherit (" + inheritedLabel + ")" : "Inherit default",
           () => setOptionValue(session, d.id, undefined),
           "pill ts-choice",
           null,
@@ -462,33 +462,9 @@ const PanelThreadSettings = (() => {
         provChoices.append(b);
       }
       provGroup.append(provChoices);
-      left.append(provGroup);
-
-      // Model selector
-      const modelGroup = el("div", "ts-group");
-      modelGroup.append(label("Model"));
-      const modelChoices = line("ts-choices");
-      for (const m of provider?.models || []) {
-        const b = btn(
-          m.label || m.id,
-          () => selectModel(session, m.id),
-          "pill ts-choice",
-          null,
-          saving,
-        );
-        b.dataset.modelId = m.id;
-        b.setAttribute("aria-pressed", String(m.id === draft.model));
-        modelChoices.append(b);
-      }
-      if (!provider?.models?.length) {
-        modelChoices.append(el("span", "ts-muted", "No available models for this provider."));
-      }
-      modelGroup.append(modelChoices);
-      left.append(modelGroup);
-
-      // Model options
-      const optBox = renderOptionControls(session, model);
-      if (optBox) right.append(optBox);
+      // Provider + Interaction mode side-by-side on row 1 of left column for balanced 2-row symmetry
+      const leftTop = line("ts-left-top");
+      leftTop.append(provGroup);
 
       // Interaction mode (Default / Plan) when provider supports plan
       if (provider?.plan) {
@@ -516,8 +492,35 @@ const PanelThreadSettings = (() => {
           modeChoices.append(b);
         }
         modeGroup.append(modeChoices);
-        left.append(modeGroup);
+        leftTop.append(modeGroup);
       }
+      left.append(leftTop);
+
+      // Model selector
+      const modelGroup = el("div", "ts-group");
+      modelGroup.append(label("Model"));
+      const modelChoices = line("ts-choices");
+      for (const m of provider?.models || []) {
+        const b = btn(
+          m.label || m.id,
+          () => selectModel(session, m.id),
+          "pill ts-choice",
+          null,
+          saving,
+        );
+        b.dataset.modelId = m.id;
+        b.setAttribute("aria-pressed", String(m.id === draft.model));
+        modelChoices.append(b);
+      }
+      if (!provider?.models?.length) {
+        modelChoices.append(el("span", "ts-muted", "No available models for this provider."));
+      }
+      modelGroup.append(modelChoices);
+      left.append(modelGroup);
+
+      // Model options
+      const optBox = renderOptionControls(session, model);
+      if (optBox) right.append(optBox);
 
       // Runtime permissions
       if (provider?.runtimeModes?.length) {

@@ -308,11 +308,17 @@
   width: 1rem;
   height: 1rem;
 }
+.ts-left-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: .55rem .95rem;
+}
 .ts-save:disabled {
-  background: var(--cell);
-  border-color: var(--line-subtle);
-  color: var(--sub);
-  opacity: 0.52;
+  background: color-mix(in srgb, var(--blue) 7%, var(--cell));
+  border-color: color-mix(in srgb, var(--blue) 36%, var(--line));
+  color: color-mix(in srgb, var(--blue) 52%, var(--sub));
+  opacity: 0.68;
   font-weight: 600;
 }
 .ts-save:disabled svg {

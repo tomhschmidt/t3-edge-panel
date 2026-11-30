@@ -30,8 +30,8 @@
   flex: none;
 }
 .row-pr-more {
-  opacity: .82;
-  font-size: .58rem;
+  opacity: .85;
+  font-size: max(11px, .6rem);
 }
 .row-pr-watch {
   margin-left: .06rem;
@@ -181,24 +181,20 @@
   .title-card.has-plan .branch-chip {
     max-width: 8.5rem;
   }
-  /* Dense compact header (plan + PR): yield branch text first so project name stays untruncated. */
+  /* Dense compact header (plan + PR): let branch chip absorb remaining width instead of leaving a gap. */
   .title-card.has-plan:has(.pr-chip) .branch-chip {
-    flex: none;
+    flex: 0 1 auto;
     min-width: 44px;
-    justify-content: center;
-    padding: .08rem .28rem;
-    gap: .18rem;
+    max-width: 9.5rem;
+    justify-content: flex-start;
+    padding: .08rem .32rem;
+    gap: .2rem;
   }
   .title-card.has-plan:has(.pr-chip) .branch-chip .branch-name {
-    display: none;
-  }
-  .title-card.has-plan:has(.pr-chip) .branch-chip::before {
-    content: "Git";
-    font: 600 11px/1 "Helvetica Neue", Helvetica, sans-serif;
-    color: var(--fg);
-  }
-  .title-card.has-plan:has(.pr-chip) .branch-chip > svg {
-    order: -1;
+    display: inline;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 

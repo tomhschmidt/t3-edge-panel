@@ -775,7 +775,15 @@ p {
 /* Three information levels fit the EDGE rail: project, thread, model and state. */
 .thread-item { display: flex; align-items: stretch; flex: none; min-width: 0; gap: .16rem; padding-left: calc(var(--depth, 0) * .48rem); }
 .thread-item .thread-row { width: auto; flex: 1; min-width: 0; padding: .38rem .55rem; gap: .14rem; min-height: 3.35rem; }
-.thread-row .thread-name { font-size: 1.01rem; line-height: 1.18; }
+.thread-row .thread-name {
+  font-size: 1.01rem;
+  line-height: 1.18;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow: hidden;
+}
 .row-project, .row-model, .row-metadata, .title-project, .thread-origin, .title-model {
   display: flex; align-items: center; min-width: 0; gap: .26rem;
 }

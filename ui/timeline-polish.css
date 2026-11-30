@@ -287,6 +287,14 @@
   padding-top: 0.5rem;
   margin-top: 0.55rem;
 }
+@media (max-width: 1500px) {
+  .msg + .work-group,
+  .work-group + .msg,
+  .work-group + .work-group {
+    padding-top: 0.2rem;
+    margin-top: 0.25rem;
+  }
+}
 .msg-user + .work-group {
   border-top: 0;
   padding-top: 0;

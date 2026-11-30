@@ -154,21 +154,21 @@
   line-height: 1.36;
 }
 @media (max-width: 1500px) {
-  .markdown-body p {
-    margin: 0.14rem 0;
+  .markdown-body :is(p, ul, ol, blockquote, pre, .md-code-block, .md-table-scroll) {
+    margin: 0.12rem 0;
   }
-  .markdown-body ul,
-  .markdown-body ol {
-    margin: 0.14rem 0;
+  .markdown-body li + li {
+    margin-top: 0.04rem;
   }
-  .markdown-body li {
-    margin: 0.04rem 0;
-  }
-  .markdown-body .md-code {
-    margin: 0.2rem 0 0;
+  .markdown-body .md-code-block {
+    margin: 0.16rem 0 0;
   }
   .markdown-body pre {
-    padding: 0.28rem 0.52rem;
+    padding: 0.2rem 0.5rem;
+    line-height: 1.2;
+  }
+  .markdown-body pre code {
+    font-size: 0.8rem;
   }
 }
 .markdown-body pre code {

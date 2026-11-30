@@ -580,7 +580,15 @@ const PanelPullRequests = (() => {
       tabs = el("div", "pr-tabs");
       tabs.setAttribute("role", "tablist");
       tabs.setAttribute("aria-label", "Linked pull requests");
-      for (const item of prs) {
+      const stackOrder = pr?.stack?.layers?.map((l) => l.number) || [];
+      const orderedPrs = stackOrder.length > 1
+        ? prs.slice().sort((a, b) => {
+            const ia = stackOrder.indexOf(a.number);
+            const ib = stackOrder.indexOf(b.number);
+            return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+          })
+        : prs;
+      for (const item of orderedPrs) {
         const active = pr && prId(item) === prId(pr);
         const tone = prTone(item);
         const tab = el("button", "pr-tab pr-tone-" + tone + (active ? " selected" : ""));
