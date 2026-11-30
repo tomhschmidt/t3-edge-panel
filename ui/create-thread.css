@@ -73,6 +73,7 @@
 
 .create-config .label,.create-actions > .label { color:var(--sub); }
 .create-setting small { font-size:max(12px,.69rem); }
+.create-setting[data-runtime-mode="full-access"] strong { color:var(--amber); }
 .create-settings { gap:clamp(3px,.28rem,9px); }
 .create-head { padding:.46rem .70rem; }
 .create-editor { padding:.12rem; }

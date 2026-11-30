@@ -214,10 +214,14 @@ const PanelLifecycle = (() => {
       }
       grid.append(archiveBtn);
       const cancel = btn("Cancel", runAndClose(), "pill");
+      const header = line(
+        "lifecycle-head",
+        el("h2", "", "Thread actions"),
+        el("span", "lifecycle-subtitle", t.title || "Untitled thread"),
+      );
       const dialog = section(
         "dialog lifecycle-dialog",
-        el("h2", "", "Thread actions"),
-        el("p", "lifecycle-subtitle", threadTitle),
+        header,
         grid,
         line("modal-foot", cancel),
       );

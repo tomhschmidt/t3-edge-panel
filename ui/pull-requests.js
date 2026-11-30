@@ -94,7 +94,7 @@ const PanelPullRequests = (() => {
   function reviewLabel(decision) {
     return (
       {
-        approved: "Approved",
+        approved: "Review approved",
         "changes-requested": "Changes requested",
         "review-required": "Review required",
       }[decision] || null
@@ -562,29 +562,12 @@ const PanelPullRequests = (() => {
       for (const item of prs) {
         const active = pr && prId(item) === prId(pr);
         const tone = prTone(item);
-        const statusIconKey =
-          tone === "passing" || tone === "merged"
-            ? "ok"
-            : tone === "failing"
-              ? "no"
-              : tone === "pending"
-                ? "clock"
-                : tone === "warn"
-                  ? "warn"
-                  : "";
         const tab = el("button", "pr-tab pr-tone-" + tone + (active ? " selected" : ""));
         tab.type = "button";
         tab.role = "tab";
         tab.dataset.prNumber = String(item.number);
         tab.setAttribute("aria-selected", String(active));
-        if (statusIconKey) {
-          const glyphNode = icon(statusIconKey);
-          glyphNode.classList.add("pr-tab-glyph");
-          tab.append(glyphNode);
-        } else {
-          tab.append(dot());
-        }
-        tab.append(el("span", "", "#" + item.number));
+        tab.append(dot(), el("span", "", "#" + item.number));
         if (item.watching) {
           const tabWatch = icon("eye");
           tabWatch.classList.add("pr-watch-icon", "pr-tab-watch");

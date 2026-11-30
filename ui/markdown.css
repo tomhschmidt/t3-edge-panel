@@ -153,6 +153,24 @@
   tab-size: 4;
   line-height: 1.36;
 }
+@media (max-width: 1500px) {
+  .markdown-body p {
+    margin: 0.14rem 0;
+  }
+  .markdown-body ul,
+  .markdown-body ol {
+    margin: 0.14rem 0;
+  }
+  .markdown-body li {
+    margin: 0.04rem 0;
+  }
+  .markdown-body .md-code {
+    margin: 0.2rem 0 0;
+  }
+  .markdown-body pre {
+    padding: 0.28rem 0.52rem;
+  }
+}
 .markdown-body pre code {
   white-space: pre;
   overflow-wrap: normal;

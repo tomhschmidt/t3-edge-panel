@@ -67,7 +67,7 @@
 .wt-tab.active {
   color: var(--fg);
   border-color: var(--blue);
-  background: var(--bg);
+  background: color-mix(in srgb, var(--blue) 18%, var(--raised));
 }
 .wt-tab.active svg {
   color: var(--blue);

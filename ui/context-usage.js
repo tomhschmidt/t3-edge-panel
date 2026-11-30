@@ -255,7 +255,7 @@ const PanelContextUsage = (() => {
     const elapsed = formatDuration(goal.timeUsedSeconds);
     if (elapsed) grid.append(metricCard("Elapsed", elapsed));
     if (typeof goal.checks === "number") {
-      grid.append(metricCard("Checks", numFmt.format(goal.checks) + " run"));
+      grid.append(metricCard("Checks run", numFmt.format(goal.checks)));
     }
     if (grid.childElementCount) sec.append(grid);
 

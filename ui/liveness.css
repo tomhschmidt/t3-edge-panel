@@ -96,9 +96,20 @@
 }
 .row-status { display: flex; align-items: center; gap: .22rem; min-width: 0; flex: 0 1 auto; }
 .row-status .state { flex: none; white-space: nowrap; }
-.row-status .background-work { flex: 0 4 auto; min-width: 0; font-size: max(10px, .58rem); gap: .18rem; }
+.row-status .background-work { flex: 0 4 auto; min-width: 0; font-size: max(11px, .62rem); gap: .2rem; }
+.row-metadata:has(.background-work):has(.working-status) {
+  flex-wrap: wrap;
+  row-gap: .1rem;
+}
+.row-metadata:has(.background-work):has(.working-status) > .row-model {
+  flex: 1 0 100%;
+}
+.row-metadata:has(.background-work):has(.working-status) > .row-status {
+  flex: 1 0 100%;
+  justify-content: space-between;
+}
 .title-status .background-work {
-  font-size: max(10.5px, .63rem);
+  font-size: max(11px, .64rem);
   font-weight: 500;
   line-height: 1.15;
   padding: .05rem .36rem;
@@ -110,7 +121,7 @@
 .title-status .background-work::before {
   content: "BG";
   flex: none;
-  font-size: max(9.5px, .52rem);
+  font-size: max(11px, .56rem);
   font-weight: 700;
   letter-spacing: .04em;
   padding: .02rem .22rem;

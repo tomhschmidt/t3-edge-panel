@@ -825,8 +825,9 @@ p {
 .title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: .26rem; flex: none; }
 .title-model { font-size: .72rem; color: var(--sub); }
 @media (max-width: 1500px) {
+  .thread-row .thread-name { font-size: .92rem; line-height: 1.16; }
   .title-card { padding: 1px .55rem 2px; }
-  .title-card h1 { font-size: 1.05rem; line-height: 1.06; margin: 0; }
+  .title-card h1 { font-size: 1.18rem; line-height: 1.08; margin: 0; }
   .thread-origin { gap: .22rem; }
   .title-project { flex: 0 1 auto; max-width: 11rem; }
   .title-host,

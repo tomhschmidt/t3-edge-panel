@@ -56,7 +56,9 @@
   white-space: nowrap;
 }
 .title-card.has-plan .branch-chip {
-  max-width: 15.5rem;
+  flex: 0 1 auto;
+  min-width: 5.5rem;
+  max-width: 14rem;
 }
 .branch-chip:disabled {
   color: var(--sub);
@@ -189,7 +191,7 @@
   }
   .title-card.has-plan:has(.pr-chip) .branch-chip::before {
     content: "Git";
-    font: 600 10px/1 "Helvetica Neue", Helvetica, sans-serif;
+    font: 600 11px/1 "Helvetica Neue", Helvetica, sans-serif;
     color: var(--fg);
   }
   .title-card.has-plan:has(.pr-chip) .branch-chip > svg {
@@ -444,7 +446,7 @@
 @media (min-aspect-ratio: 16/9) {
   .pr-body.pr-body-split {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
     gap: .75rem;
     align-items: start;
   }

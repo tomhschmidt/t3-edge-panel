@@ -516,10 +516,12 @@ const NewThread = (() => {
     const selectedModel = model();
     const modelLabel = [provider()?.label || d.instanceId,selectedModel?.label || d.model].filter(Boolean).join(" · ") || "Choose model";
     const waiting = loading || !connected() || !catalog;
+    const permBtn = setting("Permissions",modeNames[d.runtimeMode] || "Choose permissions",choosePermissions,waiting || !provider());
+    if (d.runtimeMode) permBtn.dataset.runtimeMode = d.runtimeMode;
     list.append(setting("Environment",hostLabel,chooseHost,!state.envs.length),
       setting("Project",projectLabel,chooseProject,waiting || !catalog?.projects.length),
       setting("Model",modelLabel,() => chooseModel(),waiting || !project() || !catalog?.providers.length),
-      setting("Permissions",modeNames[d.runtimeMode] || "Choose permissions",choosePermissions,waiting || !provider()),
+      permBtn,
       setting("Workspace",d.workspace === "worktree" ? "New worktree · " + (d.baseRef || "Choose base ref") : d.workspace === "local" ? "Current checkout" : "Choose workspace",chooseWorkspace,waiting || !project()));
     if (d.workspace === "worktree") {
       const origin = btn("Start from origin",() => assign({startFromOrigin:!d.startFromOrigin}),"create-option",null,waiting || locked());

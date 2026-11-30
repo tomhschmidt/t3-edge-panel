@@ -133,12 +133,15 @@ const PanelCheckpoints = (() => {
 
       const header = line(
         "checkpoints-head",
-        el("h2", "", "Checkpoints & rollback"),
-        el("span", "checkpoints-count-pill", list.length + (list.length === 1 ? " checkpoint" : " checkpoints")),
+        line(
+          "checkpoints-head-left",
+          el("h2", "", "Checkpoints & rollback"),
+          el("span", "checkpoints-count-pill", list.length + (list.length === 1 ? " checkpoint" : " checkpoints")),
+        ),
+        el("span", "checkpoints-subtitle", t.title || "Untitled thread"),
       );
-      const subtitle = el("p", "checkpoints-subtitle", "“" + (t.title || "Untitled thread") + "”");
 
-      const nodes = [header, subtitle];
+      const nodes = [header];
       if (activeRun) {
         const banner = el("p", "checkpoint-banner", "Stop the active run before rolling back.");
         banner.setAttribute("role", "status");

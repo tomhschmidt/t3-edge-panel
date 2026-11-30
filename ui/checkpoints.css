@@ -28,12 +28,29 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  flex: none;
+  min-width: 0;
+}
+.checkpoints-head-left {
+  display: inline-flex;
+  align-items: center;
   gap: 0.5rem;
   flex: none;
 }
 .checkpoints-dialog h2 {
   font-size: var(--modal-title);
   margin: 0;
+}
+.checkpoints-subtitle {
+  font-size: max(12px, 0.78rem);
+  color: var(--sub);
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
 }
 .checkpoints-count-pill {
   flex: none;
