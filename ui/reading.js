@@ -71,9 +71,39 @@ function typingIndicator(scroller, activity) {
   node.lastChild.textContent = activity === "waiting" ? "Agent waiting" : "Agent working";
   return node;
 }
+function scrollMessageIntoView(scroller, node) {
+  if (!scroller || !node) return;
+  for (let p = node.parentElement; p && p !== scroller; p = p.parentElement) {
+    if (p.tagName === "DETAILS") p.open = true;
+  }
+  const sr = scroller.getBoundingClientRect();
+  const nr = node.getBoundingClientRect();
+  const offset = Math.max(12, Math.min(sr.height * 0.25, (sr.height - nr.height) / 2));
+  scroller.scrollTop += nr.top - sr.top - offset;
+}
 function updateTimeline(scroller, thread, detail) {
   const messages = detail?.messages;
   const total = messages?.length || 0;
+  scroller.transcriptMessages = messages || [];
+  scroller.jumpToMessage = (messageId) => {
+    const targetId = String(messageId ?? "");
+    if (!targetId) return null;
+    const list = scroller.transcriptMessages || [];
+    const idx = list.findIndex(m => m && m.id != null && String(m.id) === targetId);
+    if (idx < 0) return null;
+    const existing = scroller.querySelector('[data-message-id="' + CSS.escape(targetId) + '"]');
+    if (existing) {
+      scrollMessageIntoView(scroller, existing);
+      scroller.onscroll?.();
+      return existing;
+    }
+    const half = Math.floor(transcriptPageSize / 2);
+    const maxStart = Math.max(0, list.length - transcriptPageSize);
+    const nextStart = Math.max(0, Math.min(maxStart, idx - half));
+    scroller.pageRequest = { start: nextStart, align: "message", messageId: targetId, pageSize: transcriptPageSize };
+    render();
+    return scroller.querySelector('[data-message-id="' + CSS.escape(targetId) + '"]');
+  };
   const latestStart = Math.max(0, total - transcriptPageSize);
   const previous = scroller.transcriptPage;
   const saved = readingPositions.get(key(thread));
@@ -145,6 +175,7 @@ function updateTimeline(scroller, thread, detail) {
     else scroller.insertBefore(node, cursor);
   }
   scroller.restorePosition = request?.align || "saved";
+  scroller.restoreMessageId = request?.align === "message" ? String(request.messageId || "") : "";
   scroller.showLatest = () => {
     if (scroller.hasNewer) turn(undefined,"end");
     else { scroller.scrollTop = scroller.scrollHeight; scroller.onscroll?.(); }
@@ -158,7 +189,12 @@ function restoreReading(scroller, threadKey) {
     const k = detailsKey(d);
     if (k) d.open = Boolean(saved?.open.has(k));
   }
-  if (align === "start") scroller.scrollTop = 0;
+  if (align === "message" && scroller.restoreMessageId) {
+    const targetId = scroller.restoreMessageId;
+    scroller.restoreMessageId = "";
+    const targetNode = scroller.querySelector('[data-message-id="' + CSS.escape(targetId) + '"]');
+    if (targetNode) scrollMessageIntoView(scroller, targetNode);
+  } else if (align === "start") scroller.scrollTop = 0;
   else if (align === "end" || !saved || saved.latest) scroller.scrollTop = scroller.scrollHeight;
   else {
     scroller.scrollTop = saved.top;

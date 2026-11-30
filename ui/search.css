@@ -1,0 +1,202 @@
+/* Server-side full-text thread search, older settled pagination, and in-thread find bar. */
+
+.search-section-heading {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.34rem;
+  margin-top: 0.2rem;
+  padding: 0.14rem 0.5rem 0.04rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sub);
+}
+.search-section-heading svg {
+  width: 0.78rem;
+  height: 0.78rem;
+  color: var(--blue);
+  flex: none;
+}
+.search-partial-badge {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: var(--amber);
+}
+
+.search-status {
+  flex: none;
+  padding: 0.42rem 0.58rem;
+  font-size: 0.76rem;
+  color: var(--sub);
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
+}
+.search-status.search-error {
+  color: var(--amber);
+}
+
+.search-match-row {
+  padding: 0.52rem 0.6rem;
+  flex: none;
+  width: 100%;
+  min-height: 4rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.24rem;
+  text-align: left;
+  border-radius: 0.35rem;
+}
+.search-match-row strong {
+  font-size: 0.98rem;
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-settled-tag {
+  flex: none;
+  font-size: 0.6rem;
+  font-weight: 600;
+  color: var(--green);
+  padding: 0.02rem 0.28rem;
+  border-radius: 0.22rem;
+  border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+}
+
+.search-snippet {
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--sub);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.search-snippet-role {
+  color: var(--fg);
+  font-weight: 600;
+}
+.search-snippet-muted {
+  opacity: 0.8;
+}
+.search-hit {
+  background: color-mix(in srgb, var(--blue) 32%, transparent);
+  color: var(--fg);
+  border-radius: 0.14rem;
+  padding: 0 0.08rem;
+}
+
+.older-settled-btn {
+  flex: none;
+  width: 100%;
+  min-height: max(44px, 2.2rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.14rem;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.78rem;
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
+}
+.older-settled-btn svg {
+  width: 0.88rem;
+  height: 0.88rem;
+  flex: none;
+}
+.older-settled-error {
+  flex: none;
+  padding: 0.32rem 0.55rem;
+  font-size: 0.74rem;
+  color: var(--amber);
+}
+
+/* Inline in-thread find bar mounted directly below titleCard when active. */
+.thread-find-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--line));
+  min-width: 0;
+}
+.find-query-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: max(44px, 2.1rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.22rem 0.6rem;
+  text-align: left;
+  font-size: 0.86rem;
+  color: var(--sub);
+  background: var(--bg);
+}
+.find-query-btn.has-query {
+  color: var(--fg);
+}
+.find-query-btn svg {
+  width: 0.92rem;
+  height: 0.92rem;
+  color: var(--blue);
+  flex: none;
+}
+.find-query-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.find-match-count {
+  flex: none;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+  white-space: nowrap;
+  padding: 0 0.24rem;
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.find-match-count.find-error {
+  color: var(--amber);
+}
+.find-step-btn,
+.find-close-btn {
+  flex: none;
+  min-width: max(44px, 2.2rem);
+  min-height: max(44px, 2.1rem);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.4rem;
+}
+.find-step-btn {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.find-close-btn > span {
+  display: none;
+}
+.find-close-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Highlighted matched article in the conversation stream. */
+#history article.find-match-active {
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--blue);
+  border-radius: 0.28rem;
+  padding-left: 0.55rem;
+  padding-right: 0.45rem;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}

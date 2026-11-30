@@ -172,6 +172,14 @@ const PanelLifecycle = (() => {
       );
       forkBtn.dataset.action = "fork";
 
+      const findBtn = btn(
+        "Find in thread",
+        runAndClose(() => PanelSearch.openInThread(t)),
+        "pill lifecycle-action",
+        "search",
+      );
+      findBtn.dataset.action = "find";
+
       const archiveBtn = btn(
         "Archive thread",
         guarded(() => renderArchiveConfirm()),
@@ -180,7 +188,7 @@ const PanelLifecycle = (() => {
       );
       archiveBtn.dataset.action = "archive";
 
-      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, archiveBtn);
+      grid.append(pinBtn, renameBtn, regenBtn, unreadBtn, forkBtn, findBtn, archiveBtn);
       const cancel = btn("Cancel", runAndClose(), "pill");
       const dialog = section(
         "dialog lifecycle-dialog",
