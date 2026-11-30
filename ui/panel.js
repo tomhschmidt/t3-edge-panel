@@ -805,10 +805,27 @@ function listRail() {
 }
 function titleCard(t) {
   const project = line("title-project", T3Identity.projectIcon(t), el("span", "", t.project || "No project"));
-  const origin = line("thread-origin", project, ...[PanelPullRequests.branchChip(t)].filter(Boolean), el("span", "title-host", env(t)?.name || t.environmentId));
+  const sep = el("span", "title-origin-sep", "·");
+  sep.setAttribute("aria-hidden", "true");
+  const actions = [
+    PanelPullRequests.prChip(t),
+    PanelPullRequests.issueChip(t),
+    PanelChanges.entry(t),
+    PanelTriage.control(t),
+    PanelLifecycle.control(t),
+    SubagentControls.stopControl(t),
+  ].filter(Boolean);
+  const origin = line(
+    "thread-origin",
+    project,
+    ...[PanelPullRequests.branchChip(t)].filter(Boolean),
+    sep,
+    el("span", "title-host", env(t)?.name || t.environmentId),
+    ...(actions.length ? [line("title-actions", ...actions)] : []),
+  );
   const model = PanelThreadSettings.control(t);
   const status = line("title-status", ...[PanelContextUsage.goalChip(t), PanelContextUsage.usageChip(t), backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
-  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread"), ...[PanelPullRequests.prChip(t), PanelPullRequests.issueChip(t), PanelChanges.entry(t), PanelTriage.control(t), PanelLifecycle.control(t), SubagentControls.stopControl(t)].filter(Boolean)), line("title-meta", model, status)), t);
+  return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread")), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {
   const intendedHost = t?.environmentId || scopedHost();
@@ -2391,6 +2408,7 @@ function render() {
     }
     newList.addEventListener("scroll", showScrollEdges, {passive:true});
     showScrollEdges();
+    requestAnimationFrame(showScrollEdges);
   }
   const newHistory = document.getElementById("history");
   if (newHistory?.restorePosition) restoreReading(newHistory, state.selected);

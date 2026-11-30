@@ -30,7 +30,7 @@
 .project-group { margin:.25rem .2rem 0; font-size:.7rem; text-transform:uppercase; letter-spacing:.06em; color:var(--blue); }
 .scope-bar .clear-project { justify-content:center; min-width:max(44px,1.6rem); }
 .row-project .row-origin { opacity:1; font-size:.67rem; }
-.row-age { color:var(--sub); font-size:.64rem; }
+.row-age { color:var(--sub); font-size:.64rem; flex:none; white-space:nowrap; }
 .thread-row:has(.state.working) .state.working { color:var(--violet); }
 .thread-row .state.waiting .dot { border:2px solid currentColor; background:transparent; }
 .thread-row .state.waiting { color:var(--blue); }
@@ -42,9 +42,14 @@
 .stream .msg .markdown-body > p:first-child { margin-top:0; }
 .stream .msg .markdown-body > p:last-child { margin-bottom:0; }
 
-.list { --top-edge:0px; --bottom-edge:0px; mask-image:linear-gradient(to bottom,transparent 0,black var(--top-edge),black calc(100% - var(--bottom-edge)),transparent 100%); }
-.list.can-scroll-up { --top-edge:.35rem; }
-.list.can-scroll-down { --bottom-edge:.55rem; }
+.list {
+  --top-edge: 0px;
+  --bottom-edge: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--top-edge), black calc(100% - var(--bottom-edge)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, black var(--top-edge), black calc(100% - var(--bottom-edge)), transparent 100%);
+}
+.list.can-scroll-up { --top-edge: .75rem; }
+.list.can-scroll-down { --bottom-edge: 1.45rem; }
 .scope-bar .attention[aria-pressed=true] { box-shadow:inset 0 -.10rem 0 var(--amber); }
 .project-picker::after { content:""; width:.32rem; height:.32rem; flex:none; border:solid currentColor; border-width:0 1.8px 1.8px 0; transform:translateY(-.08rem) rotate(45deg); }
 .scope-bar:has(.clear-project) .project-picker { font-size:.68rem; }

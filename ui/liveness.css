@@ -43,14 +43,33 @@
 .title-status {
   display: flex;
   align-items: center;
-  gap: .6rem;
+  gap: .45rem;
   margin-left: auto;
-  padding-left: .6rem;
+  padding-left: .55rem;
   min-width: 0;
   flex: 0 1 auto;
 }
-.title-status .state { flex: none; font-size: .72rem; }
-.title-status .state.waiting { color: var(--blue); }
+.title-status .state {
+  flex: none;
+  font-size: .72rem;
+  line-height: 1.2;
+  padding: .06rem 0 .06rem .2rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+}
+.title-status .state.working {
+  font-weight: 600;
+  padding: .06rem .46rem;
+  border-color: color-mix(in srgb, var(--violet) 42%, var(--line));
+  background: color-mix(in srgb, var(--violet) 12%, var(--cell));
+}
+.title-status .state.waiting {
+  color: var(--blue);
+  font-weight: 600;
+  padding: .06rem .46rem;
+  border-color: color-mix(in srgb, var(--blue) 42%, var(--line));
+  background: color-mix(in srgb, var(--blue) 10%, var(--cell));
+}
 .title-status .state.waiting .dot { border: 2px solid currentColor; background: transparent; }
 
 /* Pending background work: a turning dashed ring and a short label. */
@@ -75,9 +94,23 @@
   animation: live-spin 2.4s linear infinite;
   animation-delay: var(--live-sync, 0ms);
 }
-.row-status { display: flex; align-items: center; gap: .45rem; min-width: 0; flex: 0 1 auto; }
-.row-status .state { flex: none; }
-.title-status .background-work { font-size: .72rem; }
+.row-status { display: flex; align-items: center; gap: .28rem; min-width: 0; flex: 0 1 auto; }
+.row-status .state { flex: none; white-space: nowrap; }
+.row-status .background-work { flex: 0 10 auto; min-width: 0; font-size: .62rem; gap: .2rem; }
+.title-status .background-work {
+  font-size: max(11px, .68rem);
+  line-height: 1.2;
+  padding: .06rem .42rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  background: color-mix(in srgb, var(--cell) 88%, transparent);
+  color: var(--sub);
+}
+.title-status .background-work.holds {
+  color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
+  background: color-mix(in srgb, var(--blue) 10%, var(--cell));
+}
 
 /* A parent whose subagents work: an arc orbits its agent count. */
 .agent-toggle { position: relative; }

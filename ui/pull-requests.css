@@ -39,23 +39,24 @@
 }
 
 /* Title card branch + worktree chip */
-.thread-origin .title-host {
-  margin-left: auto;
-}
 .branch-chip {
+  flex: 0 1 auto;
   display: inline-flex;
   align-items: center;
   gap: .24rem;
-  min-width: 0;
-  max-width: 48%;
-  min-height: max(30px, 1.35rem);
-  padding: .1rem .44rem;
+  min-width: 4.6rem;
+  max-width: 14rem;
+  min-height: max(30px, 1.3rem);
+  padding: .1rem .4rem;
   border-radius: .28rem;
   border: 1px solid color-mix(in srgb, var(--blue) 32%, var(--line));
   background: var(--cell);
   color: var(--fg);
   font: 500 max(11px, .68rem)/1.2 Menlo, monospace;
   white-space: nowrap;
+}
+.title-card.has-plan .branch-chip {
+  max-width: 9rem;
 }
 .branch-chip:disabled {
   color: var(--sub);
@@ -91,9 +92,9 @@
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: .36rem;
-  min-height: max(44px, 2rem);
-  padding: .2rem .54rem;
+  gap: .3rem;
+  min-height: max(44px, 1.45rem);
+  padding: .16rem .48rem;
   text-align: left;
   white-space: nowrap;
   border-color: color-mix(in srgb, var(--pr-accent) 52%, var(--line));
@@ -102,7 +103,7 @@
 .pr-chip-top {
   display: inline-flex;
   align-items: center;
-  gap: .26rem;
+  gap: .24rem;
   color: var(--pr-accent);
   font: 700 max(11px, .66rem)/1.1 Menlo, monospace;
 }
@@ -127,9 +128,9 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: .28rem;
-  min-height: max(44px, 2rem);
-  padding: .2rem .5rem;
+  gap: .26rem;
+  min-height: max(44px, 1.45rem);
+  padding: .16rem .46rem;
   font: 600 max(12px, .72rem)/1.1 Menlo, monospace;
   color: var(--fg);
   white-space: nowrap;
@@ -143,6 +144,27 @@
 .issue-chip-count {
   color: var(--sub);
   font-size: max(11px, .64rem);
+}
+
+@media (max-width: 1500px) {
+  .pr-chip {
+    padding: .14rem .4rem;
+    gap: .2rem;
+  }
+  .pr-chip-status {
+    display: none;
+  }
+  .issue-chip {
+    padding: .14rem .38rem;
+    gap: .2rem;
+  }
+  .branch-chip {
+    max-width: 10.5rem;
+    padding: .08rem .34rem;
+  }
+  .title-card.has-plan .branch-chip {
+    max-width: 7.5rem;
+  }
 }
 
 /* PR Inspector Modal / Sheet */

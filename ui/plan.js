@@ -20,11 +20,18 @@ const AgentPlan = (() => {
     const p = t && state.histories.get(key(t))?.plan;
     return p && Array.isArray(p.steps) && p.total > 0 ? p : null;
   }
+  function stepStatus(step) {
+    if (!step) return "pending";
+    if (step.status === "running" || step.status === "in_progress" || step.status === "inProgress") return "running";
+    if (step.status === "completed") return "completed";
+    return "pending";
+  }
   function stepText(step) {
-    return step.unsupported ? "Step can’t be shown here" : step.text;
+    if (!step) return "";
+    return step.unsupported ? "Step can’t be shown here" : (step.text || "");
   }
   function currentStep(p) {
-    return p.steps.find(s => s.status === "running") || p.steps.find(s => s.status === "pending") || null;
+    return p.steps.find(s => stepStatus(s) === "running") || p.steps.find(s => stepStatus(s) === "pending") || null;
   }
   function scope(t, p) {
     return JSON.stringify([key(t), p.id]);
@@ -47,12 +54,13 @@ const AgentPlan = (() => {
     const previous = document.getElementById("plan-sheet");
     const list = el("ol", "plan-steps");
     for (const step of p.steps) {
-      const row = el("li", "plan-step plan-" + step.status + (step.unsupported ? " plan-unsupported" : ""));
+      const st = stepStatus(step);
+      const row = el("li", "plan-step plan-" + st + (step.unsupported ? " plan-unsupported" : ""));
       const mark = el("span", "plan-mark");
       mark.setAttribute("aria-hidden", "true");
-      if (step.status === "completed") mark.append(icon("ok"));
+      if (st === "completed") mark.append(icon("ok"));
       const text = el("span", "plan-step-text");
-      text.append(el("span", "plan-sr", statusNames[step.status] + ": "), stepText(step));
+      text.append(el("span", "plan-sr", statusNames[st] + ": "), stepText(step));
       row.append(mark, text);
       if (Number.isFinite(step.durationMs)) row.append(el("span", "plan-duration", duration(step.durationMs)));
       list.append(row);
@@ -83,7 +91,10 @@ const AgentPlan = (() => {
     if (open && JSON.parse(open)[0] === key(t) && open !== scope(t, p)) open = null;
     const expanded = open === scope(t, p);
     const step = currentStep(p);
-    const done = p.completed === p.total;
+    const done = p.total > 0 && p.completed === p.total;
+    const currentLabel = done
+      ? "All done"
+      : (step && stepText(step)) || Math.max(1, p.total - p.completed) + " remaining";
     const chip = el("button", "plan-chip" + (done ? " plan-done" : ""));
     chip.type = "button";
     chip.id = "plan-chip";
@@ -96,7 +107,7 @@ const AgentPlan = (() => {
     chip.append(
       line("plan-chip-head", el("span", "plan-chip-label", "Tasks"), el("span", "plan-count", p.completed + "/" + p.total)),
       bar,
-      el("span", "plan-current" + (step?.unsupported ? " plan-unsupported" : ""), step ? stepText(step) : "All done"),
+      el("span", "plan-current" + (!done && step?.unsupported ? " plan-unsupported" : ""), currentLabel),
     );
     chip.onclick = () => toggle(t);
     card.classList.add("has-plan");

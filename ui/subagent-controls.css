@@ -7,7 +7,7 @@
 .approval-dialog .approval-from { margin: 0; font-size: .82rem; }
 .subagent-stop {
   flex: none; display: inline-flex; align-items: center; gap: .3rem;
-  min-height: max(44px, 2rem); padding: .2rem .55rem;
+  min-height: max(44px, 1.45rem); padding: .16rem .5rem;
   font-size: max(12px, .74rem); font-weight: 600; color: var(--fg); white-space: nowrap;
 }
 .subagent-stop svg { width: .95rem; height: .95rem; flex: none; }
