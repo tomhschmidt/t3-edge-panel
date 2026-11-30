@@ -213,6 +213,10 @@
   background: #1d2842;
   border-color: var(--blue);
 }
+.ts-choice.ts-option-default-dim {
+  opacity: 0.72;
+  border-color: var(--line-subtle);
+}
 .ts-toggle {
   justify-content: space-between;
   min-width: 9rem;
@@ -269,9 +273,10 @@
 }
 .ts-dialog .modal-foot {
   flex: none;
+  justify-content: flex-end;
 }
 .ts-dialog .modal-foot button {
-  min-height: max(44px, 2.5rem);
+  min-height: max(44px, 2.45rem);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -282,19 +287,21 @@
   height: 1rem;
 }
 .ts-save:disabled {
-  opacity: 1;
-  color: color-mix(in srgb, var(--sub) 84%, var(--bg));
-  border-color: color-mix(in srgb, var(--line) 88%, transparent);
-  background: color-mix(in srgb, var(--cell) 72%, var(--raised));
+  background: var(--cell);
+  border-color: var(--line-subtle);
+  color: var(--sub);
+  opacity: 0.52;
+  font-weight: 600;
 }
 .ts-save:disabled svg {
-  color: color-mix(in srgb, var(--sub) 72%, var(--bg));
+  color: var(--sub);
 }
 .ts-save:enabled {
-  background: var(--blue);
+  background: color-mix(in srgb, var(--blue) 22%, var(--raised));
   border-color: var(--blue);
-  color: var(--bg);
+  color: var(--fg);
+  font-weight: 700;
 }
 .ts-save:enabled svg {
-  color: inherit;
+  color: var(--blue);
 }

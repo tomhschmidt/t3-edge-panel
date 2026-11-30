@@ -559,12 +559,29 @@ const PanelPullRequests = (() => {
       tabs.setAttribute("aria-label", "Linked pull requests");
       for (const item of prs) {
         const active = pr && prId(item) === prId(pr);
-        const tab = el("button", "pr-tab pr-tone-" + prTone(item) + (active ? " selected" : ""));
+        const tone = prTone(item);
+        const statusGlyph =
+          tone === "passing" || tone === "merged"
+            ? "✓"
+            : tone === "failing"
+              ? "✕"
+              : tone === "pending"
+                ? "⋯"
+                : tone === "warn"
+                  ? "!"
+                  : "";
+        const tab = el("button", "pr-tab pr-tone-" + tone + (active ? " selected" : ""));
         tab.type = "button";
         tab.role = "tab";
         tab.dataset.prNumber = String(item.number);
         tab.setAttribute("aria-selected", String(active));
-        tab.append(dot(), el("span", "", "#" + item.number));
+        tab.append(dot());
+        if (statusGlyph) {
+          const glyphNode = el("span", "pr-tab-glyph", statusGlyph);
+          glyphNode.setAttribute("aria-hidden", "true");
+          tab.append(glyphNode);
+        }
+        tab.append(el("span", "", "#" + item.number));
         if (item.watching) tab.append(icon("eye"));
         tab.onclick = () => {
           if (!openState || prId(item) === openState.prKey) return;

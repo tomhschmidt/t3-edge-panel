@@ -36,11 +36,15 @@
 }
 .checkpoints-count-pill {
   flex: none;
-  padding: 0.14rem 0.45rem;
+  padding: 0.14rem 0.48rem;
   border-radius: 0.35rem;
   background: color-mix(in srgb, var(--blue) 15%, transparent);
   color: var(--blue);
-  font: 600 max(12px, 0.74rem)/1.2 Menlo, monospace;
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-size: max(12px, 0.76rem);
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .checkpoints-subtitle {
   flex: none;
@@ -112,21 +116,31 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.16rem;
-  padding-left: 0.45rem;
-  border-left: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
-  color: var(--sub);
-  font-size: max(11px, 0.72rem);
+  gap: 0.22rem;
+  padding: 0.28rem 0.56rem 0.28rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  color: var(--fg);
+  font-size: max(12px, 0.74rem);
   font-weight: 600;
+  line-height: 1.15;
   white-space: nowrap;
 }
 .checkpoint-row-cta svg {
-  width: 0.95rem;
-  height: 0.95rem;
+  width: 0.9rem;
+  height: 0.9rem;
   flex: none;
+  color: var(--sub);
 }
 .checkpoint-row:hover .checkpoint-row-cta,
 .checkpoint-row:active .checkpoint-row-cta {
+  border-color: var(--blue);
+  color: var(--fg);
+  background: color-mix(in srgb, var(--blue) 14%, var(--raised));
+}
+.checkpoint-row:hover .checkpoint-row-cta svg,
+.checkpoint-row:active .checkpoint-row-cta svg {
   color: var(--blue);
 }
 .checkpoint-row-head {
@@ -228,6 +242,7 @@
 
 .checkpoints-dialog .modal-foot {
   flex: none;
+  justify-content: flex-end;
 }
 .checkpoints-dialog .modal-foot button {
   min-height: max(44px, 2.45rem);
@@ -235,6 +250,11 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
+}
+.checkpoints-dialog .modal-foot > button:only-child {
+  flex: 0 0 auto;
+  min-width: 11rem;
+  padding: 0 1.6rem;
 }
 .checkpoints-dialog .modal-foot svg {
   width: 0.95rem;
