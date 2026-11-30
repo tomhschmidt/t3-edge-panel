@@ -96,20 +96,41 @@
 }
 .row-status { display: flex; align-items: center; gap: .28rem; min-width: 0; flex: 0 1 auto; }
 .row-status .state { flex: none; white-space: nowrap; }
-.row-status .background-work { flex: 0 10 auto; min-width: 0; font-size: .62rem; gap: .2rem; }
+.row-status .background-work { flex: 0 2 auto; min-width: 0; max-width: 6.5rem; font-size: .62rem; gap: .2rem; }
 .title-status .background-work {
   font-size: max(11px, .68rem);
   line-height: 1.2;
-  padding: .06rem .42rem;
+  padding: .08rem .42rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
-  background: color-mix(in srgb, var(--cell) 88%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--line) 90%, transparent);
+  background: color-mix(in srgb, var(--cell) 72%, transparent);
+  color: var(--sub);
+}
+.title-status .background-work::before {
+  content: "BG";
+  flex: none;
+  font-size: max(10px, .56rem);
+  font-weight: 700;
+  letter-spacing: .04em;
+  padding: .04rem .26rem;
+  border-radius: .2rem;
+  background: color-mix(in srgb, var(--sub) 18%, transparent);
   color: var(--sub);
 }
 .title-status .background-work.holds {
   color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 40%, var(--line));
-  background: color-mix(in srgb, var(--blue) 10%, var(--cell));
+  border-color: color-mix(in srgb, var(--blue) 48%, var(--line));
+  background: color-mix(in srgb, var(--blue) 8%, var(--cell));
+}
+.title-status .background-work.holds::before {
+  background: color-mix(in srgb, var(--blue) 20%, transparent);
+  color: var(--blue);
+}
+@media (max-width: 1500px) {
+  .title-status {
+    gap: .28rem;
+    padding-left: .35rem;
+  }
 }
 
 /* A parent whose subagents work: an arc orbits its agent count. */

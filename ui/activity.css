@@ -160,15 +160,20 @@
 .tool-summary { padding: .3rem 0 .3rem 1.25rem; }
 .tool-summary::before {
   left: .22rem;
-  top: .69rem;
-  width: .42rem;
-  height: .42rem;
-  border-width: 1.8px 1.8px 0 0;
+  top: 50%;
+  margin-top: -.24rem;
+  width: .45rem;
+  height: .45rem;
+  border-width: 2px 2px 0 0;
   color: var(--sub);
-  opacity: .72;
+  opacity: .92;
   transition: transform .12s ease;
 }
-.tool-activity[open] > .tool-summary::before { top: .61rem; transform: rotate(135deg); }
+.tool-activity[open] > .tool-summary::before {
+  top: 50%;
+  margin-top: -.32rem;
+  transform: rotate(135deg);
+}
 .tool-head { align-items: center; }
 .tool-message .tool-title { flex: 1 1 auto; color: var(--sub); font-size: .86rem; font-weight: 400; line-height: 1.4;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }

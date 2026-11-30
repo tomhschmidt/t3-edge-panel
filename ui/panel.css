@@ -740,7 +740,7 @@ p {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .row-metadata { justify-content: space-between; gap: .24rem; }
-.row-metadata > .row-model { flex: 1 1 0%; min-width: 2.2rem; overflow: hidden; }
+.row-metadata > .row-model { flex: 1 1 auto; min-width: 4.5rem; overflow: hidden; }
 .row-metadata .state { font-size: .68rem; flex: none; white-space: nowrap; }
 .row-project .row-origin { margin-left: auto; font-size: .61rem; opacity: .92; flex-shrink: 2; }
 .draft-indicator { color: var(--amber); flex: none; }
@@ -754,23 +754,40 @@ p {
   padding: .2rem .55rem; font-size: .7rem; color: var(--sub); justify-content: flex-start; }
 .previous-agents svg { height: .8rem; width: .8rem; flex: none; }
 .previous-agents[aria-expanded=true] { color: var(--blue); }
-.filters .tab { white-space: nowrap; font-size: .82rem; min-height: 2.1rem; padding: .28rem .43rem; }
-.filters .icon-only { width: 1.85rem; min-height: 2.1rem; }
+.cell.rail .filters > button.tab {
+  white-space: nowrap;
+  font-size: max(12px, .78rem);
+  min-height: max(44px, 2.1rem);
+  padding: .24rem .32rem;
+}
+.cell.rail .filters > button.icon-only {
+  flex: none;
+  min-width: max(44px, 2.2rem);
+  width: max(44px, 2.2rem);
+  min-height: max(44px, 2.1rem);
+  padding: .2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .conversation { position: relative; min-height: 0; }
 .title-card { padding: .34rem .78rem .38rem; }
 .title-card h1 { font-size: 1.38rem; line-height: 1.15; margin: .08rem 0 .1rem; }
 .thread-origin { justify-content: flex-start; gap: .34rem; }
-.title-project { color: var(--fg); font-weight: 650; font-size: .76rem; flex: 0 1 auto; min-width: 4.4rem; }
+.title-project { color: var(--fg); font-weight: 650; font-size: .76rem; flex: 0 0 auto; max-width: 14rem; }
 .title-origin-sep { flex: none; color: var(--sub); opacity: .45; font-size: .68rem; user-select: none; }
 .title-host { color: var(--sub); font-size: .68rem; white-space: nowrap; flex: 0 2 auto; min-width: 2.8rem; overflow: hidden; text-overflow: ellipsis; }
+.title-card.has-plan .title-host,
+.title-card.has-plan .title-origin-sep { display: none; }
 .title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: .26rem; flex: none; }
 .title-model { font-size: .72rem; color: var(--sub); }
 @media (max-width: 1500px) {
   .title-card { padding: .14rem .62rem .18rem; }
   .title-card h1 { font-size: 1.2rem; line-height: 1.1; margin: .02rem 0 .04rem; }
   .thread-origin { gap: .24rem; }
-  .title-project { min-width: 3.8rem; }
-  .title-host { min-width: 2.8rem; }
+  .title-project { flex: 0 1 auto; max-width: 11rem; }
+  .title-host,
+  .title-origin-sep { display: none; }
   .title-actions { gap: .2rem; }
 }
 .jump-latest { position: absolute; bottom: .65rem; right: 1.1rem; display: flex; gap: .2rem; align-items: center; min-height: max(44px,1.65rem); padding: .2rem .6rem; font-size: .74rem; color: var(--blue); background: var(--cell); border-color: var(--blue); }
@@ -804,9 +821,9 @@ p {
 .quota-button {
   flex: none;
   display: grid;
-  gap: .24rem;
+  gap: .28rem;
   min-height: 44px;
-  padding: .32rem .48rem .42rem;
+  padding: .36rem .5rem .44rem;
   text-align: left;
   background: var(--raised);
 }
@@ -818,8 +835,8 @@ p {
 }
 .quota-heading {
   color: var(--sub);
-  font-size: max(11px, .58rem);
-  line-height: 1.1;
+  font-size: max(11px, .64rem);
+  line-height: 1.15;
 }
 .quota-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quota-chevron {
@@ -834,16 +851,16 @@ p {
 .quota-summary, .quota-details {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .55rem;
+  gap: .58rem;
 }
 .quota-cell, .quota-window {
   display: grid;
   align-content: start;
-  gap: .16rem;
+  gap: .18rem;
   min-width: 0;
 }
 .quota-cell {
-  font-size: max(11px, .61rem);
+  font-size: max(12px, .66rem);
   color: var(--fg);
 }
 .quota-name strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -872,23 +889,26 @@ p {
 .quota-window { font-size: .83rem; padding-top: .35rem; }
 .quota-window .quota-name { align-items: center; overflow-wrap: anywhere; }
 
-/* The narrow rail's way out (Full workspace, Back to Vardek) matches the question page footer:
-   a compact icon-beside-label row, so the reply actions keep the height. */
-.cell.actions > .action-pair.rail-footer { flex: 0 0 auto; min-height: 0; }
+/* The narrow rail's way out (Full workspace, Back to Vardek): icon above single-line label
+   so labels never wrap to two cramped lines while reply actions keep the height. */
+.cell.actions > .action-pair.rail-footer { flex: 0 0 auto; min-height: 0; gap: .28rem; }
 .cell.actions > .rail-footer > .action {
   flex: 1;
-  flex-direction: row;
-  gap: .32rem;
-  min-height: max(44px, 2.25rem);
-  padding: .3rem .42rem;
-  font-size: max(12px, .7rem);
-  line-height: 1.18;
-  text-align: left;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: .16rem;
+  min-height: max(44px, 2.45rem);
+  padding: .22rem .2rem;
+  font-size: max(11px, .66rem);
+  line-height: 1.12;
+  text-align: center;
+  white-space: nowrap;
 }
-.cell.actions > .rail-footer > .action svg { width: 1.12em; height: 1.12em; }
-/* Below the 2x EDGE scale the 11px floor makes "Gemini 70%" wider than a third of the rail:
+.cell.actions > .rail-footer > .action svg { width: 1.05em; height: 1.05em; }
+/* Below the 2x EDGE scale the 12px floor makes "Gemini 70%" wider than a third of the rail:
    the figure sits under the provider name instead of colliding with the next cell. */
 @media (max-width: 1800px) {
-  .quota-summary { gap: .4rem; }
-  .quota-summary .quota-name { flex-direction: column; align-items: flex-start; gap: 0; }
+  .quota-summary { gap: .42rem; }
+  .quota-summary .quota-name { flex-direction: column; align-items: flex-start; gap: .06rem; }
 }
