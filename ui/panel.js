@@ -973,7 +973,23 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   scope.prepend(pager);
   pager.hidden = count === 1;
   const description = typeof request.detail === "string" ? request.detail : JSON.stringify(request.detail || {}, null, 2);
-  const body = el("pre", "approval-body", description);
+  const reasonMatch = description.match(/^([\s\S]*?)(\r?\n[ \t]*(?:\r?\n[ \t]*)*)(Reason:[\s\S]*)$/);
+  let body;
+  if (reasonMatch) {
+    body = el("div", "approval-body approval-body-split");
+    if (reasonMatch[1]) body.append(el("code", "approval-cmd", reasonMatch[1]));
+    const sep = el("span", "approval-sep", reasonMatch[2]);
+    sep.setAttribute("aria-hidden", "true");
+    const reasonDiv = el("div", "approval-reason");
+    reasonDiv.append(
+      el("span", "approval-reason-label", "Reason:"),
+      document.createTextNode(reasonMatch[3].slice("Reason:".length)),
+    );
+    body.append(sep, reasonDiv);
+  } else {
+    body = el("pre", "approval-body", description);
+  }
+  body.id = "approval-detail";
   body.tabIndex = 0;
 
   const options = (request.options || []).filter(o => Object.hasOwn(approvalDecisionOrder, o.id));
@@ -1000,23 +1016,6 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   if (options.length) {
     let feedbackOpen = Boolean(feedbackText);
     feedbackBox = el("div", "approval-feedback-box");
-    const toggleBtn = btn(
-      feedbackOpen ? "Hide note" : "Add note",
-      () => {
-        feedbackOpen = !feedbackOpen;
-        editor.hidden = !feedbackOpen;
-        toggleBtn.querySelector("span").textContent = feedbackOpen ? "Hide note" : feedbackText.trim() ? "Edit note" : "Add note";
-        if (feedbackOpen) {
-          input.focus({preventScroll:true});
-          editor.scrollIntoView({block:"nearest"});
-        }
-        requestAnimationFrame(() => main.dispatchEvent(new Event("scroll")));
-      },
-      "pill approval-feedback-toggle",
-      "detail",
-    );
-    toggleBtn.id = "approval-feedback-toggle";
-    toggleBtn.setAttribute("aria-expanded", String(feedbackOpen));
     const input = el("textarea", "approval-feedback-input");
     input.id = "approval-feedback-input";
     input.rows = 2;
@@ -1032,11 +1031,10 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
       clearBtn.hidden = true;
     }, "pill", "no");
     clearBtn.id = "approval-feedback-clear";
-    clearBtn.hidden = !feedbackText;
     input.oninput = () => {
       feedbackText = input.value.slice(0, 2000);
       counter.textContent = feedbackText.length + " / 2000";
-      clearBtn.hidden = !feedbackText;
+      clearBtn.hidden = !feedbackOpen || !feedbackText;
     };
     const keyboardBtn = btn("Keyboard", () => {
       const currentText = feedbackText;
@@ -1052,12 +1050,30 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
     }, "pill", "keyboard");
     keyboardBtn.id = "approval-feedback-keyboard";
     const editor = el("div", "approval-feedback-editor");
-    editor.hidden = !feedbackOpen;
-    editor.append(input, line("approval-feedback-actions", keyboardBtn, clearBtn, counter));
-    const syncToggleAria = () => toggleBtn.setAttribute("aria-expanded", String(!editor.hidden));
-    const prevClick = toggleBtn.onclick;
-    toggleBtn.onclick = () => { prevClick(); syncToggleAria(); };
-    feedbackBox.append(toggleBtn, editor);
+    editor.append(input);
+    const syncFeedbackUI = () => {
+      editor.hidden = !feedbackOpen;
+      keyboardBtn.hidden = !feedbackOpen;
+      clearBtn.hidden = !feedbackOpen || !feedbackText;
+      counter.hidden = !feedbackOpen;
+      dialog.classList.toggle("has-feedback-open", feedbackOpen);
+      toggleBtn.querySelector("span").textContent = feedbackOpen ? "Hide note" : feedbackText.trim() ? "Edit note" : "Add note";
+      toggleBtn.setAttribute("aria-expanded", String(feedbackOpen));
+    };
+    const toggleBtn = btn(
+      feedbackOpen ? "Hide note" : "Add note",
+      () => {
+        feedbackOpen = !feedbackOpen;
+        syncFeedbackUI();
+        if (feedbackOpen) input.focus({preventScroll:true});
+      },
+      "pill approval-feedback-toggle",
+      "detail",
+    );
+    toggleBtn.id = "approval-feedback-toggle";
+    syncFeedbackUI();
+    const toolbar = line("approval-feedback-toolbar", toggleBtn, keyboardBtn, clearBtn, counter);
+    feedbackBox.append(toolbar, editor);
   }
 
   const controls = line("approval-controls");
@@ -1067,11 +1083,12 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   for (const option of options) {
     const label = option.label || approvalFallbackLabels[option.id] || option.id;
     const isAllow = option.id === "accept" || option.id === "acceptForSession" || option.id === "acceptAlways";
+    const hasWarning = typeof option.warning === "string" && Boolean(option.warning.trim());
     const variantCls =
       option.id === "acceptForSession"
         ? "approval-allow approval-session"
         : option.id === "acceptAlways"
-          ? "approval-allow approval-always"
+          ? "approval-allow approval-always" + (hasWarning ? " approval-has-warning" : "")
           : option.id === "accept"
             ? "approval-allow"
             : option.id === "cancel"
@@ -1091,9 +1108,11 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   const offline = el("p","approval-offline", (env(t)?.name || t.environmentId) + " is offline. Reconnect to decide.");
   offline.setAttribute("role","status");
   offline.hidden = online(t);
+  const approvalHead = el("div", "approval-head");
+  approvalHead.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head);
   const main = el("div", "approval-main scroll");
-  main.append(scope, ...[SubagentControls.approvalSource(request)].filter(Boolean), head, body, ...[warningBox, feedbackBox].filter(Boolean), offline);
-  dialog.append(main, controls);
+  main.append(body, ...[warningBox, feedbackBox].filter(Boolean), offline);
+  dialog.append(approvalHead, main, controls);
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
   // A refresh that replaces or changes this request must invalidate the open decision.
   dialog.checkRequest = () => {
@@ -1113,7 +1132,6 @@ function inspectApproval(t, request, index, count, initialFeedback = "") {
   };
   document.body.append(dialog);
   dialog.showModal();
-  syncScrollFade(main);
 }
 
 // Keep single-item RPC results in memory only. A changing projection revision

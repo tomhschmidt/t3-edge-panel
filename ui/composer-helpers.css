@@ -300,9 +300,9 @@
   white-space: nowrap;
 }
 .cc-kind-command {
-  color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--blue) 36%, transparent);
+  color: var(--sub);
+  background: var(--cell);
+  border: 1px solid var(--line);
 }
 .cc-kind-skill {
   color: var(--violet);
@@ -349,7 +349,13 @@
 
 .cc-dialog .modal-foot {
   flex: none;
+  justify-content: flex-end;
 }
 .cc-dialog .modal-foot button {
-  min-height: max(44px, 2.4rem);
+  min-height: max(44px, 2.45rem);
+}
+.cc-dialog .modal-foot > button:only-child {
+  flex: 0 0 auto;
+  min-width: 11rem;
+  padding: 0 1.6rem;
 }

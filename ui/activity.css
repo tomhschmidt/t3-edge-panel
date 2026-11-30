@@ -21,9 +21,17 @@
 .approval-controls > :first-child { margin-right:auto; }
 .approval-decision { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; }
 .approval-decision svg { width:1rem; height:1rem; flex:none; }
-.approval-allow { color:var(--fg); border-color:var(--amber); }
-.approval-allow svg { color:var(--amber); }
+.approval-allow { color:var(--fg); border-color:var(--amber); background:color-mix(in srgb,var(--amber) 9%,var(--raised)); }
+.approval-allow svg { color:var(--fg); }
+.approval-deny { color:var(--fg); border-color:color-mix(in srgb,#f3a0a0 42%,var(--line)); background:color-mix(in srgb,#f3a0a0 8%,var(--raised)); }
 .approval-deny svg { color:#f3a0a0; }
+.approval-cancel { color:var(--sub); border-color:var(--line); background:var(--cell); }
+.approval-cancel svg { color:var(--sub); }
+.approval-body-split { white-space:normal; font-family:"Helvetica Neue",Helvetica,sans-serif; display:flex; flex-direction:column; gap:.42rem; }
+.approval-cmd { display:block; font:.9rem/1.38 Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--fg); }
+.approval-sep { display:none; }
+.approval-reason { padding-top:.38rem; border-top:1px solid var(--line-subtle); font:400 max(12px,.82rem)/1.36 "Helvetica Neue",Helvetica,sans-serif; color:var(--sub); white-space:pre-wrap; overflow-wrap:anywhere; }
+.approval-reason-label { font-weight:650; color:var(--fg); }
 .tool-message { min-width:0; }
 .tool-summary { display:block; position:relative; padding:.38rem 0 .38rem .85rem; cursor:pointer; list-style:none; }
 .tool-summary::-webkit-details-marker { display:none; }
@@ -62,21 +70,32 @@
 .approval-offline { color:var(--amber); font-size:.88rem; font-weight:600; flex:none; }
 
 /* Approval Inspector two-column wide layout & non-clipping narrow fallback. */
+.approval-inspector-dialog .approval-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: .28rem;
+  min-width: 0;
+}
 .approval-inspector-dialog .approval-main {
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: .42rem;
+  gap: .4rem;
   overflow: auto;
   overscroll-behavior: contain;
 }
 .approval-inspector-dialog .approval-body {
   flex: none;
-  min-height: 4.2rem;
-  min-height: calc(2.4lh + 1.1rem);
+  min-height: 3.6rem;
   max-height: 9rem;
+}
+.approval-inspector-dialog:has(.approval-feedback-editor:not([hidden])) .approval-body,
+.approval-inspector-dialog.has-feedback-open .approval-body {
+  min-height: 2.6rem;
+  max-height: 4.5rem;
 }
 .approval-inspector-dialog .approval-controls {
   flex: none;
@@ -89,23 +108,34 @@
 @media (min-aspect-ratio: 16/9) {
   .approval-inspector-dialog[open] {
     width: var(--modal-w-lg);
+    height: fit-content;
+    max-height: var(--modal-max-h);
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(13.5rem, 16rem);
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
-    gap: .75rem;
+    column-gap: .75rem;
+    row-gap: .42rem;
+  }
+  .approval-inspector-dialog .approval-head {
+    grid-column: 1;
+    grid-row: 1;
   }
   .approval-inspector-dialog .approval-main {
+    grid-column: 1;
+    grid-row: 2;
     padding-right: .15rem;
-    padding-bottom: .35rem;
+    padding-bottom: .12rem;
   }
   .approval-inspector-dialog .approval-controls {
+    grid-column: 2;
+    grid-row: 1 / -1;
     display: flex;
     flex-direction: column;
     flex-wrap: nowrap;
     justify-content: flex-start;
     align-items: stretch;
-    gap: .4rem;
+    gap: .38rem;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
@@ -117,13 +147,14 @@
   .approval-inspector-dialog .approval-controls > button {
     width: 100%;
     flex: none;
-    min-height: max(46px, 2.5rem);
+    min-height: max(46px, 2.35rem);
     margin-left: 0;
   }
   .approval-inspector-dialog .approval-controls > :first-child {
     order: 99;
     margin-right: 0;
     margin-top: auto;
+    border-color: var(--line-subtle);
   }
   .approval-inspector-dialog .approval-controls > .approval-allow {
     order: 1;
@@ -143,6 +174,27 @@
 }
 
 @media (min-aspect-ratio: 16/9) and (max-height: 440px) {
+  .approval-inspector-dialog[open] {
+    row-gap: .26rem;
+  }
+  .approval-inspector-dialog .approval-head {
+    gap: .14rem;
+  }
+  .approval-inspector-dialog .approval-main {
+    gap: .26rem;
+  }
+  .approval-inspector-dialog:has(.approval-feedback-editor:not([hidden])) .approval-body,
+  .approval-inspector-dialog.has-feedback-open .approval-body {
+    min-height: 2.2rem;
+    max-height: 4.5rem;
+    padding: .38rem .56rem;
+  }
+  .approval-inspector-dialog .approval-body-split {
+    gap: .26rem;
+  }
+  .approval-inspector-dialog .approval-reason {
+    padding-top: .24rem;
+  }
   .approval-inspector-dialog .approval-controls {
     gap: .24rem;
   }

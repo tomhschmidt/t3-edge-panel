@@ -112,12 +112,20 @@
 .lifecycle-danger svg {
   color: #f38ba8;
 }
+.lifecycle-dialog .modal-foot {
+  justify-content: flex-end;
+}
 .lifecycle-dialog .modal-foot button {
   min-height: max(44px, 2.45rem);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
+}
+.lifecycle-dialog .modal-foot > button:only-child {
+  flex: 0 0 auto;
+  min-width: 11rem;
+  padding: 0 1.6rem;
 }
 .lifecycle-dialog .modal-foot svg {
   width: 0.95rem;
