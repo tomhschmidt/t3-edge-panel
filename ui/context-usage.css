@@ -77,9 +77,11 @@
 @media (max-width: 1500px) {
   .cu-chip,
   .goal-chip {
+    min-height: max(44px, 1.45rem);
     padding: .1rem .32rem;
     gap: .18rem;
-    font-size: 12px;
+    font-size: max(12px, .7rem);
+    line-height: 1.15;
   }
 }
 .goal-chip:active {

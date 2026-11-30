@@ -4,6 +4,13 @@ const readingPositions = new Map();
 function nearLatest(scroller) {
   return !scroller.hasNewer && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 22;
 }
+function syncHistoryScrollCue(scroller) {
+  if (!scroller) return;
+  const canUp = scroller.scrollTop > 4;
+  if (scroller.classList.contains("can-scroll-up") !== canUp) {
+    scroller.classList.toggle("can-scroll-up", canUp);
+  }
+}
 function detailsKey(d) {
   if (d.dataset.workGroupId) return "wg:" + d.dataset.workGroupId;
   const id = d.closest("article")?.dataset.messageId;
@@ -152,7 +159,10 @@ function updateTimeline(scroller, thread, detail) {
   if (!request && previous && previous.start === start && previous.warning === warning && previous.emptyText === emptyText &&
       previous.activity === activity && previous.groupSignature === grouped.signature &&
       previous.rows.size === entries.length && scroller.hasNewer === hasNewer &&
-      entries.every(([, value], i) => scroller.articles[i] === value.node)) return;
+      entries.every(([, value], i) => scroller.articles[i] === value.node)) {
+    syncHistoryScrollCue(scroller);
+    return;
+  }
   scroller.hasNewer = hasNewer;
   scroller.articles = entries.map(([, value]) => value.node);
   function turn(nextStart, align, pageSize = transcriptPageSize) {
@@ -207,8 +217,11 @@ function restoreReading(scroller, threadKey) {
     }
   }
   const jump = document.getElementById("jump-latest");
-  if (!jump) return;
-  jump.onclick = () => scroller.showLatest();
-  scroller.onscroll = () => { jump.hidden = nearLatest(scroller); };
+  if (jump) jump.onclick = () => scroller.showLatest();
+  scroller.onscroll = () => {
+    syncHistoryScrollCue(scroller);
+    if (jump) jump.hidden = nearLatest(scroller);
+  };
   scroller.onscroll();
+  requestAnimationFrame(() => syncHistoryScrollCue(scroller));
 }

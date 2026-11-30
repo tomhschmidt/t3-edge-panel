@@ -90,6 +90,56 @@
   display: none;
 }
 
+@media (max-width: 1500px) {
+  .prompt-suggestion {
+    min-height: 44px;
+    padding: 0 .22rem 0 .44rem;
+    gap: .36rem;
+  }
+  .ps-body {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 44px;
+    padding: 0 .16rem;
+    gap: .38rem;
+    overflow: hidden;
+  }
+  .ps-kicker {
+    flex: none;
+    white-space: nowrap;
+    font-size: 10px;
+    letter-spacing: .03em;
+    gap: .2rem;
+  }
+  .ps-kicker svg {
+    width: .78rem;
+    height: .78rem;
+  }
+  .ps-text {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    display: block;
+    -webkit-line-clamp: unset;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+  .ps-use {
+    min-height: 44px;
+    padding: .16rem .54rem;
+    font-size: 12.5px;
+  }
+  .ps-dismiss {
+    min-width: 44px;
+    min-height: 44px;
+    padding: .16rem;
+  }
+}
+
 /* Keep #jump-latest clear of the suggestion bar (and any limit/error strip beneath it). */
 .conversation.has-suggestion-slot > .jump-latest {
   bottom: calc(.65rem + .25rem + var(--suggestion-slot-space, 0px));

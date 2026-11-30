@@ -60,8 +60,8 @@
 .title-status .state.working {
   font-weight: 600;
   padding: .06rem .46rem;
-  border-color: color-mix(in srgb, var(--violet) 42%, var(--line));
-  background: color-mix(in srgb, var(--violet) 12%, var(--cell));
+  border-color: color-mix(in srgb, var(--violet) 58%, var(--line));
+  background: color-mix(in srgb, var(--violet) 16%, var(--cell));
 }
 .title-status .state.waiting {
   color: var(--blue);
@@ -94,37 +94,38 @@
   animation: live-spin 2.4s linear infinite;
   animation-delay: var(--live-sync, 0ms);
 }
-.row-status { display: flex; align-items: center; gap: .28rem; min-width: 0; flex: 0 1 auto; }
+.row-status { display: flex; align-items: center; gap: .22rem; min-width: 0; flex: 0 1 auto; }
 .row-status .state { flex: none; white-space: nowrap; }
-.row-status .background-work { flex: 0 8 auto; min-width: 0; max-width: 4.6rem; font-size: .62rem; gap: .2rem; }
+.row-status .background-work { flex: 0 4 auto; min-width: 0; font-size: max(10px, .58rem); gap: .18rem; }
 .title-status .background-work {
-  font-size: max(11px, .68rem);
-  line-height: 1.2;
-  padding: .08rem .42rem;
+  font-size: max(10.5px, .63rem);
+  font-weight: 500;
+  line-height: 1.15;
+  padding: .05rem .36rem;
   border-radius: 999px;
-  border: 1px dashed color-mix(in srgb, var(--line) 90%, transparent);
-  background: color-mix(in srgb, var(--cell) 72%, transparent);
-  color: var(--sub);
+  border: 1px dashed color-mix(in srgb, var(--line) 68%, transparent);
+  background: transparent;
+  color: color-mix(in srgb, var(--sub) 88%, transparent);
 }
 .title-status .background-work::before {
   content: "BG";
   flex: none;
-  font-size: max(10px, .56rem);
+  font-size: max(9.5px, .52rem);
   font-weight: 700;
   letter-spacing: .04em;
-  padding: .04rem .26rem;
+  padding: .02rem .22rem;
   border-radius: .2rem;
-  background: color-mix(in srgb, var(--sub) 18%, transparent);
-  color: var(--sub);
+  background: color-mix(in srgb, var(--sub) 12%, transparent);
+  color: color-mix(in srgb, var(--sub) 85%, transparent);
 }
 .title-status .background-work.holds {
-  color: var(--blue);
-  border-color: color-mix(in srgb, var(--blue) 48%, var(--line));
-  background: color-mix(in srgb, var(--blue) 8%, var(--cell));
+  color: color-mix(in srgb, var(--blue) 82%, var(--sub));
+  border-color: color-mix(in srgb, var(--blue) 36%, var(--line));
+  background: color-mix(in srgb, var(--blue) 5%, transparent);
 }
 .title-status .background-work.holds::before {
-  background: color-mix(in srgb, var(--blue) 20%, transparent);
-  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  color: color-mix(in srgb, var(--blue) 82%, var(--sub));
 }
 @media (max-width: 1500px) {
   .title-status {

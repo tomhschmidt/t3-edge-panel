@@ -166,7 +166,8 @@ p {
   font-size: 0.75rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  min-height: 2rem;
+  min-height: max(44px, 2rem);
+  min-width: 44px;
   color: var(--sub);
   display: flex;
   align-items: center;
@@ -759,8 +760,8 @@ p {
 .row-project > span, .row-model > span, .title-project > span, .title-model > span {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.row-metadata { justify-content: space-between; gap: .24rem; }
-.row-metadata > .row-model { flex: 1 1 0%; min-width: 3.4rem; overflow: hidden; }
+.row-metadata { justify-content: space-between; gap: .18rem; }
+.row-metadata > .row-model { flex: 1 1 0%; min-width: 4.2rem; overflow: hidden; }
 .row-metadata .state { font-size: .68rem; flex: none; white-space: nowrap; }
 .row-project .row-origin { margin-left: auto; font-size: .61rem; opacity: .92; flex-shrink: 2; }
 .draft-indicator { color: var(--amber); flex: none; }
@@ -802,13 +803,13 @@ p {
 .title-actions { margin-left: auto; display: inline-flex; align-items: center; gap: .26rem; flex: none; }
 .title-model { font-size: .72rem; color: var(--sub); }
 @media (max-width: 1500px) {
-  .title-card { padding: .14rem .62rem .18rem; }
-  .title-card h1 { font-size: 1.2rem; line-height: 1.1; margin: .02rem 0 .04rem; }
-  .thread-origin { gap: .24rem; }
+  .title-card { padding: 1px .55rem 2px; }
+  .title-card h1 { font-size: 1.05rem; line-height: 1.06; margin: 0; }
+  .thread-origin { gap: .22rem; }
   .title-project { flex: 0 1 auto; max-width: 11rem; }
   .title-host,
   .title-origin-sep { display: none; }
-  .title-actions { gap: .2rem; }
+  .title-actions { gap: .18rem; }
 }
 .jump-latest { position: absolute; bottom: .65rem; right: 1.1rem; display: flex; gap: .2rem; align-items: center; min-height: max(44px,1.65rem); padding: .2rem .6rem; font-size: .74rem; color: var(--blue); background: var(--cell); border-color: var(--blue); }
 .jump-latest svg { height: 1em; width: 1em; }
@@ -846,6 +847,18 @@ p {
   padding: .36rem .5rem .44rem;
   text-align: left;
   background: var(--raised);
+}
+.quota-button.quota-empty {
+  align-content: center;
+  padding: .34rem .55rem;
+  background: color-mix(in srgb, var(--raised) 70%, var(--cell));
+  border-color: var(--line-subtle);
+}
+.quota-button.quota-empty .quota-heading {
+  align-items: center;
+  font-size: max(12px, .7rem);
+  font-weight: 500;
+  color: var(--sub);
 }
 .quota-heading, .quota-name {
   display: flex;

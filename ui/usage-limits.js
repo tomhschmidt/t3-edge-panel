@@ -69,11 +69,13 @@ const usageLimits = (() => {
     const v = view();
     const cells = line("quota-summary");
     const descriptions = [];
+    let hasAny = false;
     for (const [id, name] of providers) {
       const reading = v[id];
       // Overage budgets apply only once the plan windows run out.
       const limits = windows(reading).filter(w => w.summary !== false);
       const used = limits.length ? Math.max(...limits.map(w => w.usedPercent)) : null;
+      if (used !== null) hasAny = true;
       const value = used === null ? "—" : remaining(used);
       const saved = used !== null && stale(reading);
       const missing = reading?.needsUsageAccess ? "needs usage access"
@@ -90,8 +92,21 @@ const usageLimits = (() => {
     const heading = el("span", "quota-heading");
     const chevron = el("span", "quota-chevron");
     chevron.setAttribute("aria-hidden", "true");
-    heading.append(el("span", "quota-host", title), chevron);
     button.setAttribute("aria-label", title + ". " + descriptions.join(", ") + ". Show usage limits");
+    if (!hasAny) {
+      const anyLoading = providers.some(([id]) => v[id]?.loading);
+      const emptyLabel = anyLoading
+        ? "Checking usage limits…"
+        : v.local === false
+          ? "Usage limits · " + hostName(v)
+          : "Usage limits · tap to check";
+      button.classList.add("quota-empty");
+      heading.append(el("span", "quota-host quota-empty-label", emptyLabel), chevron);
+      button.replaceChildren(heading);
+      return;
+    }
+    button.classList.remove("quota-empty");
+    heading.append(el("span", "quota-host", title), chevron);
     button.replaceChildren(heading, cells);
   }
 
