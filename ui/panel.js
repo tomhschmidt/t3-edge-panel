@@ -835,7 +835,10 @@ function titleCard(t) {
     ...(actions.length ? [line("title-actions", ...actions)] : []),
   );
   const model = PanelThreadSettings.control(t);
-  const status = line("title-status", ...[PanelContextUsage.goalChip(t), PanelContextUsage.usageChip(t), backgroundBadge(t, true), statusChip(t, "title")].filter(Boolean));
+  const goalChip = PanelContextUsage.goalChip(t);
+  const goalRunning = Boolean(goalChip && (goalChip.dataset.status === "active" || goalChip.dataset.status === "running"));
+  const showState = !(goalRunning && online(t) && t.state === "idle");
+  const status = line("title-status", ...[goalChip, PanelContextUsage.usageChip(t), backgroundBadge(t, true), showState ? statusChip(t, "title") : null].filter(Boolean));
   return AgentPlan.decorate(section("inset title-card", origin, line("title-line", el("h1", "", t.title || "Untitled thread")), line("title-meta", model, status)), t);
 }
 function workspace(t = current()) {

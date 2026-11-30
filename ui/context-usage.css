@@ -67,12 +67,20 @@
 }
 
 .goal-chip {
-  flex: 0 1 auto;
+  flex: none;
   min-width: 44px;
-  max-width: 11.5rem;
+  max-width: none;
   color: var(--goal-accent);
   border-color: color-mix(in srgb, var(--goal-accent) 48%, var(--line));
   background: color-mix(in srgb, var(--goal-accent) 10%, var(--cell));
+}
+@media (max-width: 1500px) {
+  .cu-chip,
+  .goal-chip {
+    padding: .1rem .32rem;
+    gap: .18rem;
+    font-size: 12px;
+  }
 }
 .goal-chip:active {
   background: color-mix(in srgb, var(--goal-accent) 20%, var(--cell));

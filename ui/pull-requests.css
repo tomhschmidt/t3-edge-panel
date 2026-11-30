@@ -56,7 +56,7 @@
   white-space: nowrap;
 }
 .title-card.has-plan .branch-chip {
-  max-width: 9rem;
+  max-width: 11rem;
 }
 .branch-chip:disabled {
   color: var(--sub);
@@ -148,22 +148,65 @@
 
 @media (max-width: 1500px) {
   .pr-chip {
-    padding: .14rem .4rem;
-    gap: .2rem;
+    padding: .14rem .36rem;
+    gap: .22rem;
   }
   .pr-chip-status {
     display: none;
   }
+  /* Non-color status glyph so PR failure/pass/pending remains readable at 1280x360 and in grayscale. */
+  .pr-chip.pr-tone-failing::after,
+  .pr-chip.pr-tone-passing::after,
+  .pr-chip.pr-tone-merged::after,
+  .pr-chip.pr-tone-pending::after,
+  .pr-chip.pr-tone-warn::after,
+  .pr-chip.pr-tone-draft::after,
+  .pr-chip.pr-tone-closed::after {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 .16rem;
+    border-radius: .2rem;
+    background: color-mix(in srgb, var(--pr-accent) 22%, transparent);
+    color: var(--pr-accent);
+    font: 700 11px/1 "Helvetica Neue", Helvetica, sans-serif;
+    flex: none;
+  }
+  .pr-chip.pr-tone-failing::after { content: "✕"; }
+  .pr-chip.pr-tone-passing::after,
+  .pr-chip.pr-tone-merged::after { content: "✓"; }
+  .pr-chip.pr-tone-pending::after { content: "⋯"; }
+  .pr-chip.pr-tone-warn::after { content: "!"; }
+  .pr-chip.pr-tone-draft::after { content: "Draft"; font-size: 10px; }
+  .pr-chip.pr-tone-closed::after { content: "Closed"; font-size: 10px; }
   .issue-chip {
     padding: .14rem .38rem;
     gap: .2rem;
   }
   .branch-chip {
+    flex: 0 3 auto;
+    min-width: 3.4rem;
     max-width: 10.5rem;
     padding: .08rem .34rem;
   }
   .title-card.has-plan .branch-chip {
-    max-width: 7.5rem;
+    max-width: 8.5rem;
+  }
+  /* Dense compact header (plan + PR): yield branch text first so project name stays untruncated. */
+  .title-card.has-plan:has(.pr-chip) .branch-chip {
+    flex: none;
+    min-width: 0;
+    padding: .08rem .28rem;
+    gap: .18rem;
+  }
+  .title-card.has-plan:has(.pr-chip) .branch-chip .branch-name {
+    display: none;
+  }
+  .title-card.has-plan:has(.pr-chip) .branch-chip:not(.is-worktree)::after {
+    content: "Git";
+    font: 600 10px/1 "Helvetica Neue", Helvetica, sans-serif;
+    color: var(--sub);
   }
 }
 
