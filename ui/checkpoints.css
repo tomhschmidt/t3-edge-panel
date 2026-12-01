@@ -59,7 +59,7 @@
   background: var(--cell);
   border: 1px solid var(--line);
   color: var(--sub);
-  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-family: var(--font-sans);
   font-size: max(12px, 0.76rem);
   font-weight: 600;
   line-height: 1.2;

@@ -1,23 +1,29 @@
 .create-config { gap:.48rem; }
 .create-config > .label,.create-actions > .label { padding:.3rem .12rem; }
-.create-settings { display:flex; flex-direction:column; gap:.26rem; flex:1; }
+.create-settings { display:flex; flex-direction:column; gap:.08rem; flex:1; }
 .create-settings > button { flex:none; }
 .create-setting {
   position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:.09rem;
-  min-height:max(44px,2.36rem); padding:.24rem 1.05rem .24rem .45rem; text-align:left;
+  min-height:max(44px,2.36rem); padding:.28rem 1.05rem .28rem .52rem; text-align:left;
+  border-color:transparent; background:transparent; border-radius:var(--r-md);
 }
-.create-setting small { color:var(--sub); font-weight:500; font-size:.65rem; line-height:1.2; }
-.create-setting strong { color:var(--fg); font-size:.87rem; line-height:1.22; overflow-wrap:anywhere; }
+.create-setting:hover,
+.create-setting:active {
+  background:color-mix(in srgb,var(--raised) 70%,transparent);
+  border-color:var(--line-subtle);
+}
+.create-setting small { color:var(--sub); font-weight:500; font-size:max(12px,.68rem); line-height:1.2; }
+.create-setting strong { color:var(--fg); font-size:.9rem; line-height:1.22; overflow-wrap:anywhere; }
 .create-setting::after {
-  content:""; position:absolute; right:.43rem; top:50%; width:.34rem; height:.34rem;
+  content:""; position:absolute; right:.48rem; top:50%; width:.34rem; height:.34rem;
   border:solid var(--sub); border-width:0 1.5px 1.5px 0; transform:translateY(-75%) rotate(45deg);
 }
-.create-center { display:flex; flex-direction:column; gap:.3rem; padding:.32rem; overflow:hidden; }
-.create-head { display:flex; flex-direction:column; gap:.17rem; padding:.54rem .7rem; }
-.create-head h1 { font-size:1.37rem; letter-spacing:-.035em; }
-.create-head .meta { font-family:"Helvetica Neue",Helvetica,sans-serif; font-weight:500; overflow-wrap:anywhere; }
-.create-editor { flex:1; min-height:0; display:flex; padding:.5rem .58rem; }
-.create-prompt { margin:0; padding:.15rem; font-size:1.15rem; line-height:1.36; }
+.create-center { display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden; }
+.create-head { display:flex; flex-direction:column; gap:.17rem; padding:.56rem 1rem .48rem; border-bottom:1px solid var(--line-subtle); background:transparent; border-radius:0; }
+.create-head h1 { font-size:1.38rem; letter-spacing:-.025em; }
+.create-head .meta { font-family:var(--font-sans); font-weight:500; overflow-wrap:anywhere; }
+.create-editor { flex:1; min-height:0; display:flex; padding:.6rem .95rem; background:transparent; border-radius:0; }
+.create-prompt { margin:0; padding:.15rem; font-size:1.15rem; line-height:1.42; }
 .create-prompt::placeholder { color:var(--sub); }
 .create-actions button { min-height:44px; }
 .create-actions > .pill,.create-actions .action-pair .pill { font-size:.74rem; min-height:max(44px,1.65rem); padding:.2rem .4rem; }
@@ -32,11 +38,14 @@
 .create-option small { color:var(--sub); font-size:.73rem; }
 .create-option[aria-pressed=true] { background:var(--raised); color:var(--fg); border-color:var(--blue); }
 .create-settings > .create-option {
-  min-height:max(44px,2.36rem); padding:.24rem .45rem;
-  background:var(--cell); border-color:var(--line); color:var(--fg); font-size:.87rem;
+  min-height:max(44px,2.36rem); padding:.28rem .52rem;
+  background:transparent; border-color:transparent; border-radius:var(--r-md); color:var(--fg); font-size:.88rem;
+}
+.create-settings > .create-option:hover {
+  background:color-mix(in srgb,var(--raised) 70%,transparent);
 }
 .create-settings > .create-option[aria-pressed=true] {
-  background:var(--cell); border-color:var(--line); color:var(--fg);
+  background:transparent; border-color:transparent; color:var(--fg);
 }
 .create-settings > .create-option small {
   position:relative; flex:none; display:inline-flex; align-items:center; gap:.38rem;

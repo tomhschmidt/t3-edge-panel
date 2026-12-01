@@ -28,9 +28,7 @@ dialog.recovered-draft {
   background: var(--bg);
   color: var(--fg);
   font:
-    400 1.12rem/1.4 "Helvetica Neue",
-    Helvetica,
-    sans-serif;
+    400 1.12rem/1.4 var(--font-sans);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   user-select: text;

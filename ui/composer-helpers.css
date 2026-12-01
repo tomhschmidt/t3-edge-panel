@@ -5,12 +5,13 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: .45rem;
+  gap: .5rem;
   min-width: 0;
-  padding: .2rem .26rem .2rem .55rem;
-  border: 1px solid color-mix(in srgb, var(--blue) 42%, var(--line));
-  border-radius: .36rem;
-  background: var(--raised);
+  padding: .34rem .75rem .34rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--line-subtle);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--raised) 48%, transparent);
 }
 
 .ps-body {
@@ -321,7 +322,7 @@
 }
 
 .cc-item[data-kind="skill"]:has(.cc-item-token) .cc-item-name {
-  font: 600 max(13px, .88rem)/1.2 "Helvetica Neue", Helvetica, sans-serif;
+  font: 600 max(13px, .88rem)/1.2 var(--font-sans);
 }
 
 .cc-item-token,

@@ -14,7 +14,7 @@
 }
 .limit-card.chatgpt .limit-text { color: var(--sub); font-weight: 500; }
 .limit-error {
-  color: #f3a0a0; font-size: max(12px, .76rem); line-height: 1.2;
+  color: var(--red); font-size: max(12px, .76rem); line-height: 1.2;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere;
 }
 .limit-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem; max-width: 62%; }
@@ -26,13 +26,13 @@
 
 /* A run error is quieter: no fill, one line until opened. */
 .limit-notice { background: transparent; }
-.limit-notice.error { border-color: color-mix(in srgb, #f3a0a0 38%, var(--line)); }
-.limit-notice.error > svg { color: #f3a0a0; }
+.limit-notice.error { border-color: color-mix(in srgb, var(--red) 38%, var(--line)); }
+.limit-notice.error > svg { color: var(--red); }
 .limit-notice-text {
   margin: 0; color: var(--sub); font-size: max(12px, .78rem); line-height: 1.3;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.limit-lead { font-weight: 650; color: #f3a0a0; }
+.limit-lead { font-weight: 650; color: var(--red); }
 .limit-notice.warning .limit-lead { color: var(--amber); }
 .limit-notice.open { align-items: flex-start; }
 .limit-notice.open > svg { margin-top: .5rem; }
@@ -50,4 +50,4 @@
 
 /* T3's Limited and Failed row states. */
 .state.limited { color: var(--amber); }
-.state.failed { color: #f3a0a0; }
+.state.failed { color: var(--red); }

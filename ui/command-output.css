@@ -28,7 +28,7 @@
 /* +additions −deletions on a file change row. */
 .tool-diffstat { display: inline-flex; gap: .3rem; font: 600 .75rem/1 Menlo, monospace; font-variant-numeric: tabular-nums; }
 .tool-diffstat .diff-add { color: var(--green); }
-.tool-diffstat .diff-del { color: #f3a0a0; }
+.tool-diffstat .diff-del { color: var(--red); }
 
 /* A running tool row: the status dot ripples on the shared liveness clock (liveness.css). */
 .tool-live-dot {

@@ -23,14 +23,14 @@
 .approval-decision svg { width:1rem; height:1rem; flex:none; }
 .approval-allow { color:var(--fg); border-color:var(--amber); background:color-mix(in srgb,var(--amber) 17%,var(--raised)); font-weight:700; }
 .approval-allow svg { color:var(--fg); }
-.approval-deny { color:var(--fg); border-color:color-mix(in srgb,#f3a0a0 42%,var(--line)); background:color-mix(in srgb,#f3a0a0 8%,var(--raised)); }
-.approval-deny svg { color:#f3a0a0; }
+.approval-deny { color:var(--fg); border-color:color-mix(in srgb,var(--red) 42%,var(--line)); background:color-mix(in srgb,var(--red) 8%,var(--raised)); }
+.approval-deny svg { color:var(--red); }
 .approval-cancel { color:var(--sub); border-color:var(--line); background:var(--cell); }
 .approval-cancel svg { color:var(--sub); }
-.approval-body-split { white-space:normal; font-family:"Helvetica Neue",Helvetica,sans-serif; display:flex; flex-direction:column; gap:.42rem; }
+.approval-body-split { white-space:normal; font-family:var(--font-sans); display:flex; flex-direction:column; gap:.42rem; }
 .approval-cmd { display:block; font:.9rem/1.38 Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--fg); }
 .approval-sep { display:none; }
-.approval-reason { padding-top:.38rem; border-top:1px solid var(--line-subtle); font:400 max(12px,.82rem)/1.36 "Helvetica Neue",Helvetica,sans-serif; color:var(--sub); white-space:pre-wrap; overflow-wrap:anywhere; }
+.approval-reason { padding-top:.38rem; border-top:1px solid var(--line-subtle); font:400 max(12px,.82rem)/1.36 var(--font-sans); color:var(--sub); white-space:pre-wrap; overflow-wrap:anywhere; }
 .approval-reason-label { font-weight:650; color:var(--fg); }
 .tool-message { min-width:0; }
 .tool-summary { display:block; position:relative; padding:.38rem 0 .38rem .85rem; cursor:pointer; list-style:none; }
@@ -43,7 +43,7 @@
 .tool-meta { font-size:.75rem; flex:none; white-space:nowrap; }
 .tool-status { font-weight:650; color:var(--sub); }
 .tool-completed,.tool-succeeded { color:var(--green); }
-.tool-failed { color:#f3a0a0; }
+.tool-failed { color:var(--red); }
 .tool-running { color:var(--violet); }
 .tool-waiting,.tool-pending { color:var(--amber); }
 .tool-time { color:var(--sub); font-variant-numeric:tabular-nums; }

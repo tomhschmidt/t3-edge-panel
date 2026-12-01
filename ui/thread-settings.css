@@ -7,14 +7,14 @@
   min-height: max(44px, 1.45rem);
   display: inline-flex;
   align-items: center;
-  gap: .28rem;
-  padding: .12rem .44rem .12rem .32rem;
-  margin: 0 0 0 -.28rem;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: .3rem;
-  background: var(--cell);
+  gap: .3rem;
+  padding: .12rem .42rem .12rem .22rem;
+  margin: 0 0 0 -.22rem;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
   color: var(--sub);
-  font-size: .72rem;
+  font-size: max(13px, .76rem);
   font-weight: 500;
   line-height: 1.2;
   text-align: left;
@@ -22,17 +22,21 @@
   overflow: hidden;
   max-width: 100%;
 }
+.thread-settings-chip:hover {
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+  border-color: var(--line-subtle);
+}
 @media (max-width: 1500px) {
   .thread-settings-chip {
     min-height: max(44px, 1.45rem);
-    gap: .2rem;
-    padding: .1rem .32rem .1rem .24rem;
-    margin: 0 0 0 -.24rem;
-    font-size: max(12px, .7rem);
+    gap: .22rem;
+    padding: .1rem .3rem .1rem .16rem;
+    margin: 0 0 0 -.16rem;
+    font-size: max(12px, .72rem);
   }
   .thread-settings-chip .ts-badge {
-    padding: .04rem .24rem;
-    font-size: 11.5px;
+    padding: .04rem .22rem;
+    font-size: 12px;
   }
 }
 .thread-settings-chip::after {
@@ -74,33 +78,33 @@
   align-items: center;
   padding: .04rem .3rem;
   border-radius: .24rem;
-  font-size: max(10px, .62rem);
+  font-size: max(12px, .68rem);
   font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 }
 .ts-badge-opt {
   color: var(--sub);
-  background: color-mix(in srgb, var(--line) 55%, transparent);
+  background: color-mix(in srgb, var(--line) 42%, transparent);
 }
 .ts-badge-plan {
   color: var(--violet);
-  background: color-mix(in srgb, var(--violet) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--violet) 42%, transparent);
+  background: color-mix(in srgb, var(--violet) 12%, transparent);
+  border: 0;
 }
 .ts-badge-mode {
   color: var(--sub);
-  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
-  background: transparent;
+  border: 0;
+  background: color-mix(in srgb, var(--line) 38%, transparent);
 }
 .ts-badge-mode[data-mode="approval-required"] {
   color: var(--amber);
-  border-color: color-mix(in srgb, var(--amber) 45%, transparent);
+  background: color-mix(in srgb, var(--amber) 12%, transparent);
 }
 .ts-badge-mode[data-mode="full-access"] {
   color: var(--amber);
-  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
-  background: color-mix(in srgb, var(--amber) 12%, var(--cell));
+  border: 0;
+  background: color-mix(in srgb, var(--amber) 13%, transparent);
 }
 .ts-choice[data-runtime-mode="full-access"] {
   color: var(--amber);
@@ -314,11 +318,20 @@
   align-items: flex-start;
   gap: .55rem .95rem;
 }
+.ts-dialog .modal-foot button:not(.ts-save) {
+  color: var(--sub);
+  border-color: var(--line-subtle);
+  background: transparent;
+}
+.ts-dialog .modal-foot button:not(.ts-save):hover {
+  color: var(--fg);
+  background: color-mix(in srgb, var(--raised) 70%, transparent);
+}
 .ts-save:disabled {
   background: color-mix(in srgb, var(--blue) 7%, var(--cell));
   border-color: color-mix(in srgb, var(--blue) 36%, var(--line));
   color: color-mix(in srgb, var(--blue) 52%, var(--sub));
-  opacity: 0.68;
+  opacity: 0.76;
   font-weight: 600;
 }
 .ts-save:disabled svg {

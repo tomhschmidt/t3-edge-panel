@@ -3,12 +3,19 @@
 .title-line h1 { flex: 1; min-width: 0; }
 .triage-chip {
   flex: none; display: inline-flex; align-items: center; gap: .3rem;
-  min-height: max(44px, 1.45rem); padding: .16rem .5rem;
-  font-size: max(12px, .74rem); font-weight: 600; color: var(--sub); white-space: nowrap;
+  min-height: max(44px, 1.45rem); padding: .16rem .46rem;
+  border-color: transparent; background: transparent;
+  font-size: max(12px, .76rem); font-weight: 600; color: var(--sub); white-space: nowrap;
+}
+.triage-chip:hover,
+.triage-chip:active {
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+  border-color: var(--line-subtle);
+  color: var(--fg);
 }
 .triage-chip svg { width: .95rem; height: .95rem; flex: none; }
-.triage-chip.settled { color: var(--green); border-color: color-mix(in srgb, var(--green) 45%, var(--line)); }
-.triage-chip.snoozed { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); }
+.triage-chip.settled { color: var(--green); background: color-mix(in srgb, var(--green) 11%, transparent); border-color: transparent; }
+.triage-chip.snoozed { color: var(--blue); background: color-mix(in srgb, var(--blue) 11%, transparent); border-color: transparent; }
 
 .triage-dialog { gap: .55rem; width: min(44rem, 92vw); max-height: 96vh; padding: .7rem .85rem; }
 .triage-dialog h2 { font-size: 1.2rem; }

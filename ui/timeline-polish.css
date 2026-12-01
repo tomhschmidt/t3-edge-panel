@@ -32,18 +32,18 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0.14rem 0.55rem;
-  font-size: max(12px, 0.72rem);
+  font-size: max(12px, 0.74rem);
   font-weight: 600;
   color: var(--sub);
   background: transparent;
-  border-color: color-mix(in srgb, var(--line) 85%, transparent);
+  border-color: transparent;
   border-radius: 0.34rem;
 }
 .msg-copy:hover,
 .msg-copy:active {
   color: var(--fg);
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--cell));
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--raised) 85%, transparent);
 }
 @media (max-width: 1500px) {
   .msg-head {
@@ -59,7 +59,7 @@
     content: "";
     position: absolute;
     inset: 9px 0;
-    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+    border: 1px solid transparent;
     border-radius: 0.3rem;
     pointer-events: none;
   }
@@ -70,8 +70,8 @@
   }
   .msg-copy:hover::before,
   .msg-copy:active::before {
-    border-color: var(--blue);
-    background: color-mix(in srgb, var(--blue) 12%, var(--cell));
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--raised) 85%, transparent);
   }
 }
 
@@ -95,7 +95,7 @@
   margin-top: 0.75rem;
 }
 .msg-user .msg-copy {
-  border-color: color-mix(in srgb, var(--blue) 30%, var(--line));
+  border-color: transparent;
 }
 .msg-user.queued-message {
   background: color-mix(in srgb, var(--amber) 9%, var(--cell));

@@ -10,8 +10,10 @@
 .plan-chip {
   grid-column: 2; grid-row: 1 / span 3; align-self: stretch;
   display: flex; flex-direction: column; justify-content: center; gap: .22rem;
-  min-height: 44px; min-width: 0; padding: .3rem .55rem; text-align: left;
-  background: var(--cell);
+  min-height: 44px; min-width: 0; padding: .34rem .58rem; text-align: left;
+  background: color-mix(in srgb, var(--raised) 55%, transparent);
+  border-color: var(--line-subtle);
+  border-radius: var(--r-md);
 }
 .plan-chip[aria-expanded=true] { border-color: var(--blue); }
 .plan-chip-head { display: flex; align-items: baseline; justify-content: space-between; gap: .4rem; }
@@ -74,8 +76,8 @@
     display: grid;
     grid-template-rows: auto auto auto;
     row-gap: 0;
-    padding-top: 1px;
-    padding-bottom: 1px;
+    padding-top: 0;
+    padding-bottom: 0;
   }
   .title-card:not(:has(.pr-chip, .issue-chip, .changes-chip, .branch-chip)) h1 {
     line-height: 1.08;

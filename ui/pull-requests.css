@@ -3,7 +3,7 @@
 /* Tone tokens: passing/merged green, failing red, warn/pending amber, draft/closed muted, open blue. */
 .pr-tone-passing,
 .pr-tone-merged { --pr-accent: var(--green); }
-.pr-tone-failing { --pr-accent: var(--red, #f38ba8); }
+.pr-tone-failing { --pr-accent: var(--red); }
 .pr-tone-warn,
 .pr-tone-pending { --pr-accent: var(--amber); }
 .pr-tone-draft,
@@ -16,12 +16,12 @@
   display: inline-flex;
   align-items: center;
   gap: .18rem;
-  padding: .06rem .32rem;
+  padding: .06rem .34rem;
   border-radius: .24rem;
-  border: 1px solid color-mix(in srgb, var(--pr-accent) 45%, var(--line));
-  background: color-mix(in srgb, var(--pr-accent) 12%, transparent);
+  border: 0;
+  background: color-mix(in srgb, var(--pr-accent) 13%, transparent);
   color: var(--pr-accent);
-  font: 600 .64rem/1.15 Menlo, monospace;
+  font: 600 max(11px, .68rem)/1.15 var(--font-mono);
   white-space: nowrap;
 }
 .row-pr svg {
@@ -31,14 +31,14 @@
 }
 .row-pr-more {
   opacity: .85;
-  font-size: max(11px, .6rem);
+  font-size: max(11px, .62rem);
 }
 .row-pr-watch {
   margin-left: .06rem;
   color: var(--blue);
 }
 
-/* Title card branch + worktree chip */
+/* Title card branch + worktree chip: calm borderless ghost button until tapped */
 .branch-chip {
   flex: 0 1 auto;
   display: inline-flex;
@@ -47,13 +47,19 @@
   min-width: max(44px, 4.6rem);
   max-width: 14rem;
   min-height: max(44px, 1.45rem);
-  padding: .1rem .4rem;
-  border-radius: .28rem;
-  border: 1px solid color-mix(in srgb, var(--blue) 32%, var(--line));
-  background: var(--cell);
-  color: var(--fg);
-  font: 500 max(11px, .68rem)/1.2 Menlo, monospace;
+  padding: .1rem .38rem;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sub);
+  font: 500 max(12px, .72rem)/1.2 var(--font-mono);
   white-space: nowrap;
+}
+.branch-chip:hover,
+.branch-chip:active {
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+  border-color: var(--line-subtle);
+  color: var(--fg);
 }
 .title-card.has-plan .branch-chip {
   flex: 0 1 auto;
@@ -65,13 +71,13 @@
 }
 .branch-chip:disabled {
   color: var(--sub);
-  border-color: var(--line);
+  border-color: transparent;
 }
 .branch-chip svg {
-  width: .78rem;
-  height: .78rem;
+  width: .8rem;
+  height: .8rem;
   flex: none;
-  color: var(--blue);
+  color: var(--sub);
 }
 .branch-name {
   min-width: 0;
@@ -81,16 +87,16 @@
 }
 .worktree-tag {
   flex: none;
-  padding: .02rem .24rem;
-  border-radius: .18rem;
-  background: color-mix(in srgb, var(--violet) 20%, transparent);
-  color: var(--violet);
-  font-size: max(10px, .56rem);
-  font-weight: 700;
+  padding: .02rem .26rem;
+  border-radius: .2rem;
+  background: color-mix(in srgb, var(--line) 65%, transparent);
+  color: var(--sub);
+  font-size: max(11px, .6rem);
+  font-weight: 600;
   letter-spacing: .04em;
 }
 
-/* Title card interactive PR chip */
+/* Title card interactive PR chip: quiet by default, semantic accent reserved for failing/warn */
 .pr-chip {
   flex: none;
   display: inline-flex;
@@ -99,18 +105,23 @@
   justify-content: center;
   gap: .3rem;
   min-height: max(44px, 1.45rem);
-  padding: .16rem .48rem;
+  padding: .16rem .52rem;
   text-align: left;
   white-space: nowrap;
-  border-color: color-mix(in srgb, var(--pr-accent) 52%, var(--line));
-  background: color-mix(in srgb, var(--pr-accent) 10%, var(--cell));
+  border-color: transparent;
+  background: color-mix(in srgb, var(--raised) 65%, transparent);
+}
+.pr-chip.pr-tone-failing,
+.pr-chip.pr-tone-warn {
+  border-color: color-mix(in srgb, var(--pr-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--pr-accent) 12%, transparent);
 }
 .pr-chip-top {
   display: inline-flex;
   align-items: center;
   gap: .24rem;
   color: var(--pr-accent);
-  font: 700 max(11px, .66rem)/1.1 Menlo, monospace;
+  font: 700 max(12px, .7rem)/1.1 var(--font-mono);
 }
 .pr-chip-top svg {
   width: .8rem;
@@ -127,28 +138,36 @@
 }
 .pr-chip-status {
   color: var(--fg);
-  font-size: max(12px, .72rem);
+  font-size: max(12px, .74rem);
   font-weight: 600;
   line-height: 1.1;
 }
 
-/* Title card interactive Issue chip */
+/* Title card interactive Issue chip: calm ghost button */
 .issue-chip {
   flex: none;
   display: inline-flex;
   align-items: center;
   gap: .26rem;
   min-height: max(44px, 1.45rem);
-  padding: .16rem .46rem;
-  font: 600 max(12px, .72rem)/1.1 Menlo, monospace;
-  color: var(--fg);
+  padding: .16rem .42rem;
+  border-color: transparent;
+  background: transparent;
+  font: 600 max(12px, .74rem)/1.1 var(--font-mono);
+  color: var(--sub);
   white-space: nowrap;
+}
+.issue-chip:hover,
+.issue-chip:active {
+  background: color-mix(in srgb, var(--raised) 80%, transparent);
+  border-color: var(--line-subtle);
+  color: var(--fg);
 }
 .issue-chip svg {
   width: .88rem;
   height: .88rem;
   flex: none;
-  color: var(--blue);
+  color: var(--sub);
 }
 .issue-chip-count {
   color: var(--sub);
@@ -265,7 +284,7 @@
 }
 .pr-tab-glyph {
   color: var(--pr-accent);
-  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-family: var(--font-sans);
   font-size: max(11px, .74rem);
   font-weight: 700;
   line-height: 1;
@@ -297,24 +316,23 @@
 }
 .pr-badge {
   flex: none;
-  padding: .08rem .42rem;
+  padding: .1rem .44rem;
   border-radius: var(--r-sm);
-  border: 1px solid color-mix(in srgb, var(--pr-accent) 55%, var(--line));
+  border: 0;
   background: color-mix(in srgb, var(--pr-accent) 16%, transparent);
   color: var(--pr-accent);
-  font-size: max(11px, .66rem);
+  font-size: max(12px, .68rem);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
 }
 .pr-badge.pr-state-open {
-  --pr-accent: color-mix(in srgb, var(--blue) 58%, var(--sub));
-  border-color: color-mix(in srgb, var(--blue) 36%, var(--line));
-  background: color-mix(in srgb, var(--blue) 10%, var(--cell));
+  --pr-accent: color-mix(in srgb, var(--blue) 70%, var(--sub));
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .pr-head-num {
   flex: none;
-  font: 600 max(12px, 0.85rem)/1.2 Menlo, monospace;
+  font: 600 max(12px, 0.85rem)/1.2 var(--font-mono);
   color: var(--sub);
 }
 .pr-head-repo {
@@ -333,16 +351,16 @@
   display: inline-flex;
   align-items: center;
   gap: .22rem;
-  padding: .06rem .38rem;
+  padding: .08rem .42rem;
   border-radius: .24rem;
-  font-size: max(11px, .66rem);
+  border: 0;
+  font-size: max(12px, .68rem);
   font-weight: 600;
 }
 .pr-watching-pill {
   margin-left: auto;
   color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 15%, transparent);
-  border: 1px solid color-mix(in srgb, var(--blue) 45%, var(--line));
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
 }
 .pr-watching-pill svg {
   width: .8rem;
@@ -350,14 +368,14 @@
 }
 .pr-stack-pill {
   color: var(--sub);
-  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--line) 48%, transparent);
 }
 
 .pr-title {
   margin: 0;
-  font-size: max(15px, .98rem);
-  font-weight: 700;
-  line-height: 1.18;
+  font-size: max(15px, 1rem);
+  font-weight: 650;
+  line-height: 1.2;
   color: var(--fg);
   overflow: hidden;
   display: -webkit-box;
@@ -371,7 +389,7 @@
   flex-wrap: wrap;
   gap: .45rem;
   min-width: 0;
-  font-size: max(11px, .72rem);
+  font-size: max(12px, .74rem);
 }
 .pr-branches {
   min-width: 0;
@@ -379,7 +397,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 500 max(11px, .7rem)/1.2 Menlo, monospace;
+  font: 500 max(12px, .72rem)/1.2 var(--font-mono);
   color: var(--sub);
 }
 .pr-diffstat {
@@ -387,7 +405,7 @@
   display: inline-flex;
   align-items: baseline;
   gap: .28rem;
-  font: 600 max(11px, .7rem)/1.2 Menlo, monospace;
+  font: 600 max(12px, .72rem)/1.2 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .pr-files-count {
@@ -396,36 +414,37 @@
 }
 .pr-review-pill {
   flex: none;
-  padding: .06rem .36rem;
+  padding: .08rem .4rem;
   border-radius: .24rem;
-  font-size: max(11px, .66rem);
+  font-size: max(12px, .68rem);
   font-weight: 600;
-  border: 1px solid var(--line);
+  border: 0;
+  background: color-mix(in srgb, var(--line) 48%, transparent);
   color: var(--sub);
 }
 .pr-review-pill.review-approved {
   color: var(--green);
-  border-color: color-mix(in srgb, var(--green) 45%, var(--line));
+  background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 .pr-review-pill.review-changes-requested {
-  color: #f38ba8;
-  border-color: color-mix(in srgb, #f38ba8 45%, var(--line));
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 14%, transparent);
 }
 .pr-review-pill.review-review-required {
   color: var(--amber);
-  border-color: color-mix(in srgb, var(--amber) 45%, var(--line));
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
 }
 
 .pr-banner {
   padding: .2rem .5rem;
   border-radius: .28rem;
-  font-size: max(12px, .72rem);
+  font-size: max(12px, .74rem);
   font-weight: 600;
 }
 .pr-banner.conflict {
-  color: #f38ba8;
-  background: color-mix(in srgb, #f38ba8 14%, var(--cell));
-  border: 1px solid color-mix(in srgb, #f38ba8 45%, var(--line));
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 14%, var(--cell));
+  border: 1px solid color-mix(in srgb, var(--red) 40%, var(--line));
 }
 .pr-banner.warn {
   color: var(--amber);
@@ -564,7 +583,7 @@ svg.pr-tab-glyph {
 .check-tone-passing .pr-check-mark,
 .check-tone-passing .pr-check-right { color: var(--green); }
 .check-tone-failing .pr-check-mark,
-.check-tone-failing .pr-check-right { color: #f38ba8; }
+.check-tone-failing .pr-check-right { color: var(--red); }
 .check-tone-pending .pr-check-mark,
 .check-tone-pending .pr-check-right { color: var(--amber); }
 .check-tone-muted .pr-check-mark,
@@ -580,7 +599,7 @@ svg.pr-tab-glyph {
 .pr-check-name-row {
   display: flex;
   align-items: center;
-  gap: .32rem;
+  gap: .36rem;
   min-width: 0;
 }
 .pr-check-name {
@@ -588,16 +607,17 @@ svg.pr-tab-glyph {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: max(12px, .8rem);
+  font-size: max(13px, .82rem);
   font-weight: 600;
 }
 .pr-check-req {
   flex: none;
-  padding: .02rem .28rem;
-  border-radius: .2rem;
-  border: 1px solid var(--line);
+  padding: .04rem .3rem;
+  border-radius: .22rem;
+  border: 0;
+  background: color-mix(in srgb, var(--line) 50%, transparent);
   color: var(--sub);
-  font-size: max(10px, .6rem);
+  font-size: max(11px, .64rem);
   font-weight: 600;
 }
 .pr-check-desc {
@@ -646,10 +666,11 @@ svg.pr-tab-glyph {
 }
 .pr-issue-tracker {
   flex: none;
-  padding: .04rem .3rem;
-  border: 1px solid var(--line);
-  border-radius: .2rem;
-  font-size: max(10px, .62rem);
+  padding: .06rem .32rem;
+  border: 0;
+  border-radius: .22rem;
+  background: color-mix(in srgb, var(--line) 48%, transparent);
+  font-size: max(11px, .64rem);
   color: var(--sub);
   text-transform: uppercase;
 }

@@ -1,5 +1,5 @@
 /* Changes: an entry beside the thread title, then a page with the changed files, the selected
-   file's diff and the turn picker. Deletions use the panel's existing #f3a0a0. */
+   file's diff and the turn picker. Deletions use the panel's existing var(--red). */
 .changes-chip {
   flex: none; display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: .04rem;
   min-height: max(44px, 1.45rem); padding: .12rem .48rem; text-align: left; white-space: nowrap;
@@ -12,7 +12,7 @@
 
 .changes-counts { display: inline-flex; gap: .3rem; font: 600 max(12px, .72rem)/1.1 Menlo, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .changes-add { color: var(--green); }
-.changes-del { color: #f3a0a0; }
+.changes-del { color: var(--red); }
 
 /* Left rail: the changed files. */
 .changes-rail { gap: .3rem; }
@@ -36,7 +36,7 @@
   color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent);
 }
 .changes-mark.added { color: var(--green); background: color-mix(in srgb, var(--green) 16%, transparent); }
-.changes-mark.deleted { color: #f3a0a0; background: color-mix(in srgb, #f3a0a0 16%, transparent); }
+.changes-mark.deleted { color: var(--red); background: color-mix(in srgb, var(--red) 16%, transparent); }
 .changes-mark.renamed, .changes-mark.copied { color: var(--blue); background: color-mix(in srgb, var(--blue) 16%, transparent); }
 .changes-tag { flex: none; padding: .05rem .3rem; border: 1px solid var(--line); border-radius: .25rem; color: var(--sub); font-size: max(11px, .64rem); font-weight: 600; }
 .changes-note, .changes-context { color: var(--sub); font-size: max(12px, .7rem); line-height: 1.3; padding: .1rem .3rem; }
@@ -48,7 +48,7 @@
 .changes-kicker { display: flex; align-items: center; gap: .5rem; min-width: 0; font-size: max(12px, .72rem); }
 .changes-status { font-weight: 650; color: var(--amber); }
 .changes-status.added { color: var(--green); }
-.changes-status.deleted { color: #f3a0a0; }
+.changes-status.deleted { color: var(--red); }
 .changes-status.renamed, .changes-status.copied { color: var(--blue); }
 .changes-path { display: flex; min-width: 0; font-size: 1.12rem; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
 .changes-dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sub); font-weight: 500; }
@@ -86,9 +86,9 @@
 .changes-line.add { background: color-mix(in srgb, var(--green) 13%, var(--bg)); }
 .changes-line.add .changes-gutter { background: color-mix(in srgb, var(--green) 22%, var(--bg)); }
 .changes-line.add .changes-sign { color: var(--green); }
-.changes-line.del { background: color-mix(in srgb, #f3a0a0 13%, var(--bg)); }
-.changes-line.del .changes-gutter { background: color-mix(in srgb, #f3a0a0 22%, var(--bg)); }
-.changes-line.del .changes-sign { color: #f3a0a0; }
+.changes-line.del { background: color-mix(in srgb, var(--red) 13%, var(--bg)); }
+.changes-line.del .changes-gutter { background: color-mix(in srgb, var(--red) 22%, var(--bg)); }
+.changes-line.del .changes-sign { color: var(--red); }
 .changes-hunk { background: #161d2e; margin-top: .25rem; }
 .changes-hunk:first-child { margin-top: 0; }
 .changes-hunk .changes-gutter { background: #161d2e; }

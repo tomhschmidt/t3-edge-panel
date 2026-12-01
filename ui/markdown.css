@@ -1,15 +1,18 @@
 .markdown-body {
   margin-top: 0.44rem;
   font:
-    400 1.04rem/1.43 "Helvetica Neue",
-    Helvetica,
-    sans-serif;
+    400 1.04rem/1.48 var(--font-sans);
+  letter-spacing: 0.004em;
   color: var(--fg);
   white-space: normal;
   overflow-wrap: anywhere;
   min-width: 0;
   user-select: text;
   -webkit-user-select: text;
+}
+.markdown-body > :is(p, ul, ol, blockquote) {
+  max-width: 72ch;
+  text-wrap: pretty;
 }
 .markdown-body > :first-child {
   margin-top: 0;
@@ -91,32 +94,32 @@
 }
 .markdown-body code,
 .md-code-bar {
-  font-family: Menlo, Monaco, monospace;
+  font-family: var(--font-mono);
   font-size: 0.86em;
 }
 .markdown-body :not(pre) > code,
 .markdown-body .md-path {
-  padding: 0.06em 0.24em;
-  border-radius: 0.2em;
-  background: var(--bg);
+  padding: 0.06em 0.28em;
+  border-radius: 0.22em;
+  background: color-mix(in srgb, var(--raised) 95%, transparent);
   color: #c9d6f1;
 }
 .md-code-block {
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 0.35rem;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--r-md);
   background: var(--bg);
 }
 .md-code-bar {
-  background: var(--cell);
-  border-bottom: 1px solid var(--line-subtle, var(--line));
+  background: color-mix(in srgb, var(--raised) 55%, var(--bg));
+  border-bottom: 1px solid var(--line-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding: 0 0.2rem 0 0.65rem;
+  padding: 0 0.2rem 0 0.72rem;
   color: var(--sub);
 }
 .md-code-bar span {
@@ -129,19 +132,17 @@
   min-width: 44px;
   padding: 0.14rem 0.55rem;
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+  border: 1px solid transparent;
   border-radius: 0.34rem;
   color: var(--sub);
   font:
-    600 max(12px, 0.72rem)/1 "Helvetica Neue",
-    Helvetica,
-    sans-serif;
+    600 max(12px, 0.74rem)/1 var(--font-sans);
 }
 .md-copy:hover,
 .md-copy:active {
   color: var(--fg);
-  border-color: var(--blue);
-  background: color-mix(in srgb, var(--blue) 12%, var(--cell));
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--raised) 85%, transparent);
 }
 .markdown-body pre {
   margin: 0;
@@ -178,7 +179,7 @@
     content: "";
     position: absolute;
     inset: 8px 0;
-    border: 1px solid color-mix(in srgb, var(--line) 85%, transparent);
+    border: 1px solid transparent;
     border-radius: 0.3rem;
     pointer-events: none;
   }

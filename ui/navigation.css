@@ -1,11 +1,13 @@
 .rail-head { min-height: 1.55rem; }
 .rail .host-status { min-height: max(44px, 1.55rem); min-width: 44px; }
 .rail .filters { gap: .22rem; }
-.rail .filters > button { min-height: 1.72rem; font-size: .76rem; padding: .2rem .42rem; white-space: nowrap; }
+.rail .filters > button { min-height: 1.72rem; font-size: .78rem; padding: .2rem .42rem; white-space: nowrap; background: transparent; border-color: var(--line-subtle); }
+.rail .filters > button.selected,
+.rail .filters > button[aria-pressed=true] { background: var(--raised); border-color: color-mix(in srgb, var(--blue) 45%, var(--line)); color: var(--fg); }
 .rail .filters .icon-only { flex: none; width: 1.72rem; }
 .rail .filters > .tab { text-align: center; }
 .scope-bar { display:flex; gap:.25rem; }
-.scope-bar button { display:flex; align-items:center; gap:.3rem; min-height:1.6rem; padding:.2rem .42rem; font-size:.72rem; }
+.scope-bar button { display:flex; align-items:center; gap:.3rem; min-height:1.6rem; padding:.2rem .42rem; font-size:max(12px,.74rem); background:transparent; border-color:var(--line-subtle); }
 .scope-bar svg { width:.89rem; flex:none; }
 .scope-bar .attention { flex:none; color:var(--amber); }
 .scope-bar .attention[aria-pressed=true] { background:#352b21; border-color:var(--amber); }
@@ -36,9 +38,9 @@
 .thread-row .state.waiting { color:var(--blue); }
 .rail .filters > button,.scope-bar button,.project-option,.project-head button { min-height:max(44px,1.6rem); }
 /* Keep each tool's result next to the surrounding assistant message on the short display. */
-.stream { padding:.5rem .76rem; }
-.stream .msg + .msg { margin-top:.44rem; padding-top:.4rem; }
-.stream .msg .markdown-body { margin-top:.24rem; font-size:.97rem; line-height:1.33; }
+.stream { padding:.65rem 1.05rem; }
+.stream .msg + .msg { margin-top:.48rem; padding-top:.44rem; }
+.stream .msg .markdown-body { margin-top:.26rem; font-size:1.02rem; line-height:1.45; }
 .stream .msg .markdown-body > p:first-child { margin-top:0; }
 .stream .msg .markdown-body > p:last-child { margin-bottom:0; }
 
