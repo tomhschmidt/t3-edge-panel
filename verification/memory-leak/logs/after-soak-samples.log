@@ -1,0 +1,17 @@
+2026-12-04T15:08:29 +   5.7s | 15246  T3Panel 16M 0B | mem=16.0MB cmprs=0.0MB | {"seq":1871,"bytesSent":9421970,"eventsSent":1861,"rpcCount":10,"ts":1796414908823}
+2026-12-04T15:08:40 +  16.9s | 15246  T3Panel 16M 0B | mem=16.0MB cmprs=0.0MB | {"seq":6000,"bytesSent":30384280,"eventsSent":5953,"rpcCount":47,"ts":1796414919827}
+2026-12-04T15:08:52 +  28.1s | 15246  T3Panel 16M 0B | mem=16.0MB cmprs=0.0MB | {"seq":10493,"bytesSent":53170782,"eventsSent":10407,"rpcCount":86,"ts":1796414931832}
+2026-12-04T15:09:03 +  39.4s | 15246  T3Panel 19M 3792K | mem=19.0MB cmprs=3.7MB | {"seq":14850,"bytesSent":75569357,"eventsSent":14727,"rpcCount":123,"ts":1796414942833}
+2026-12-04T15:09:14 +  50.8s | 15246  T3Panel 19M 3744K | mem=19.0MB cmprs=3.7MB | {"seq":19203,"bytesSent":97967684,"eventsSent":19043,"rpcCount":160,"ts":1796414953835}
+2026-12-04T15:09:26 +  62.1s | 15246  T3Panel 19M 3776K | mem=19.0MB cmprs=3.7MB | {"seq":23969,"bytesSent":122488716,"eventsSent":23769,"rpcCount":200,"ts":1796414965838}
+2026-12-04T15:09:37 +  73.4s | 15246  T3Panel 19M 3776K | mem=19.0MB cmprs=3.7MB | {"seq":28319,"bytesSent":144867021,"eventsSent":28082,"rpcCount":237,"ts":1796414976841}
+2026-12-04T15:09:48 +  84.7s | 15246  T3Panel 19M 3776K | mem=19.0MB cmprs=3.7MB | {"seq":32649,"bytesSent":167118458,"eventsSent":32375,"rpcCount":274,"ts":1796414987841}
+2026-12-04T15:10:00 +  96.0s | 15246  T3Panel 19M 3776K | mem=19.0MB cmprs=3.7MB | {"seq":37384,"bytesSent":191452432,"eventsSent":37070,"rpcCount":314,"ts":1796414999846}
+2026-12-04T15:10:11 + 107.3s | 15246  T3Panel 19M 3776K | mem=19.0MB cmprs=3.7MB | {"seq":41714,"bytesSent":213703869,"eventsSent":41363,"rpcCount":351,"ts":1796415010849}
+2026-12-04T15:10:22 + 118.9s | 15246  T3Panel 19M 3792K | mem=19.0MB cmprs=3.7MB | {"seq":46392,"bytesSent":237698936,"eventsSent":46002,"rpcCount":390,"ts":1796415022851}
+2026-12-04T15:10:34 + 130.3s | 15246  T3Panel 19M 3808K | mem=19.0MB cmprs=3.7MB | {"seq":50727,"bytesSent":259995128,"eventsSent":50299,"rpcCount":428,"ts":1796415033858}
+2026-12-04T15:10:45 + 141.7s | 15246  T3Panel 20M 8400K | mem=20.0MB cmprs=8.2MB | {"seq":55028,"bytesSent":282068082,"eventsSent":54564,"rpcCount":464,"ts":1796415044862}
+2026-12-04T15:10:57 + 153.2s | 15246  T3Panel 20M 8432K | mem=20.0MB cmprs=8.2MB | {"seq":59740,"bytesSent":306286387,"eventsSent":59235,"rpcCount":505,"ts":1796415056863}
+2026-12-04T15:11:08 + 164.6s | 15246  T3Panel 20M 8432K | mem=20.0MB cmprs=8.2MB | {"seq":63985,"bytesSent":328038493,"eventsSent":63444,"rpcCount":541,"ts":1796415067869}
+2026-12-04T15:11:20 + 176.0s | 15246  T3Panel 19M 8432K | mem=19.0MB cmprs=8.2MB | {"seq":68694,"bytesSent":352230164,"eventsSent":68112,"rpcCount":582,"ts":1796415079871}
+2026-12-04T15:11:31 + 187.4s | 15246  T3Panel 19M 8416K | mem=19.0MB cmprs=8.2MB | {"seq":72949,"bytesSent":374042398,"eventsSent":72331,"rpcCount":618,"ts":1796415090875}

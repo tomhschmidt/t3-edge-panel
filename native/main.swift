@@ -13,6 +13,10 @@ final class PanelWindow: NSPanel {
 final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     private let backend = Backend()
     private lazy var speech = SpeechInput(backend: backend)
+    private lazy var memoryGuard = MemoryGuard { [weak self] in
+        self?.speech.cancel()
+        self?.backend.stop()
+    }
     private var panel: PanelWindow?
     private var ui: WKWebView?
     private var uiFile: URL?
@@ -47,12 +51,13 @@ final class Host: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             system.addObserver(self, selector: #selector(touchTargetsMayBeStale), name: name, object: nil)
         }
         show()
+        memoryGuard.start()
     }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         requestedVisible = true; show(); return false
     }
     func application(_ application: NSApplication, open urls: [URL]) { requestedVisible = true; show() }
-    func applicationWillTerminate(_ notification: Notification) { speech.cancel(); backend.stop() }
+    func applicationWillTerminate(_ notification: Notification) { memoryGuard.stop(); speech.cancel(); backend.stop() }
     @objc private func screenChanged() {
         guard let edge = Self.edge else {
             hidePanel()

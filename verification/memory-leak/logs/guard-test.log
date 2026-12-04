@@ -1,0 +1,3 @@
+2026-12-04T20:08:09Z [FAULT] pid=15099 phys=14.4MB cmprs=0.0MB rss=75.8MB hard cap 10MB exceeded (1/2)
+2026-12-04T20:08:10Z [FAULT] pid=15099 phys=18.3MB cmprs=0.0MB rss=93.0MB hard cap 10MB exceeded (2/2)
+2026-12-04T20:08:10Z [RESTART] pid=15099 phys=18.3MB cmprs=0.0MB rss=93.0MB exiting without relaunch

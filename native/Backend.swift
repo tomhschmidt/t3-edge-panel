@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 struct PanelError: LocalizedError {
@@ -41,8 +42,8 @@ final class Backend {
     var onChange: (Fields) -> Void = { _ in }
     private var worker: Process?
     private var writer: FileHandle?
-    private let writing = DispatchQueue(label: "local.t3panel.backend.write")
-    private let keychain = DispatchQueue(label: "local.t3panel.backend.credentials")
+    private let writing = DispatchQueue(label: "local.t3panel.backend.write", autoreleaseFrequency: .workItem)
+    private let keychain = DispatchQueue(label: "local.t3panel.backend.credentials", autoreleaseFrequency: .workItem)
     private var pending: [String: (Result<Any, Error>) -> Void] = [:]
     private var deadlines: [String: DispatchWorkItem] = [:]
     private func start() throws {
@@ -71,23 +72,54 @@ final class Backend {
         try process.run()
         worker = process
         writer = input.fileHandleForWriting
+        let readerHandle = output.fileHandleForReading
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            // Read directly into a reused byte buffer and drain an explicit autoreleasepool per
+            // parsed JSON line. A never-returning GCD block never drains its thread autorelease
+            // pool on its own, so Objective-C objects from NSFileHandle.availableData and
+            // NSJSONSerialization would otherwise accumulate without bound for the app's lifetime.
+            let fd = readerHandle.fileDescriptor
+            let chunkSize = 64 * 1024
+            var rawChunk = [UInt8](repeating: 0, count: chunkSize)
             var buffer = Data()
+            var offset = 0
             while true {
-                let chunk = output.fileHandleForReading.availableData
-                if chunk.isEmpty { break }
-                buffer.append(chunk)
-                while let newline = buffer.firstIndex(of: 10) {
-                    let line = Data(buffer[..<newline])
-                    buffer.removeSubrange(...newline)
-                    guard let msg = (try? JSONSerialization.jsonObject(with: line)) as? Fields else { continue }
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self, self.worker === process else { return }
-                        self.receive(msg)
+                let count = Darwin.read(fd, &rawChunk, chunkSize)
+                if count < 0 {
+                    if errno == EINTR { continue }
+                    break
+                }
+                if count == 0 { break }
+                buffer.append(contentsOf: rawChunk[0..<count])
+                while let newline = buffer[offset...].firstIndex(of: 10) {
+                    let slice = buffer[offset..<newline]
+                    offset = newline + 1
+                    autoreleasepool {
+                        let line = Data(slice)
+                        guard let msg = (try? JSONSerialization.jsonObject(with: line)) as? Fields else { return }
+                        DispatchQueue.main.async { [weak self] in
+                            guard let self, self.worker === process else { return }
+                            self.receive(msg)
+                        }
                     }
                 }
-                if buffer.count > 64 * 1024 * 1024 { if process.isRunning { process.terminate() }; break }
+                if offset == buffer.count {
+                    if buffer.count > 256 * 1024 {
+                        buffer = Data()
+                    } else {
+                        buffer.removeAll(keepingCapacity: true)
+                    }
+                    offset = 0
+                } else if offset > 256 * 1024 {
+                    buffer = Data(buffer[offset...])
+                    offset = 0
+                }
+                if buffer.count - offset > 64 * 1024 * 1024 {
+                    if process.isRunning { process.terminate() }
+                    break
+                }
             }
+            try? readerHandle.close()
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.worker === process else { return }
                 self.disconnect()

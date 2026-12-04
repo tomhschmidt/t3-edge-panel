@@ -9,8 +9,8 @@ final class PanelMicrophone: NSObject, AVCaptureAudioDataOutputSampleBufferDeleg
         let buffer: (AVAudioPCMBuffer, Float) -> Void
         let error: (String) -> Void
     }
-    private let configuration = DispatchQueue(label: "local.t3panel.microphone.session")
-    private let samples = DispatchQueue(label: "local.t3panel.microphone.samples")
+    private let configuration = DispatchQueue(label: "local.t3panel.microphone.session", autoreleaseFrequency: .workItem)
+    private let samples = DispatchQueue(label: "local.t3panel.microphone.samples", autoreleaseFrequency: .workItem)
     private var handlers: Handlers? // samples queue
     private var session: AVCaptureSession? // configuration queue
     private var output: AVCaptureAudioDataOutput?
@@ -90,11 +90,13 @@ final class PanelMicrophone: NSObject, AVCaptureAudioDataOutputSampleBufferDeleg
         }
     }
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-        guard let handlers, CMSampleBufferGetNumSamples(sampleBuffer) > 0 else { return }
-        do {
-            let buffer = try Self.pcmBuffer(from: sampleBuffer)
-            handlers.buffer(buffer, Self.level(buffer))
-        } catch { fail(error.localizedDescription) }
+        autoreleasepool {
+            guard let handlers, CMSampleBufferGetNumSamples(sampleBuffer) > 0 else { return }
+            do {
+                let buffer = try Self.pcmBuffer(from: sampleBuffer)
+                handlers.buffer(buffer, Self.level(buffer))
+            } catch { fail(error.localizedDescription) }
+        }
     }
 
     static func pcmBuffer(from sample: CMSampleBuffer) throws -> AVAudioPCMBuffer {
